@@ -1,0 +1,135 @@
+# .github/workflows/install-smoke.yml — Первичная установка + запуск UI
+#
+# Устанавливает и запускает приложения по инструкции из README.md на всех целевых ОС
+# (bash для Linux/macOS, powershell для Windows).
+#
+# Задание:
+#   1. Клонирование репозитория из GitHub (через .zip)
+#   1. uv sync  — установка зависимостей
+#   2. uv run main.py — запуск приложения; окно QML должно открыться.
+#
+# Критерий остановки (косвенный сигнал живости):
+#   1. Запускаем приложение и даём ему проработать 5 секунд (offscreen, headless).
+#   2. Если процесс дожил до 5 с → окно открылось и не упало = успех, код 0.
+#      Останавливаем процесс и выходим с 0.
+#   3. Если процесс завершился раньше 5 с → ошибка загрузки QML (main.py сам
+#      возвращает 1) → фиксируем провал с его кодом, CI красный.
+#   Остановка: bash — обёртка timeout (uv run main.py не меняется, только
+#   оборачивается); Windows — Start-Process + Wait-Process -Timeout + Stop-Process.
+
+name: install_app
+
+# Указываем триггер ручного запуска
+on:
+  push:
+    branches: 
+      - dev/ui-shell-phase0
+  workflow_dispatch: 
+
+env:
+  QT_QPA_PLATFORM: offscreen # headless: окно рисуется без дисплея
+
+jobs:
+  install-and-launch:
+    name: install_app (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+
+    steps:
+
+      # Шаг 1 (bash: Linux/macOS)
+      - name: bash_script
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -e
+          AUTH="mleo20014-del"
+          REPO="Seismic_processing"
+          BRANCH="main"
+          DIR="$HOME/Seismic_processing"
+
+          echo "Устанавливаем/проверяем менеджер-установщик uv ..."
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          export PATH="$HOME/.local/bin:$PATH" # uv ставится в ~/.local/bin
+          uv --version
+
+          echo "Скачиваем и рапаковываем приложение ..."
+          curl -LSf -o "$DIR.zip" "https://github.com/$AUTH/$REPO/archive/refs/heads/$BRANCH.zip"
+          rm -rf "$DIR" && mkdir -v "$DIR"
+          cd "$DIR"
+          unzip "$DIR.zip" -d "$DIR"
+          cd "$DIR/$REPO-$BRANCH"
+
+          echo "Устанавливаем необходимые зависимости ..."
+          uv sync
+
+          cd install_app                 
+          uv run install.py
+          echo "Готово. Установили приложение сюда: $(pwd)"
+          cd ..
+
+          #Оборачиваем команду в timeout: через 5 с процесс убивается самой
+          #обёрткой. Команда uv run main.py остаётся дословно — только в timeout.
+          #Код возврата 124 = "дожил до таймаута" = окно открылось = успех.
+          echo "Запускаем приложение (остановка через 5 с) ..."
+          CODE=0
+          timeout --kill-after=2 5 uv run main.py || CODE=$?
+
+          if [ "$CODE" -eq 124 ] || [ "$CODE" -eq 137 ]; then
+            echo "[OK] Окно открылось и дожило 5 с."
+            exit 0
+          else
+            echo "[FAIL] Приложение завершилось раньше 5 с, код=$CODE"
+            exit 1
+          fi
+
+
+      # Шаг 2 (powershell: Windows)
+      - name: powershell_script
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $AUTH="mleo20014-del"
+          $REPO="Seismic_processing"
+          $BRANCH="main"
+          $DIR=Join-Path $env:LOCALAPPDATA "Programs\Seismic_processing"
+
+          Write-Host "Устанавливаем/проверяем менеджер-установщик uv ..."
+          irm https://astral.sh/uv/install.ps1 | iex
+          $env:Path="$env:USERPROFILE\.local\bin;$env:Path"
+          uv --version
+
+          Write-Host "Скачиваем и рапаковываем приложение ..."
+          iwr "https://github.com/$AUTH/$REPO/archive/refs/heads/$BRANCH.zip" -OutFile "$DIR.zip"
+          if (Test-Path $DIR) { Remove-Item $DIR -Recurse -Force }; New-Item $DIR -ItemType Directory -Verbose
+          Expand-Archive -Path "$DIR.zip" -DestinationPath $DIR
+          cd "$DIR\$REPO-$BRANCH"
+
+          Write-Host "Устанавливаем необходимые зависимости ..."
+          uv sync 
+
+          cd "$DIR\install_app"
+          uv run install.py
+          Write-Host "Готово. Установили приложение сюда: $(Get-Location)"
+          cd ..
+
+          #В PowerShell нет аналога timeout для процесса, поэтому окно закрываем сами:
+          #поймали процесс, ждали 5 с (Wait-Process -Timeout бросает исключение по
+          #истечении = дожил 5 с = успех), затем сняли процесс.
+          Write-Host "Запускаем приложение (остановка через 5 с) ..."
+          $proc = Start-Process -FilePath "uv" -ArgumentList "run","main.py" -PassThru -NoNewWindow
+          $alive = $true
+          try { Wait-Process -Id $proc.Id -Timeout 5 -ErrorAction Stop; $alive = $false } catch {}
+
+          if ($alive) {
+            Write-Host "[OK] Окно открылось и дожило 5 с."
+            Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+            exit 0
+          } else {
+            Write-Host "[FAIL] Приложение завершилось раньше 5 с, код=$($proc.ExitCode)"
+            exit 1
+          }

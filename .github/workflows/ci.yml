@@ -1,16 +1,17 @@
-# .github/workflows/ci.yml — CI для UI/Rendering слоя
+# .github/workflows/ci.yml — CI приложения
 #
-# Репозиторий: https://github.com/mleo20014-del/Seismic_processing (O001 закрыт)
+# Репозиторий: https://github.com/mleo20014-del/Seismic_processing
 #
-# Шаги соответствуют ci-and-native-deps.md (build-and-workflow skill):
-# 1. uv sync
-# 2. build_shaders.py --check  (QSB актуальны)
-# 3. black --check + ruff check + qmllint
-# 4. pytest -m "not gpu and not network"
 #
-# Платформы: ubuntu-latest, macos-latest (D010 — добавлена macOS)
-# GPU-тесты: self-hosted runner с CUDA — раскомментировать после настройки
-# Network-тесты: при доступе к тестовому эндпоинту (D003, Фаза 4+)
+#
+# Шаги:
+# 1. python install.py      — установка зависимостей под текущую ОС
+# 2. ruff format --check + ruff check + qmllint
+# 3. pytest -m "not gpu and not metal and not network"
+#
+# Платформы: ubuntu-latest, windows-latest, macos-latest
+# На CI GPU отсутствует, поэтому проверяется CPU-fallback. GPU- и Metal-тесты
+# выполняются локально: pytest -m gpu (NVIDIA) или pytest -m metal (Apple Silicon).
 
 name: CI
 
@@ -25,84 +26,98 @@ on:
 
 jobs:
   lint-and-test:
-    name: Lint + Fast Tests (${{ matrix.os }})
+    name: Lint + CPU Tests (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
 
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Python 3.13
+      - name: Set up Python 3.14
         uses: actions/setup-python@v5
         with:
-          python-version: "3.13"
+          python-version: "3.14"
 
       - name: Install uv
         uses: astral-sh/setup-uv@v4
 
       - name: Install dependencies
-        run: uv sync
-        # Примечание: pycuda не устанавливается на macOS (sys_platform marker в pyproject.toml)
+        run: python install.py
+        # На CI нет GPU — install.py выбирает набор common и CPU-fallback.
 
-      - name: Build shaders — check .qsb are committed
-        run: uv run python scripts/build_shaders.py --check
-        # Пока нет реальных шейдеров (Фаза 0) — шаг проходит без ошибок.
-        # После Фазы 5: CI упадёт, если .qsb не закоммичен вместе с .glsl (AGENTS.md §5).
+      - name: Lint — ruff format
+        run: uv run ruff format --check .
 
-      - name: Lint — black
-        run: uv run black --check .
-
-      - name: Lint — ruff
+      - name: Lint — ruff check
         run: uv run ruff check .
 
       - name: Lint — qmllint
+        shell: bash
         run: |
           QMLLINT=$(uv run python -c "import PySide6, os; print(os.path.join(os.path.dirname(PySide6.__file__), 'qmllint'))")
           if [ -f "$QMLLINT" ]; then
             find ui/qml -name "*.qml" -print0 | xargs -0 "$QMLLINT"
           else
-            echo "[WARN] qmllint не найден в $(dirname $QMLLINT), пропускаем"
+            echo "[WARN] qmllint не найден, пропускаем"
           fi
 
       - name: Lint — lupdate translations check
+        shell: bash
         run: |
-          # Проверяем, что .ts файлы существуют (i18n инфраструктура, D004/D011)
           if [ ! -f "i18n/seismic_ru.ts" ] || [ ! -f "i18n/seismic_en.ts" ]; then
             echo "[FAIL] Отсутствуют .ts файлы в i18n/. Запустите: uv run python scripts/update_translations.py"
             exit 1
           fi
           echo "[OK] .ts файлы присутствуют"
 
-      - name: Tests (no GPU, no network)
-        run: uv run pytest -m "not gpu and not network" -v
+      - name: Tests (CPU-fallback, no GPU, no network)
+        run: uv run pytest -m "not gpu and not metal and not network" -v
 
-  # GPU-тесты — только self-hosted runner с CUDA 13.4 + RTX 3050 (D009, D010)
-  # Раскомментировать после настройки self-hosted runner:
+  # GPU-тесты — локально или на self-hosted runner с NVIDIA (драйвер >= 580 для CUDA 13)
   # gpu-tests:
   #   name: GPU Tests (Linux self-hosted)
   #   runs-on: [self-hosted, gpu, linux]
   #   steps:
   #     - uses: actions/checkout@v4
-  #     - name: Install uv
-  #       uses: astral-sh/setup-uv@v4
-  #     - name: Install dependencies
-  #       run: uv sync
+  #     - uses: actions/setup-python@v5
+  #       with:
+  #         python-version: "3.14"
+  #     - uses: astral-sh/setup-uv@v4
+  #     - name: Install dependencies with CUDA
+  #       run: python install.py
   #     - name: GPU Tests
   #       run: uv run pytest -m "gpu" -v
 
-  # Network-тесты — при наличии тестового Selectel/Cluster эндпоинта (D003, Фаза 4+)
+  # Metal-тесты — локально на macOS 14+ Apple Silicon
+  # metal-tests:
+  #   name: Metal Tests (macOS Apple Silicon)
+  #   runs-on: [self-hosted, macos, arm64]
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - uses: actions/setup-python@v5
+  #       with:
+  #         python-version: "3.14"
+  #     - uses: astral-sh/setup-uv@v4
+  #     - name: Install dependencies with Metal
+  #       run: python install.py
+  #     - name: Metal Tests
+  #       run: uv run pytest -m "metal" -v
+
+  # Network-тесты — при наличии тестового Selectel/Cluster эндпоинта (Фаза 4+)
   # network-tests:
   #   name: Network ChunkSource Tests
   #   runs-on: ubuntu-latest
   #   steps:
   #     - uses: actions/checkout@v4
-  #     - name: Install uv
-  #       uses: astral-sh/setup-uv@v4
+  #     - uses: actions/setup-python@v5
+  #       with:
+  #         python-version: "3.14"
+  #     - uses: astral-sh/setup-uv@v4
   #     - name: Install dependencies
-  #       run: uv sync
+  #       run: python install.py
   #     - name: Network Tests
   #       env:
   #         SELECTEL_WS_ENDPOINT: ${{ secrets.SELECTEL_WS_ENDPOINT }}

@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "profiles": {
+    "windows": {
+      "rounding_policy": "pass_through",
+      "qt_env": {},
+      "warn_mixed_dpi": false
+    },
+    "macos": {
+      "rounding_policy": "pass_through",
+      "qt_env": {},
+      "warn_mixed_dpi": false
+    },
+    "linux-wayland": {
+      "rounding_policy": "pass_through",
+      "qt_env": {
+        "QT_QPA_PLATFORM": "wayland;xcb"
+      },
+      "warn_mixed_dpi": false
+    },
+    "linux-x11": {
+      "rounding_policy": "pass_through",
+      "qt_env": {},
+      "warn_mixed_dpi": true
+    }
+  },
+  "default_profile": "linux-x11"
+}
