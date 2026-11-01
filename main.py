@@ -12,15 +12,18 @@ import sys
 from pathlib import Path
 
 from PySide6.QtCore import QLocale, QTranslator
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtWidgets import QApplication, QMainWindow
+from ui.main_window_ui import Ui_MainWindow
 
 logger = logging.getLogger(__name__)
 
 # Каталог с .qm файлами переводов — рядом с main.py в корне проекта
-I18N_DIR = Path(__file__).parent / "i18n"
+I18N_DIR = Path(__file__).parent / "lang"
 
 
-def _install_translator(app: QGuiApplication, locale: QLocale | None = None) -> QTranslator | None:
+def _install_translator(
+    app: QApplication, locale: QLocale | None = None
+) -> QTranslator | None:
     """
     Устанавливает переводчик для заданной локали.
 
@@ -54,19 +57,27 @@ def main() -> int:
     """Инициализирует Qt-приложение и запускает главный цикл событий."""
     logging.basicConfig(level=logging.INFO)
 
-
-    # ── ШАГ 1: создать QGuiApplication ──────────────────────────────────────
-    app = QGuiApplication(sys.argv)
+    # Инициализируем QApplication для поддержки QtWidgets
+    app = QApplication(sys.argv)
     app.setApplicationName("SeismicProcessing")
     app.setApplicationVersion("0.1.0")
     app.setOrganizationName("SeismicProject")
 
-    # ── ШАГ 2: установить переводчик (i18n, D004/D011) ───────────────────────
-    # По умолчанию — системная локаль (будет RU на системах с locale=ru_RU).
-    # Переключение через настройки реализуется в Фазе 2.
+    from system.contract import write_system_contract
+    from system.platform import full_profile
+    from ui.hidpi.bootstrap import bootstrap_hidpi
+
+    write_system_contract(full_profile())
+    
+    # High-DPI настройки должны применяться до создания каких-либо виджетов
+    bootstrap_hidpi()
+
+    # По умолчанию — системная локаль
     _translator = _install_translator(app)
 
-
+    # Создаем и отображаем главное окно интерфейса
+    main_window = MainWindow()
+    main_window.show()
 
     return app.exec()
 

@@ -1,9 +1,7 @@
-"""Загрузчик HiDPI: выполняется до создания QApplication/QGuiApplication.
+"""Загрузчик HiDPI: применяет профиль масштабирования к Qt.
 
-Задача модуля — задать переменные окружения Qt и политику масштабирования
-на основе профиля платформы, пока Qt ещё не инициализирован. После этого
-Qt сам применяет масштаб каждого экрана (кроме X11, где масштаб общий
-для сессии — см. SKILL.md раздел 10.9).
+Читает готовый контракт /config/sys/system.json (записанный перед запуском UI),
+выбирает профиль HiDPI и применяет его к Qt.
 """
 
 from __future__ import annotations
@@ -14,12 +12,11 @@ import os
 from pathlib import Path
 from typing import Any
 
-from ui.hidpi.platform_probe import PlatformInfo, detect_platform
-
 logger = logging.getLogger(__name__)
 
 DEFAULT_SETTINGS_PATH = Path("settings/ui/hidpi.json")
 USER_SETTINGS_PATH = Path("user/ui/hidpi.json")
+CONTRACT_PATH = Path("config/sys/system.json")
 
 # Соответствие строкового ключа из hidpi.json и enum Qt.
 _ROUNDING_POLICY_NAMES = {
@@ -45,23 +42,18 @@ def _read_json(path: Path) -> dict[str, Any]:
 def _merge_profiles(
     default_data: dict[str, Any], user_data: dict[str, Any]
 ) -> dict[str, Any]:
-    """Сливает профили: пользовательский файл содержит только изменённые ключи.
-
-    Правило совпадает с tokens.json (SKILL.md раздел 10.3): пользовательское
-    значение каждого ключа профиля выигрывает, остальные ключи берутся
-    из значений по умолчанию.
-    """
-    merged_profiles: dict[str, Any] = {}
+    """Сливает профили: пользовательский файл содержит только изменённые ключи."""
     default_profiles = default_data.get("profiles", {})
     user_profiles = user_data.get("profiles", {})
-    for key, default_profile in default_profiles.items():
-        merged = dict(default_profile)
-        merged.update(user_profiles.get(key, {}))
-        merged_profiles[key] = merged
-    # Пользователь может добавить профиль, которого нет в default (на будущее).
-    for key, user_profile in user_profiles.items():
-        if key not in merged_profiles:
-            merged_profiles[key] = dict(user_profile)
+    merged_profiles = {
+        key: {**default_profile, **user_profiles.get(key, {})}
+        for key, default_profile in default_profiles.items()
+    }
+    merged_profiles.update({
+        key: dict(user_profile)
+        for key, user_profile in user_profiles.items()
+        if key not in merged_profiles
+    })
     default_profile_key = user_data.get(
         "default_profile", default_data.get("default_profile")
     )
@@ -71,31 +63,34 @@ def _merge_profiles(
 def load_hidpi_settings(
     default_path: Path = DEFAULT_SETTINGS_PATH, user_path: Path = USER_SETTINGS_PATH
 ) -> dict[str, Any]:
-    """Загружает и сливает hidpi.json по умолчанию и пользовательский."""
+    """Загружает и сливает system.json по умолчанию и пользовательский."""
     default_data = _read_json(default_path)
     user_data = _read_json(user_path)
     return _merge_profiles(default_data, user_data)
 
 
-def _select_profile(
-    settings: dict[str, Any], platform_info: PlatformInfo
-) -> dict[str, Any]:
+def _load_contract() -> dict[str, Any]:
+    """Читает system.json напрямую как файл (без импортов из system)."""
+    return _read_json(CONTRACT_PATH)
+
+
+def _select_profile(settings: dict[str, Any], profile_key: str) -> dict[str, Any]:
     """Выбирает профиль по ключу платформы, с резервом на default_profile."""
     profiles = settings.get("profiles", {})
-    profile = profiles.get(platform_info.profile_key)
+    profile = profiles.get(profile_key)
     if profile is not None:
         return profile
     fallback_key = settings.get("default_profile")
     logger.warning(
         "Профиль %s не найден в hidpi.json, использую default_profile=%s.",
-        platform_info.profile_key,
+        profile_key,
         fallback_key,
     )
     return profiles.get(fallback_key, {})
 
 
 def _apply_rounding_policy(policy_name: str) -> None:
-    """Задаёт политику округления масштаба через QGuiApplication (до его создания)."""
+    """Задаёт политику округления масштаба через QGuiApplication."""
     try:
         from PySide6.QtCore import Qt
         from PySide6.QtGui import QGuiApplication
@@ -113,32 +108,32 @@ def _apply_rounding_policy(policy_name: str) -> None:
 
 def _apply_qt_env(qt_env: dict[str, str]) -> None:
     """Задаёт переменные окружения Qt. Не перезаписывает уже заданные пользователем."""
-    for key, value in qt_env.items():
-        if key in os.environ:
-            logger.info(
-                "Переменная %s уже задана в окружении (%s), профиль её не меняет.",
-                key,
-                os.environ[key],
-            )
-            continue
-        os.environ[key] = value
-        logger.info("Задана переменная окружения Qt: %s=%s", key, value)
+    new_vars = {k: v for k, v in qt_env.items() if k not in os.environ}
+    os.environ.update(new_vars)
+    skipped = {k: v for k, v in qt_env.items() if k in os.environ and k not in new_vars}
+    [logger.info("Задана переменная окружения Qt: %s=%s", kv[0], kv[1]) for kv in new_vars.items()]
+    [logger.info(
+            "Переменная %s уже задана в окружении (%s), профиль её не меняет.",
+            kv[0], os.environ[kv[0]],
+        ) for kv in skipped.items()]
 
 
 def bootstrap_hidpi(
     default_path: Path = DEFAULT_SETTINGS_PATH, user_path: Path = USER_SETTINGS_PATH
-) -> tuple[PlatformInfo, dict[str, Any]]:
-    """Выполняет весь загрузчик HiDPI. Вызывать до создания QApplication.
+) -> dict[str, Any]:
+    """Выполняет весь загрузчик HiDPI. Вызывать после создания QApplication.
 
-    Возвращает определённую платформу и выбранный профиль, чтобы вызывающий код
-    (main_window) мог решить, нужно ли показать предупреждение о смешанном DPI
-    после создания QGuiApplication (список экранов доступен только после этого).
+    Читает профиль из контракта /config/sys/system.json,
+    выбирает профиль HiDPI и применяет его к Qt.
     """
-    platform_info = detect_platform()
+    contract = _load_contract()
+    os_info = contract.get("os", {})
+    profile_key = os_info.get("name", "linux")
+
     settings = load_hidpi_settings(default_path, user_path)
-    profile = _select_profile(settings, platform_info)
+    profile = _select_profile(settings, profile_key)
 
     _apply_rounding_policy(profile.get("rounding_policy", "pass_through"))
     _apply_qt_env(profile.get("qt_env", {}))
 
-    return platform_info, profile
+    return profile

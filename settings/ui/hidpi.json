@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": "1.0",
   "profiles": {
     "windows": {
       "rounding_policy": "pass_through",
@@ -23,6 +23,5 @@
       "qt_env": {},
       "warn_mixed_dpi": true
     }
-  },
-  "default_profile": "linux-x11"
+  }
 }

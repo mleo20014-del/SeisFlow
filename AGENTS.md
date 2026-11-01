@@ -36,8 +36,9 @@
 
 | Контракт | Направление | Файл |
 |---|---|---|
+| SYSTEM | PC --> UI (только 1 раз перед запуском QGuiApplication) | `/config/host/system.json` |
 | PROJECT | UI --> CORE | `/config/contracts/project_config.json` |
-| WORK (граф обработки) | UI/AI --> CORE | `/config/contracts/work_graph.json` |
+| WORK (граф обработки) | UI/AI --> CORE | `/config/app/work_graph.json` |
 | MANAGER | UI/AI --> CORE | `/config/contracts/manager_config.json` |
 | Мандат доступа | CORE --> VIEWER | `/config/contracts/core_viewer_mandate.json` |
 | Real-time обновление сейсмического набора в просмотрщике | CORE --> VIEWER | `/config/contracts/core_viewer_new_version.json` |
@@ -79,9 +80,13 @@
 
 `/config/contracts` — контракты частей приложения и мандат
 
+`/config/sys` — хранится записаные сведения о системе и экранах, к которые потребляют при необходимости части приложения.
+
 `/settings` — default-настройки приложения (отображение UI, настройка брокера, настройки CORE, настройки подключения и т.д.).
 
 `/docs` — документация для человека. Не читай и не заходи внутрь.
+
+`/system` — единственное место, где хранится логика для сбора сведений о системе пользователя и логика настроек для правильной работы всего приложения (например настройка приоретизации)
 
 `/develop` — правила и инструкции по разработке для AI-агентов (обращайся сюда за контекстом): директория `/develop/skills` и ADR-журнал. Читается и поддерживается человеком и агентами при необходимости.
 
