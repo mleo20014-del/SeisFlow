@@ -1,0 +1,49 @@
+"""Запуск приложения: инициализация Qt, темы и главного окна (ui/actions).
+
+Порядок обязателен (SKILL.md 10.9, BUG-005): профиль HiDPI применяется ДО создания
+QApplication, а системный контракт перезаписывается ПОСЛЕ, когда уже можно опросить экраны.
+"""
+
+from __future__ import annotations
+
+import logging
+import sys
+
+from PySide6.QtWidgets import QApplication
+
+from ui.actions.translator import install_translator
+from ui.hidpi.bootstrap import bootstrap_hidpi
+from ui.shape.main_window import MainWindow
+from ui.theme.seismic_style import SeismicStyle
+from ui.theme.theme_manager import ThemeManager
+
+logger = logging.getLogger(__name__)
+
+
+def run() -> int:
+    """Запускает приложение и возвращает код завершения цикла событий."""
+    logging.basicConfig(level=logging.INFO)
+
+    # HiDPI: профиль выбирается по системному контракту, до создания QApplication.
+    bootstrap_hidpi()
+
+    app = QApplication(sys.argv)
+    app.setApplicationName("SeismicProcessing")
+    app.setApplicationVersion("0.1.0")
+    app.setOrganizationName("SeismicProject")
+
+    # Контракт системы: ОС, сессия и экраны. Записывается после создания приложения.
+    from system.contract import write_system_contract
+    from system.platform import full_profile
+
+    write_system_contract(full_profile())
+
+    install_translator(app)
+
+    theme = ThemeManager()
+    app.setStyle(SeismicStyle(theme))
+    app.setPalette(theme.palette())
+
+    window = MainWindow(theme)
+    window.show()
+    return app.exec()

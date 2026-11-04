@@ -1,2 +1,1 @@
-"""Пакет HiDPI: загрузчик (bootstrap)
-"""
+"""Пакет HiDPI: загрузчик (bootstrap)"""

@@ -14,7 +14,8 @@ from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
 
-CONTRACT_PATH = Path("config/sys/system.json")
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+CONTRACT_PATH = PROJECT_ROOT / "config" / "sys" / "system.json"
 
 
 class ScreenInfo(BaseModel):
@@ -43,7 +44,7 @@ class SystemContract(BaseModel):
 
     model_config = {"populate_by_name": True}
 
-    version: str 
+    version: str
     os: OsInfo
     screens: list[ScreenInfo] = []
     cpu: CpuInfo

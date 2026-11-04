@@ -63,20 +63,22 @@ def test_system_and_ui_facts_after_launch(tmp_path: Path, monkeypatch) -> None:
     assert loaded["gpu"]["available"] == gpu_available()
     assert loaded["gpu"]["backend"] == gpu_backend()
 
-    # --- Факт 4: bootstrap_hidpi применяет профиль к Qt ---
+    # --- Факт 4: bootstrap_hidpi выбирает профиль по системному контракту ---
+    contract_path = tmp_path / "hidpi_contract.json"
+    contract_path.write_text(
+        '{"os": {"name": "linux", "session": "wayland"}}', encoding="utf-8"
+    )
     hidpi_dir = tmp_path / "settings" / "ui"
     hidpi_dir.mkdir(parents=True, exist_ok=True)
     (hidpi_dir / "hidpi.json").write_text(
-        '{"profiles": {"linux": {"rounding_policy": "round"}}, "default_profile": "linux"}',
+        '{"profiles": {"linux-wayland": {"rounding_policy": "round", "qt_env": {}}}}',
         encoding="utf-8",
     )
 
-    bootstrap_hidpi(
+    profile = bootstrap_hidpi(
         default_path=hidpi_dir / "hidpi.json",
         user_path=tmp_path / "user" / "ui" / "hidpi.json",
+        contract_path=contract_path,
     )
 
-    assert (
-        app.highDpiScaleFactorRoundingPolicy()
-        == Qt.HighDpiScaleFactorRoundingPolicy.Round
-    )
+    assert profile["rounding_policy"] == "round"
