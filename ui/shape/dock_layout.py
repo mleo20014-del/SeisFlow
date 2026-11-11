@@ -8,6 +8,9 @@
 2. MANAGER справа от холста.
 3. AI вниз от области MANAGER.
 4. Data вниз от области холста.
+
+Панели MANAGER и AI создаются через PanelManager: их доки и содержимое удерживаются
+менеджером панелей, а закрытие обрабатывается сигналом closeRequested.
 """
 
 from __future__ import annotations
@@ -17,61 +20,50 @@ import logging
 import PySide6QtAds as QtAds
 from PySide6.QtWidgets import QLabel, QTabWidget
 
-from ui.theme.theme_manager import ThemeManager
+from ui.shape.panels import PanelManager
 
 logger = logging.getLogger(__name__)
 
 DATA_TABS = ("SEIS", "VEL", "WB", "MUTE", "OTHER")
 
 
-def build_data_dock(
-    manager: QtAds.CDockManager, theme: ThemeManager
-) -> QtAds.CDockWidget:
+def build_data_dock(manager: QtAds.CDockManager) -> QtAds.CDockWidget:
     """Док Data с фиксированными вкладками SEIS..OTHER."""
     tabs = QTabWidget()
     for name in DATA_TABS:
         tabs.addTab(QLabel(f"{name} — not implemented"), name)
     tabs.setTabsClosable(False)
     tabs.setMovable(False)
-    dock = QtAds.CDockWidget("Data")
+    dock = QtAds.CDockWidget(manager, "Data")
     dock.setObjectName("dock.data")
     dock.setWidget(tabs)
+    dock.setFeature(QtAds.CDockWidget.DockWidgetFeature.DockWidgetDeleteOnClose, False)
     manager.addDockWidget(QtAds.DockWidgetArea.BottomDockWidgetArea, dock)
-    return dock
-
-
-def build_stub_dock(
-    manager: QtAds.CDockManager, object_name: str, title: str
-) -> QtAds.CDockWidget:
-    """Док-заглушка фиксированной панели (MANAGER, AI)."""
-    dock = QtAds.CDockWidget(title)
-    dock.setObjectName(object_name)
-    dock.setWidget(QLabel(f"{title} (stub)"))
     return dock
 
 
 def apply_sketch_layout(
     manager: QtAds.CDockManager,
-    theme: ThemeManager,
     canvas_dock: QtAds.CDockWidget,
+    panels: PanelManager,
 ) -> dict[str, QtAds.CDockAreaWidget]:
     """Расставляет MANAGER, AI и Data по эскизу. Возвращает области по имени роли."""
     node_area = canvas_dock.dockAreaWidget()
 
-    manager_dock = build_stub_dock(manager, "dock.manager", "MANAGER")
+    manager_dock = panels.create("MANAGER")
     manager_area = manager.addDockWidget(
         QtAds.DockWidgetArea.RightDockWidgetArea, manager_dock
     )
 
-    ai_dock = build_stub_dock(manager, "dock.ai", "AI")
+    ai_dock = panels.create("AI")
     manager.addDockWidget(
         QtAds.DockWidgetArea.BottomDockWidgetArea, ai_dock, manager_area
     )
-
-    data_dock = build_data_dock(manager, theme)
+    data_dock = build_data_dock(manager)
     manager.addDockWidget(
         QtAds.DockWidgetArea.BottomDockWidgetArea, data_dock, node_area
     )
+    panels.adopt(data_dock)
 
     areas = {
         "node": node_area,

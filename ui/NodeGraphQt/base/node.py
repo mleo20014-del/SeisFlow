@@ -94,7 +94,9 @@ class NodeObject:
         self._view.layout_direction = self._model.layout_direction
 
     def __repr__(self):
-        return f'<{self.__class__.__name__}("{self.NODE_NAME}") object at {hex(id(self))}>'
+        return (
+            f'<{self.__class__.__name__}("{self.NODE_NAME}") object at {hex(id(self))}>'
+        )
 
     @_ClassProperty
     def type_(cls):

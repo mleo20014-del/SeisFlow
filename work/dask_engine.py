@@ -27,7 +27,7 @@ def apply_chunk(engine: ComputeEngine, block: Block, chunk: Any) -> np.ndarray:
 
     Чанк переводится в массив бэкенда (на GPU — тензор PyTorch),
     обрабатывается ядром на том же устройстве, после чего результат
-    возвращается в память хоста как массив NumPy.
+    возвращается в память как массив NumPy.
 
     Args:
         engine: Вычислительный бэкенд (CPU или GPU).
@@ -35,7 +35,7 @@ def apply_chunk(engine: ComputeEngine, block: Block, chunk: Any) -> np.ndarray:
         chunk: Чанк dask-массива (NumPy).
 
     Returns:
-        Обработанный чанк в памяти хоста.
+        Обработанный чанк в памяти.
     """
     arr = engine.asarray(chunk)
     result = block(engine.xp, arr)

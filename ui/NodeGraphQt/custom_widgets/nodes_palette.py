@@ -292,9 +292,7 @@ class NodesPaletteWidget(QtWidgets.QWidget):
         """
         if label in self._custom_labels.values():
             labels = {v: k for k, v in self._custom_labels.items()}
-            raise ValueError(
-                f'label "{label}" already in use for "{labels[label]}"'
-            )
+            raise ValueError(f'label "{label}" already in use for "{labels[label]}"')
         previous_label = self._custom_labels.get(category, "")
         for idx in range(self._tab_widget.count()):
             tab_text = self._tab_widget.tabText(idx)

@@ -231,12 +231,10 @@ class NodeViewer(QtWidgets.QGraphicsView):
 
         scale = (0.9 + sensitivity) if value < 0.0 else (1.1 - sensitivity)
         zoom = self.get_zoom()
-        if ZOOM_MIN >= zoom:
-            if scale == 0.9:
-                return
-        if ZOOM_MAX <= zoom:
-            if scale == 1.1:
-                return
+        if ZOOM_MIN >= zoom and scale == 0.9:
+            return
+        if ZOOM_MAX <= zoom and scale == 1.1:
+            return
         self.scale(scale, scale, pos)
 
     def _set_viewer_pan(self, pos_x, pos_y):
@@ -343,9 +341,14 @@ class NodeViewer(QtWidgets.QGraphicsView):
 
     def resizeEvent(self, event):
         w, h = self.size().width(), self.size().height()
-        if 0 in [w, h]:
-            self.resize(self._last_size)
-        delta = max(w / self._last_size.width(), h / self._last_size.height())
+        last_w, last_h = self._last_size.width(), self._last_size.height()
+        if 0 in [w, h] or 0 in [last_w, last_h]:
+            # Нулевой размер виджета или предыдущего состояния: зум не пересчитываем.
+            if 0 not in [w, h] and 0 not in [last_w, last_h]:
+                self._last_size = self.size()
+            super().resizeEvent(event)
+            return
+        delta = max(w / last_w, h / last_h)
         self._set_viewer_zoom(delta)
         self._last_size = self.size()
         super().resizeEvent(event)
@@ -802,7 +805,10 @@ class NodeViewer(QtWidgets.QGraphicsView):
                 break
 
             if self.acyclic:
-                if item.node == self._start_port.node or item.port_type == self._start_port.port_type:
+                if (
+                    item.node == self._start_port.node
+                    or item.port_type == self._start_port.port_type
+                ):
                     pointer_color = PipeEnum.DISABLED_COLOR.value
             break
 
@@ -1163,16 +1169,18 @@ class NodeViewer(QtWidgets.QGraphicsView):
         """
         start_node = start_port.node
         check_nodes = [end_port.node]
+        visited = {id(end_port.node)}
         io_types = {PortTypeEnum.IN.value: "outputs", PortTypeEnum.OUT.value: "inputs"}
         while check_nodes:
             check_node = check_nodes.pop(0)
             for check_port in getattr(check_node, io_types[end_port.port_type]):
                 if check_port.connected_ports:
                     for port in check_port.connected_ports:
-                        if port.node != start_node:
-                            check_nodes.append(port.node)
-                        else:
+                        if port.node == start_node:
                             return False
+                        if id(port.node) not in visited:
+                            visited.add(id(port.node))
+                            check_nodes.append(port.node)
         return True
 
     # --- viewer ---

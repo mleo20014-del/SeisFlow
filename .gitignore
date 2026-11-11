@@ -5,6 +5,9 @@ wheels/
 # Виртуальное окружение
 .venv
 
+# Директории пользователя
+users/
+
 # Seismic raw-data
 *.segd
 *.segy

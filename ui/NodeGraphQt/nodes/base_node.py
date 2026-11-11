@@ -448,9 +448,7 @@ class BaseNode(NodeObject):
             NodeGraphQt.Port: the created port object.
         """
         if name in self.inputs().keys():
-            raise PortRegistrationError(
-                f'port name "{name}" already registered.'
-            )
+            raise PortRegistrationError(f'port name "{name}" already registered.')
 
         port_args = [name, multi_input, display_name, locked]
         if painter_func and callable(painter_func):
@@ -499,9 +497,7 @@ class BaseNode(NodeObject):
             NodeGraphQt.Port: the created port object.
         """
         if name in self.outputs().keys():
-            raise PortRegistrationError(
-                f'port name "{name}" already registered.'
-            )
+            raise PortRegistrationError(f'port name "{name}" already registered.')
 
         port_args = [name, multi_output, display_name, locked]
         if painter_func and callable(painter_func):

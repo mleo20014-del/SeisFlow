@@ -1,4 +1,4 @@
-"""Вычислительные бэкенды (CPU/NumPy и GPU/PyTorch) для портированных ядер VISTA.
+"""Вычислительные бэкенды (CPU/NumPy и GPU/PyTorch).
 
 Все ядра пишутся один раз поверх минимального интерфейса ``ComputeEngine``:
 NumPy и PyTorch совпадают по именам большинства функций (fft.rfft, exp, sqrt,
@@ -28,7 +28,7 @@ class ComputeEngine(ABC):
     @property
     @abstractmethod
     def xp(self) -> Any:
-        """Модуль массивов (``numpy`` или ``torch``)."""
+        """Модуль массивов (``numpy`` или ``тензоры torch``)."""
 
     @abstractmethod
     def asarray(self, data: Any, dtype: str = "float32") -> Array:
@@ -64,8 +64,8 @@ class CpuEngine(ComputeEngine):
         """Выполнить приведение к массиву NumPy.
 
         Args:
-            data: Входные данные.
-            dtype: Имя типа NumPy.
+            data: Входные данные (массив или вектор).
+            dtype: Тип данных NumPy.
 
         Returns:
             Массив NumPy.
@@ -77,18 +77,16 @@ class CpuEngine(ComputeEngine):
 
 
 class GpuEngine(ComputeEngine):
-    """Вычислительный бэкенд на GPU с использованием PyTorch.
+    """Вычислительный бэкенд на GPU с использованием PyTorch или Cupy.
 
-    Устройство задаётся строкой ``cuda`` (NVIDIA), ``mps`` (Apple Silicon)
-    либо ``cpu`` (fallback). Строка приходит извне и выбирается вызывающим
-    кодом по платформе; в будущем будет приходить в контракте задания.
+    Устройство задаётся строкой ``cuda`` (для NVIDIA видеокарт с CUDA ядрами), ``mps`` (Apple Silicon)
+    либо ``cpu`` (fallback).
     """
 
     name = "gpu"
 
     def __init__(self, device: str | None = None) -> None:
-        # Ленивый импорт: torch грузится только при создании GPU-бэкенда.
-        import torch  # pylint: disable=import-outside-toplevel
+        import torch
 
         self._torch = torch
         if device is None:
@@ -106,14 +104,14 @@ class GpuEngine(ComputeEngine):
         return self._torch
 
     def asarray(self, data: Any, dtype: str = "float32") -> Any:
-        """Выполнить перенос данных в тензор PyTorch на устройство.
+        """Выполнить перенос данных в тензор PyTorch или Cupy на устройство.
 
         Args:
             data: Входные данные (NumPy, список, тензор).
             dtype: Имя типа torch.
 
         Returns:
-            Тензор на ``self.device``.
+            Тензор на для вычислений на видеокарте.
         """
         t = getattr(self._torch, dtype)
         if isinstance(data, self._torch.Tensor):

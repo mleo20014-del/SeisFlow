@@ -61,6 +61,10 @@ class ThemeManager(QObject):
         if key_sets and any(keys != key_sets[0] for keys in key_sets):
             logger.warning("Наборы цветовых токенов тем не совпадают.")
 
+    def _theme_colors(self) -> dict[str, Any]:
+        """Цвета активной темы. Неизвестная тема даёт пустой словарь."""
+        return self._tokens["themes"].get(self._active, {})
+
     @property
     def theme_names(self) -> list[str]:
         """Имена доступных тем."""
@@ -82,12 +86,29 @@ class ThemeManager(QObject):
         self.themeChanged.emit(name)
 
     def color(self, token: str) -> QColor:
-        """Цвет токена активной темы."""
-        return QColor(self._tokens["themes"][self._active][token])
+        """Цвет токена активной темы.
+
+        Отсутствующий токен не роняет отрисовку: используется цвет из темы
+        `dark`, а если его тоже нет — прозрачный цвет и предупреждение в лог.
+        """
+        colors = self._theme_colors()
+        value = colors.get(token)
+        if value is None:
+            fallback = self._tokens["themes"].get("dark", {}).get(token)
+            logger.warning("Токен цвета %s отсутствует в теме %s.", token, self._active)
+            return QColor(fallback) if fallback else QColor(0, 0, 0, 0)
+        return QColor(value)
 
     def value(self, token: str) -> Any:
-        """Значение токена из блока common (размеры, шрифты)."""
-        return self._tokens["common"][token]
+        """Значение токена из блока common (размеры, шрифты).
+
+        Отсутствующий токен даёт ноль и предупреждение в лог вместо исключения.
+        """
+        value = self._tokens["common"].get(token)
+        if value is None:
+            logger.warning("Токен значения %s отсутствует.", token)
+            return 0
+        return value
 
     def palette(self) -> QPalette:
         """QPalette, собранная из цветов активной темы."""

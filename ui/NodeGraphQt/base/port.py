@@ -332,9 +332,7 @@ class Port:
 
         if self.locked() or port.locked():
             name = [p.name() for p in [self, port] if p.locked()][0]
-            raise PortError(
-                f'Can\'t disconnect port because "{name}" is locked.'
-            )
+            raise PortError(f'Can\'t disconnect port because "{name}" is locked.')
 
         graph = self.node().graph
         if push_undo:
