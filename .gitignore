@@ -15,6 +15,7 @@ users/
 
 # VS Code
 .vscode/
+.opencode/
 
 # GIT
 .git/

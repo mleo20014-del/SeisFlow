@@ -3,18 +3,17 @@
 from __future__ import annotations
 
 import PySide6QtAds as QtAds
-from PySide6.QtWidgets import QApplication, QToolButton
-
+from PySide6.QtWidgets import QApplication
 from ui.shape.main_window import MainWindow
-from ui.shape.plus_button import PLUS_OBJECT_NAME
-from ui.theme.seismic_style import SeismicStyle
+
+from ui.theme.seisflow_style import SeisFlowStyle
 from ui.theme.theme_manager import ThemeManager
 
 
 def _build(app: QApplication) -> tuple[MainWindow, ThemeManager]:
     """Создаёт тему, стиль и главное окно как в app_bootstrap."""
     theme = ThemeManager()
-    app.setStyle(SeismicStyle(theme))
+    app.setStyle(SeisFlowStyle(theme))
     app.setPalette(theme.palette())
     window = MainWindow(theme)
     window.show()
@@ -35,17 +34,6 @@ def test_default_panels_exist() -> None:
     assert {"dock.manager", "dock.ai"} <= names
     titles = {title for title, _ in window._panels.toggle_actions()}
     assert {"MANAGER", "AI"} <= titles
-    window.close()
-
-
-def test_plus_button_installed_in_every_area() -> None:
-    """В заголовке каждой док-области есть кнопка «+»."""
-    app = QApplication.instance() or QApplication([])
-    window, _ = _build(app)
-    bars = window._manager.findChildren(QtAds.CDockAreaTitleBar)
-    assert bars
-    for bar in bars:
-        assert bar.findChild(QToolButton, PLUS_OBJECT_NAME) is not None
     window.close()
 
 

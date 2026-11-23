@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_SETTINGS_PATH = PROJECT_ROOT / "settings" / "ui" / "hidpi.json"
-USER_SETTINGS_PATH = PROJECT_ROOT / "user" / "ui" / "hidpi.json"
+USER_SETTINGS_PATH = PROJECT_ROOT / "users" / "ui" / "hidpi.json"
 CONTRACT_PATH = PROJECT_ROOT / "config" / "sys" / "system.json"
 
 # Соответствие строкового ключа из hidpi.json и enum Qt.

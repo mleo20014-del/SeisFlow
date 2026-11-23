@@ -7,16 +7,16 @@ import json
 import PySide6QtAds as QtAds
 from PySide6.QtGui import QPalette
 from PySide6.QtWidgets import QApplication
-
 from ui.shape.main_window import MainWindow
-from ui.theme.seismic_style import SeismicStyle
+
+from ui.theme.seisflow_style import SeisFlowStyle
 from ui.theme.theme_manager import ThemeManager, merge_tokens
 
 
 def _build(app: QApplication) -> tuple[MainWindow, ThemeManager]:
     """Создаёт тему, стиль и главное окно как в app_bootstrap."""
     theme = ThemeManager()
-    app.setStyle(SeismicStyle(theme))
+    app.setStyle(SeisFlowStyle(theme))
     app.setPalette(theme.palette())
     window = MainWindow(theme)
     window.show()

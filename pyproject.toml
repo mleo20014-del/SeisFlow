@@ -1,6 +1,6 @@
 [project]
-name = "seismic_processing"
-version = "0.1"
+name = "SeisFlow"
+version = "1.0"
 description = "Геофизическое desktop-приложение для обработки сейсмических данных"
 readme = "README.md"
 requires-python = ">=3.14"
@@ -9,6 +9,7 @@ dependencies = [
     # GUI
     "pyside6-essentials==6.12",
     "PySide6-QtAds>=5.1.1.1",
+    "PySide6-WebEngine>=6.12.0.140",
 
     # Оркестратор вычислений
     "dask>=2026.8.0",
@@ -24,6 +25,7 @@ dependencies = [
 
     # Хранилище амплитуд
     "multidimio>=1.2.3",
+    "icechunk>=2.3.1",
 
     # CORE/kernel
     "pydantic>=2.14.0",
@@ -37,12 +39,10 @@ dependencies = [
     "sqlalchemy>=2.1.4",
     # SQLite 
 
-    #GIT и версионирование проекта
-    "dulwich>=1.2.16",
-
     #Безопасность
     "keyring>=25.7.0",
     "PyJWT>=2.15.1",
+
 ]
 
 [dependency-groups]
@@ -68,24 +68,3 @@ full = [
     #S3-соединение
     "boto3>=1.43.114",  
 ]
-
-[tool.uv]
-torch-backend = "auto"
-
-[tool.pylint.main]
-# PySide6, PySide6-QtAds и shiboken6 — бинарные расширения: pylint не видит их символы.
-extension-pkg-allow-list = ["PySide6", "PySide6QtAds", "shiboken6"]
-# Корневая папка проекта: иначе пакетные импорты не находятся при проверке файла.
-source-roots = ["."]
-# Форк NodeGraphQt лежит в ui/ и импортируется как NodeGraphQt (см. ui/__init__.py).
-init-hook = "import sys; sys.path.insert(0, 'ui')"
-
-[tool.pylint."method-naming-style"]
-# Имена методов Qt (pixelMetric, drawControl) задаются самим Qt.
-method-rgx = "^[a-z_][a-zA-Z0-9_]*$"
-
-[tool.pylint."basic"]
-max-attributes = 15
-
-[tool.pylint.format]
-max-line-length = 100

@@ -16,10 +16,10 @@ import sys
 
 from PySide6.QtWidgets import QApplication
 
-from ui.actions.translator import install_translator
+from lang.translator import install_translator
 from ui.hidpi.bootstrap import bootstrap_hidpi
-from ui.shape.main_window import MainWindow
-from ui.theme.seismic_style import SeismicStyle
+from ui.shapes.main_window import MainWindow
+from ui.theme.seisflow_style import SeisFlowStyle
 from ui.theme.theme_manager import ThemeManager
 
 logger = logging.getLogger(__name__)
@@ -33,9 +33,9 @@ def run() -> int:
     bootstrap_hidpi()
 
     app = QApplication(sys.argv)
-    app.setApplicationName("SeismicProcessing")
-    app.setApplicationVersion("0.1.0")
-    app.setOrganizationName("SeismicProject")
+    app.setApplicationName("SeisFlow")
+    app.setApplicationVersion("0.1")
+    app.setOrganizationName("None")
 
     # Контракт системы: ОС, сессия и экраны. Записывается после создания приложения.
     from system.contract import write_system_contract
@@ -45,13 +45,15 @@ def run() -> int:
 
     install_translator(app)
 
+    # Установка темы и стилей
     theme = ThemeManager()
-    app.setStyle(SeismicStyle(theme))
+    app.setStyle(SeisFlowStyle(theme))
     app.setPalette(theme.palette())
 
     window = MainWindow(theme)
     window.show()
     return app.exec()
+
 
 if __name__ == "__main__":
     sys.exit(run())
