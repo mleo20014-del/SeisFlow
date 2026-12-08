@@ -1,6 +1,6 @@
 ---
 name: MONITORING-expert
-description: Единый read-only мониторинг SeisFlow — задание-ориентированный Monitoring Dock, контракты MonitoringQuery/MonitoringSnapshot, Prometheus для NATS/Dask/хостов, MLflow API для экспериментов, service discovery, кардинальность, деградация источников и алерты. Загружать при работе в /monitoring, с телеметрией CORE/MANAGER/WORK/UI и при изменении monitoring-контрактов.
+description: Единый read-only мониторинг SeisFlow — задание-ориентированное окно Monitoring, контракты MonitoringQuery/MonitoringSnapshot, Prometheus для NATS/Dask/хостов, MLflow API для экспериментов, service discovery, кардинальность, деградация источников и алерты. Загружать при работе в /monitoring, с телеметрией CORE/MANAGER/WORK/UI и при изменении monitoring-контрактов.
 ---
 
 # MONITORING-expert
@@ -90,7 +90,7 @@ MONITORING получает `JobTelemetryBinding` через read-only `core.que
 - Ограничивать `max_series`, `max_points`, число параллельных запросов и частоту refresh. Повторные запросы с теми же параметрами коалесцировать.
 - Не создавать Dask runs или Prometheus series на каждый блок, трассу или sample.
 
-## Monitoring Dock в UI
+## Окно Monitoring в UI
 
 Панель строится по правилам UI-style и содержит:
 
@@ -102,7 +102,7 @@ MONITORING получает `JobTelemetryBinding` через read-only `core.que
 
 Один scheduler обновляет всю панель. При смене задания отменять устаревший запрос; поздний ответ не изменять модель. Сетевой I/O выполняется только вне GUI-потока. Ошибка секции не очищает остальные данные.
 
-Ссылки «Открыть MLflow Run», «Открыть Dask Dashboard» и «Открыть Grafana» ведут во внешнюю диагностику и не являются основным навигационным сценарием. Не встраивать сторонние localhost UI через `iframe`/`QWebEngineView` в Monitoring Dock.
+Ссылки «Открыть MLflow Run», «Открыть Dask Dashboard» и «Открыть Grafana» ведут во внешнюю диагностику и не являются основным навигационным сценарием. Не встраивать сторонние localhost UI через `iframe`/`QWebEngineView` в окне Monitoring.
 
 ## Алерты
 

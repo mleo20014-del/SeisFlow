@@ -1,200 +1,344 @@
 # ROADMAP
 
+Дорожная карта SeisFlow в формате FDD: `Initiative → Epic → Feature → Issue`. Идентификатор вида `2.1.3.1` читается как Initiative 2, Epic 2.1, Feature 2.1.3, Issue 2.1.3.1. Документ привязан к `AGENTS.md` и `ARCHITECT.md`, меняется через ADR и остаётся актуальным. Глубже `Issue` дерево не опускается: каждый Issue раскладывает на шаги агент `plan`.
+
+Клиенты: в Initiative 0–2 — ведущий обработчик (владелец продукта); в Initiative 3 — команда из 5 обработчиков и их ИИ-ассистентов (10 источников сигнала).
+
 ---
 
-Дорожная карта SeisFlow для последовательного выполнения. Документ поддерживается актуальным, остаётся привязанным к `AGENTS.md` и изменяется через ADR при пересмотре архитектуры. Каждая завершённая фаза сопровождается коммитом в `dev`, каждый завершённый этап — push.
+## Правила исполнения
+
+- **Единицы работы.** Feature — единица `plan` (`/develop/plans/<feature-id>.md`). Issue — единица `build`: один Issue = один GitHub Issue = один коммит в `dev` формата `<issue-id>: <кратко>`. Epic — единица `doc`, `accept` и слияния `dev` → `main`.
+- **Цикл Epic:** `plan` (по Feature) → `github` (GitHub Issue на каждый Issue) → `build` (по Issue: код, тесты, `ruff`, `mypy`, `pytest`, `@review` на diff, исправление блокирующих замечаний, коммит) → `doc` (после последнего Issue Epic: `/develop/docs/<epic-id>.md`) → `accept` (новая сессия без контекста: `/develop/acceptance/<epic-id>.md`).
+- **Порядок.** Зависимости обязательны. Следующий Issue начинается после коммита предыдущего. Исключение или параллельная работа записываются в план Feature и не нарушают контракты из `ARCHITECT.md`.
+- **Что оставляет каждый Issue:** код, тесты, обновлённые документы, commit SHA и воспроизводимый вывод проверок.
+- **Сквозные требования с Initiative 0:** безопасность, i18n, логирование с `correlation_id` и тесты. Epic 2.4 — системное усиление, а не начало этой работы.
+- **YAGNI в MVP.** В Initiative 1 не создаётся элемент без потребителя в сквозном сценарии. Каждое упрощение фиксируется в `MVP_decision.md` и закрывается в Initiative 2.
+- **Push и merge.** Агенты не выполняют `git push`. Отправку `dev` и слияние в `main` по Epic выполняет владелец репозитория после вердикта `ACCEPTED` и зелёного CI.
+- **Новые критические противоречия** формулируются вопросом владельцу сразу в чате на продуктовом уровне, без микроменеджмента кода (правила — `AGENTS.md`).
 
 ---
 
-**Цикл этапа-сессии:** `plan` → `build` (фаза = подтверждение человека + коммит в `dev`) → `review` → `doc` → `accept` (независимая сессия). Приёмка этапа: CI + push в `dev`; проверка человеком: merge в `main`.
+## Стандарт ПРИЁМКИ
 
-**Правила исполнения:**
+У каждого Epic есть шлюз `ПРИЁМКА` из пяти секций. Его выполняет агент `accept` на чистом `git diff main...dev`. Секции Epic дополняют общий набор, а не заменяют его.
 
-- Этап — единица работы одной сессии; фаза — контрольная точка с самостоятельным результатом. Наличие кода не означает завершение без приёмки.
-- Зависимости обязательны. Исключение или параллельная работа оформляются в плане этапа и не нарушают контракты.
-- Каждая фаза оставляет код, тесты, документацию, commit SHA и воспроизводимые результаты проверок. `doc` выполняется до `accept`.
-- Безопасность, i18n, логирование и тесты применяются с этапа 0. Этап 10 — системное усиление, а не начало этой работы.
-- `accept-major/accept-std` выбирается по риску. Вердикт агента не заменяет обязательный CI и решение человека о merge.
+1. **Автоматические проверки** (общие для всех Epic):
+   - `uv sync --locked`
+   - `uv run ruff format --check && uv run ruff check` (включая `TID251` и `C901`)
+   - `uv run mypy`
+   - `uv run python -m core.contracts.export --check` (начиная с Initiative 1)
+   - `uv run pytest --strict-markers -m "<маркеры Epic>"`
+   - с Initiative 2 дополнительно `uv run pylint` не ниже 8/10
+   - маркеры `pytest` регистрируются в `pyproject.toml` (Issue 0.1.1.1) и ограничены набором `unit`, `contract`, `integration`, `faults`, `ui`, `perf`, `gpu`; тест без маркера не проходит `--strict-markers`
+2. **Доказательства функционала и цифр:** артефакты и числовые пороги, перечисленные в Epic. Каждая цифра подтверждается файлом или выводом команды.
+3. **Негативный и fault-тест-лист:** сценарии, которые обязаны завершаться заданным `error_code`. Отсутствие теста из списка — `FAIL`.
+4. **Архитектурный аудит:** нет обходов `ARCHITECT.md` и границ импортов; нет заглушек и пропущенных тестов без маркировки; соблюдены SOLID, KISS, DRY; `MVP_decision.md` актуален. В Initiative 2 незакрытых пунктов в нём 0.
+5. **Вердикт:** `ACCEPTED` или `REJECTED` с таблицей `Критерий | Команда/Файл | PASS/FAIL | Причина`. Условных «принято с замечаниями» нет. При любом `FAIL` — `REJECTED` и точный список возвратов в `build`.
 
-## V1
+Кроме чек-листа `accept` задаёт нестандартные вопросы о поведении системы («что произойдёт, если…», «где сломается при…», «почему выбрано…») и отвечает на них проверкой кода и запуском команд. Вопросы и ответы входят в отчёт.
 
-- [ ] Этап 0: Фундамент.
+`accept` прикладывает реальный вывод команд, проверяет отсутствие подгонки тестов под успех и утечек границ. Режим `accept-major` или `accept-std` выбирается по риску Epic.
 
-    - **Цель:** получить воспроизводимую, кроссплатформенную основу, в которой последующие этапы не строятся на непроверенных предположениях.
-    - **Зависимости:** нет.
-    - **Результат этапа:** чистая установка проекта, единые команды проверки, базовая конфигурация, наблюдаемость и подтверждённая совместимость критичных библиотек.
-    - Фаза 1: структура директорий, `uv`, ruff, pylint, pytest. **Результат:** lockfile и минимальный smoke-test запускаются из чистого checkout. **Артефакты:** `pyproject.toml`, `uv.lock`, базовые каталоги, конфигурация линтеров, `/tests`.
-    - Фаза 2: CI GitHub Actions с матрицей ОС. **Результат:** одинаковые проверки выполняются на Linux, Windows и macOS; бинарные зависимости устанавливаются повторяемо. **Артефакты:** workflows, support matrix, ссылки на прогоны CI.
-    - Фаза 3: `/system`, `/settings`, логирование с `correlation_id`, каркас i18n. **Результат:** настройки читаются по приоритету, ошибки имеют контекст, RU/EN-ресурсы собираются. **Артефакты:** адаптеры настроек, logging config, `/lang`, unit-тесты.
-    - Фаза 4: технические spikes. **Результат:** проверены MDIO↔Icechunk, Qt/VTK, Dask `/metrics`, NATS exporter и процессный запуск; зафиксированы ограничения, reference-данные и первичные SLO. **Артефакты:** минимальные примеры, измерения, ADR и go/no-go заключения.
-    - **ПРИЁМКА — агент:** на чистом checkout `uv sync --locked` и все обязательные проверки успешны; matrix CI зелёная; приоритет настроек, correlation ID, сборка переводов и результаты spikes подтверждены тестами или измерениями.
-    - **ПРИЁМКА — человек:** команды установки воспроизводимы по документации; ограничения совместимости и SLO понятны; результаты этапа и merge в `main` утверждены.
+---
 
-- [ ] Этап 1: Контракты.
+## Initiative 0: Подготовка к разработке (Pre-Flight)
 
-    - **Цель:** до реализации процессов зафиксировать единый язык взаимодействия UI, CORE, MANAGER, WORK, VIEWER и MONITORING.
-    - **Зависимости:** этап 0.
-    - **Результат этапа:** версионированные контракты, генерируемые схемы, единая доменная модель вложенного графа, канонические hashes и типизированные ошибки.
-    - Фаза 1: pydantic-модели всех контрактов с `schema_version`. **Результат:** envelope, PROJECT, MANAGER, `WorkGraph`, `GroupSpec`, `GraphPatch`, `WorkGraphView`, `ExecutionSpec`, `DatasetRef`, `NodeResult`, `NodeMetricBatch`, `JobTelemetryBinding`, MonitoringQuery/Snapshot и viewer mandate валидируются одинаково; wire payloads не содержат Python classes. **Артефакты:** `/core/contracts`, golden messages, contract tests.
-    - Фаза 2: экспорт JSON Schema, canonical JSON, `graph_hash/node_hash`, типизированные ошибки. **Результат:** схемы генерируются одной командой; RFC 8785 и hash projections имеют golden vectors; node hash учитывает параметры, реализацию, resource estimator и входные bindings; ошибки содержат `error_code` и `correlation_id`. **Артефакты:** `/config/contracts`, `/config/proc`, exporter, canonicalizer, compatibility/hash tests, ADR.
-    - **ПРИЁМКА — агент:** round-trip и негативные тесты проходят; повторный export не создаёт незапланированного diff; GroupSpec и ExecutionSpec сохраняют стабильные IDs и pinned snapshots; UI metadata не меняет semantic hashes; частичный MonitoringSnapshot различает `STALE`, `UNAVAILABLE` и `NOT_CONFIGURED`; несовместимые изменения обнаруживаются.
-    - **ПРИЁМКА — человек:** владельцы полей и правила совместимости согласованы; контракты не содержат секретов, сейсмических массивов и инфраструктурных high-cardinality labels; ADR и merge утверждены.
+Цель: чистый фундамент, воспроизводимое окружение и проверенные стыки технологий до начала MVP.
 
-- [ ] Этап 2: CORE.
+### Epic 0.1: Чистый фундамент и воспроизводимое окружение
 
-    - **Цель:** создать единый durable владелец доменного состояния, независимый от Qt и доступности внешних проекций.
-    - **Зависимости:** этапы 0–1.
-    - **Результат этапа:** команды, ревизии и задания переживают повторную доставку, конфликты и перезапуск процессов без двойных эффектов.
-    - Фаза 1: Project DB (SQLAlchemy, Alembic, inbox/outbox). **Результат:** доменное изменение и outbox фиксируются одной транзакцией; immutable `WorkGraphRevision` и `ExecutionSpec` хранятся без перезаписи; bindings задания с run/cluster доступны read-only. **Артефакты:** `/core/state`, миграции, репозитории, DB-тесты.
-    - Фаза 2: kernel-актор, graph validator, машина состояний, политики, идемпотентность. **Результат:** только kernel меняет состояние; atomic GraphPatch и frozen RunGraph проходят CAS; вложенный DAG, exposures, ports и params валидируются; bounded queue возвращает `BACKPRESSURE`; watchdog изолирует зависшую validation/транзакцию; поддержан `WAITING_FOR_HUMAN`. **Артефакты:** `/core/kernel`, graph validator, state-machine, nested-graph/backpressure/fault-injection tests, ADR.
-    - Фаза 3: JetStream, dead-letter, супервизор, восстановление и read API. **Результат:** ack следует после durable outcome; poison messages получают историю попыток; recovery сверяет DB, NATS и фактические задания; UI использует snapshot+cursor; MONITORING получает `JobTelemetryBinding`. **Артефакты:** `/core/broker`, stream configs, recovery/read API tests.
-    - **ПРИЁМКА — агент:** повтор команды не создаёт второй эффект; неверная `expected_revision` возвращает конфликт; patch применяется атомарно, cross-group cycles отклоняются, RunSpec не меняется после commit; переполнение очереди и зависание БД/validator наблюдаемы; падения на границах DB/NATS не теряют команду; восстановление не зависит от UI и telemetry.
-    - **ПРИЁМКА — человек:** duplicate, conflict, backpressure, crash и restart продемонстрированы; поведение понятно по журналу; критические находки закрыты, merge утверждён.
+- [ ] **Feature 0.1.1: Репозиторий, зависимости и границы модулей**
+  - [ ] `Issue 0.1.1.1`: Реструктуризация `pyproject.toml`: удаление `PySide6-WebEngine`, раскладка extras, CUDA-индекс для Linux/Windows, группа `worker`, `mypy`, секции `pytest` и `ruff`.
+  - [ ] `Issue 0.1.1.2`: Границы импортов (`ruff` `TID251` + `C901`); удаление `core/check_engine.py`, `work/engine.py`, `__init__.py` из runtime-каталогов и сломанных UI-тестов; `LICENSE` GPLv3, `ui/NodeGraphQt/LICENSE`, `THIRD_PARTY_NOTICES.md`.
+- [ ] **Feature 0.1.2: Системный слой, настройки, логи и i18n**
+  - [ ] `Issue 0.1.2.1`: `data_root` / `project_root` (`platformdirs`), `SystemFacts` (`dataclass(frozen=True, slots=True)`, удаление `config/sys/system.json` из git) и безопасный Qt platform bootstrap.
+  - [ ] `Issue 0.1.2.2`: Единый загрузчик настроек (`system.settings`: pydantic, глубокое слияние, `% от максимума`); удаление дубликатов ридеров.
+  - [ ] `Issue 0.1.2.3`: Неблокирующее JSON-логирование (`QueueHandler`, `ContextVar("correlation_id")`, `SecretMaskingFilter`) и рабочий конвейер i18n (`lang/translator.py`, `update_translations.py`, `seisflow_ru` / `seisflow_en`).
+- [ ] **Feature 0.1.3: Честный CI и кроссплатформенный установщик бинарников**
+  - [ ] `Issue 0.1.3.1`: Замена `.sh` / `.ps1` на Python CLI `seisflow --install` (`install_app/binaries.json` с SHA-256 для `nats-server`).
+  - [ ] `Issue 0.1.3.2`: Рабочие workflows `ci.yml` (push в `dev` → Linux: `ruff`, `mypy`, `pytest --strict-markers`; PR в `main` и nightly → 3 ОС) и `install.yml` на `github.sha`.
 
-- [ ] Этап 3: STORAGE и WORK.
+### Epic 0.2: Проверка стыков технологий
 
-    - **Цель:** доказать корректность data path и получить минимальную библиотеку ленивых нод без собственных транзакционных протоколов.
-    - **Зависимости:** этапы 0–2.
-    - **Результат этапа:** MDIO-наборы версионируются snapshots Icechunk, ноды возвращают ленивые результаты без commit, ресурсы и метрики ограничены контрактами.
-    - Фаза 1: адаптеры Icechunk/MDIO, read-only мандаты. **Результат:** создание, commit и pinned-read работают локально; доступ VIEWER ограничен чтением конкретного репозитория и snapshot. **Артефакты:** `/storage`, adapters, metadata/live-mask и security tests.
-    - Фаза 2: реестр нод `IN`, `OUT`, `TRANSFER`, `IMPORT_SGY`, `EXPORT_SGY`. **Результат:** ноды чисты и ленивы; Python registry отделён от wire descriptors; `BuildContext` собирает граф без worker, `TaskContext` создаётся на worker; регистратор блокирует запрещённые side effects; resource estimator учитывает входы; `report_metric` имеет allowlist и bounded aggregation. **Артефакты:** `/proc`, `/work`, схемы, context/numerical/resource/metric-cardinality tests.
-    - **ПРИЁМКА — агент:** на SEG-Y fixtures сохраняются samples в tolerance, заголовки, координаты и live mask; snapshot pinning, cluster-boundary materialization, чистота нод и запрет worker commits проверены; RuntimeSpec сериализуется без device/session/client; per-block metrics отсутствуют.
-    - **ПРИЁМКА — человек:** round-trip проверен на представительных данных; необратимые преобразования и numerical tolerance явно приняты; merge утверждён.
+Epic закрывает проверки, на которые ссылается `ARCHITECT.md`. Результаты нужны Issue 1.2.2.2 и 1.2.2.3.
 
-- [ ] Этап 4: MANAGER — сквозной расчёт без UI.
+- [ ] **Feature 0.2.1: Spikes на критичных стыках**
+  - [ ] `Issue 0.2.1.1`: Проверка передачи данных CuPy ↔ torch без копирования через DLPack. Оператор `pylops` не принимает тензоры `torch`, результат умножения оператора на тензор — массив NumPy. Фиксируется поведение на CUDA и `DEVICE_FALLBACK` на macOS и AMD (процедуры на `pylops` идут на CPU). Ссылка из `ARCHITECT.md`, раздел «Процедуры, pylops и устройства».
+  - [ ] `Issue 0.2.1.2`: Проверка экспорта SEG-Y без промежуточной копии MDIO: `readonly_session(snapshot_id).store` → `xr.open_zarr` → `mdio.segy.blocked_io.to_segy` на ленивых массивах, склейка `mdio.segy.creation.concat_files`. Фиксируется RSS и отсутствие staging на диске. Ссылка из `ARCHITECT.md`, описание `EXPORT_SGY`.
 
-    - **Цель:** выполнить граф через нативный Dask и вернуть в CORE только небольшие воспроизводимые результаты и ограниченные метрики.
-    - **Зависимости:** этапы 1–3.
-    - **Результат этапа:** консольный запуск импортирует данные, выполняет граф, создаёт snapshot и восстанавливается после сбоев без двойного запуска.
-    - Фаза 1: адаптер Dask, graph compiler, execution journal, ресурсы и приоритеты. **Результат:** GroupSpec раскрывается до leaf DAG; ancestor closure и cache substitution применяются до сборки; deterministic segments соединяют ленивые collections; execution identity отделена от `node_hash`; redelivery дедуплицируется журналом до Dask-эффекта; MANAGER предоставляет telemetry targets. **Артефакты:** `/manager`, compiler, `/db/manager.sqlite` schema, cluster profiles, target registry, compile golden/integration tests.
-    - Фаза 2: кооперативный commit, `NodeResult`, `NodeMetricBatch`, прогресс, отмена. **Результат:** `to_icechunk`/`store_dask` завершаются merge и одним commit MANAGER; output refs закрепляются snapshot_id; статусы и metric batches идемпотентны; cancel/retry имеют явную attempt semantics; infra metrics не проходят через STATUS. **Артефакты:** Icechunk/Dask adapter, result handling, metric/progress reducers, cancellation/recovery tests.
-    - **ПРИЁМКА — агент:** import→export успешен; nested fan-out/fan-in и cross-group cycles обработаны; resources сохраняются после Dask optimization; `node_hash` переиспользует допустимый результат; массивы и cross-cluster Futures отсутствуют в управляющей плоскости; crash на границах compile/submit/write/merge/commit/publish/ack, worker loss, cancel и redelivery не создают неверный статус или второй эффект.
-    - **ПРИЁМКА — человек:** повторный запуск, отмена и восстановление продемонстрированы; ограничения ресурсов и метрик понятны; merge утверждён.
+### ПРИЁМКА Initiative 0
 
-- [ ] Этап 5: PROJECT и Tracking.
+(выполняется по Epic: Epic 0.1 — пункты 1–2, Epic 0.2 — пункты 3–4)
 
-    - **Цель:** связать пользовательские версии проекта с версиями данных и экспериментов, не смешивая источники истины.
-    - **Зависимости:** этапы 2 и 4.
-    - **Результат этапа:** проект создаётся, восстанавливается и откатывается; MLflow является восстанавливаемой проекцией событий с binding для MONITORING.
-    - Фаза 1: шаблоны, ревизии, ветки, теги. **Результат:** Project DB хранит граф, конфигурацию и ссылки на snapshots; QtAds perspectives и MLflow runs остаются отдельными видами версий. **Артефакты:** `/proj`, миграции, manifests, lifecycle tests, ADR.
-    - Фаза 2: проекция событий в MLflow, деградация без MLflow. **Результат:** parent run задания и nested runs листовых `(node_id, attempt)` связываются с graph revision/hash, group/node path и snapshots; входные datasets используют нативный MLflow API, outputs сохраняются в малый lineage manifest; `NodeMetricBatch` проецируется идемпотентно; projector возвращает `TrackingRunBound` и догоняет backlog. **Артефакты:** `/core/projections/mlflow.py`, async logging config, lineage manifests, offline/replay tests.
-    - **ПРИЁМКА — агент:** проект восстанавливается после перезапуска; откат не перезаписывает историю Icechunk/MLflow; недоступность MLflow не останавливает расчёт; GroupNode и Dask task не создают runs; crash после create/log перед binding/cursor и duplicate event/batch не дублируют run или metric history.
-    - **ПРИЁМКА — человек:** ветка, тег и откат выполнены; расчёт при остановленном MLflow завершён; lineage и binding проверены после восстановления сервиса.
+1. **Автоматические проверки.** На чистом checkout `uv sync --locked`, `ruff format --check`, `ruff check`, `mypy`, `pytest --strict-markers` проходят. Матрица CI (Linux, Windows, macOS) зелёная на `github.sha` проверяемого коммита.
+2. **Доказательства (Epic 0.1).**
+   - Единый загрузчик `system.settings` выполняет глубокое слияние и разбор `% от максимума`; поведение подтверждено unit-тестами (источники и порядок слияния фиксирует план Feature 0.1.2).
+   - Запись лога содержит `correlation_id`; `SecretMaskingFilter` маскирует секреты в тесте.
+   - Переводы `seisflow_ru` / `seisflow_en` собираются командой `update_translations.py`.
+   - `binaries.json` содержит SHA-256 для `nats-server`; установщик отклоняет файл с неверной суммой.
+3. **Доказательства (Epic 0.2).** В `develop/adr/` лежат ADR со статусом `proposed` по обоим стыкам: минимальные воспроизводимые примеры, измеренные RSS и время, ограничения, вывод go/no-go. Версии `zarr`, `icechunk`, `mdio`, `cupy`, `torch` зафиксированы в `uv.lock`.
+4. **Негатив и fault-тесты.**
+   - Импорт запрещённого модуля через границу слоя → падение `ruff` `TID251`.
+   - Функция выше порога сложности → падение `C901`.
+   - Подмена SHA-256 бинарника → отказ установки.
+   - Запуск процедуры `pylops` на машине без CUDA → результат `DEVICE_FALLBACK`, а не исключение.
+5. **Аудит.** Нет `core/check_engine.py`, `work/engine.py`, `__init__.py` в runtime-каталогах, `config/sys/system.json` в git. Вердикт по общему протоколу.
 
-- [ ] Этап 6: MONITORING — единый read-only контур.
+---
 
-    - **Цель:** объединить состояние задания, MLflow, NATS и Dask в одном задание-ориентированном API без второго владельца состояния и без нагрузки telemetry на CORE.
-    - **Зависимости:** этапы 2, 4 и 5.
-    - **Результат этапа:** `seisflow-monitoring` возвращает нормализованные snapshots с независимым health источников; Prometheus собирает NATS/Dask/host metrics; MLflow читается только через официальный API.
-    - Фаза 1: сбор инфраструктурной телеметрии. **Результат:** Prometheus и NATS exporter запускаются супервизором; Dask targets обнаруживаются через MANAGER; retention, refresh и лимиты настраиваются; labels не содержат job/run/node/correlation identifiers. **Артефакты:** `/monitoring`, `/settings/monitoring`, scrape/file-SD configs, collector integration и cardinality tests.
-    - Фаза 2: read-only query service. **Результат:** endpoints snapshot/range/targets объединяют CORE binding, MLflow params/metric history и Prometheus series; запросы имеют timeout, downsampling, лимиты и коалесцирование; SQL/Pushgateway path отсутствует. **Артефакты:** query facade, CORE/MLflow/Prometheus adapters, contract и partial-response tests.
-    - Фаза 3: деградация, алерты и эксплуатационная диагностика. **Результат:** сбой одного источника не скрывает остальные; freshness и timestamps обязательны; alerts не меняют доменный статус; Grafana dashboard доступен как необязательная внешняя диагностика. **Артефакты:** alert rules, failure catalogue, optional Grafana dashboard, fault/security/performance tests.
-    - **ПРИЁМКА — агент:** выбранный `job_id` связывается с run/cluster; throughput, backlog, worker memory и MLflow metric history доступны в одном snapshot; падение MLflow, Prometheus или MONITORING не влияет на расчёт; stale response и превышение лимитов обрабатываются типизированно.
-    - **ПРИЁМКА — человек:** на реальном задании подтверждены понятность показателей, отсутствие ложных нулей и корректность freshness; пороги алертов и стоимость retention приняты; merge утверждён.
+## Initiative 1: MVP — Доказательство архитектуры и первые метрики
 
-- [ ] Этап 7: UI.
+Цель: сквозной сценарий `IMPORT_SGY → SORT → BPFILTER → OUT → просмотр → EXPORT_SGY` на синтетическом и реальном профилях, локально, без мониторинга, облака и защиты. Архитектура MVP совпадает с архитектурой V1; упрощения записаны в `MVP_decision.md`.
 
-    - **Цель:** дать пользователю полный рабочий сценарий поверх готового CORE и MONITORING, не перенося логику в Qt.
-    - **Зависимости:** этапы 1, 2 и 4–6.
-    - **Результат этапа:** MVVM-клиент CORE/MONITORING содержит граф, задания, метаданные, настройки и нативный Monitoring Dock.
-    - Фаза 1: QtAds, пять базовых доков, токены стиля. **Результат:** Data, Graph, Manager, Monitoring и Chat имеют стабильные `objectName`; рабочее место поддерживает perspectives, несколько мониторов и mixed-DPI; используется SeisFlowStyle без QSS. **Артефакты:** `/ui/shapes`, design tokens, layout/state tests, screenshots.
-    - Фаза 2: MVVM, таблица метаданных, менеджер заданий, «Настройки». **Результат:** model/view порционно загружает данные; команды идут через контроллеры; UI не обращается напрямую к SQL/MLflow/Prometheus/Dask; первый запуск создаёт runtime-профиль. **Артефакты:** `/ui/actions`, view-models, Qt smoke/integration tests.
-    - Фаза 3: форк NodeGraphQt, WorkGraph adapter, GroupNode/SubGraph, параметризация нод, RU/EN. **Результат:** WorkGraphView проецируется со стабильными IDs; edit signals создают atomic GraphPatch; exposed ports поддерживают fan-out; programmatic refresh не создаёт команд; RunGraph отделён от редактирования; semantic diff и rebase работают; видимые строки переведены. **Артефакты:** `/ui/NodeGraphQt`, graph adapter/controllers, editors, `/lang`, round-trip/parity/interaction tests.
-    - Фаза 4: Monitoring Dock. **Результат:** один scheduler обновляет выбранное задание; секции деградируют независимо; stale responses отбрасываются; длинные series уменьшаются до бюджета; сторонние web UI не встраиваются. **Артефакты:** monitoring widgets/view-model, fake-source и offscreen tests, screenshots RU/EN и обеих тем.
-    - **ПРИЁМКА — агент:** сценарий nested graph→запуск→мониторинг работает мышью; WorkGraph→NodeGraphQt→GraphPatch сохраняет IDs/edges/exposures; одинаковый UI/AI patch даёт одинаковый результат; UI восстанавливается из CORE после reconnect; сетевой I/O не блокирует GUI; большие таблицы/графы, monitoring point budget, perspectives, HiDPI и RU/EN проверены.
-    - **ПРИЁМКА — человек:** выполнен сценарий создание проекта→граф→запуск→наблюдение; интерфейс проверен на целевых мониторах и ОС; состояния ошибок и freshness понятны; UX-блокеры закрыты.
+### Epic 1.1: Минимальные контракты и доменное ядро (CORE + NATS)
 
-- [ ] Этап 8: VIEWER.
+- [ ] **Feature 1.1.1: Версионированные контракты v0.1 и канонические hashes**
+  - [ ] `Issue 1.1.1.1`: Pydantic-модели `Envelope`, `ErrorPayload`, `Branch`, `WorkGraph`, `GroupSpec`, `GraphPatch`, `Layout`, `ExecutionSpec` (ссылочная передача), `DatasetRef`, `NodeResult`, `NodeTypeDescriptor`, `ViewerMandate` и экспортёр JSON Schema (`core.contracts.export`).
+  - [ ] `Issue 1.1.1.2`: RFC 8785 `canonical_json`, `node_hash` (`implementation_digest` ноды + `device_sensitive`) и `graph_hash` с golden vectors.
+- [ ] **Feature 1.1.2: Project DB, актор мутаций и JetStream**
+  - [ ] `Issue 1.1.2.1`: SQLAlchemy + Alembic схема Project DB (`projects`, `branches`, `graph_revisions`, `layouts`, `jobs`, `execution_specs`, `inbox`, `outbox`, `outbox_dead`, `snapshot_leases`) с DB-level CAS и транзакционным outbox.
+  - [ ] `Issue 1.1.2.2`: `KernelActor` (ограниченная очередь, `BACKPRESSURE`, чистый валидатор DAG, машина состояний заданий, `RunGraph` с закреплением `snapshot_id`).
+  - [ ] `Issue 1.1.2.3`: NATS JetStream (`EVENTS`, `WORK`, `STATUS`, `DLQ`), outbox publisher с защитой от блокировки головы (`outbox_dead`), `nats.micro` read/write API и супервизор локальных процессов.
 
-    - **Цель:** обеспечить быстрый 2D/3D-просмотр больших наборов без смешивания версий и влияния GPU-сбоев на UI.
-    - **Зависимости:** этапы 3 и 7.
-    - **Результат этапа:** отдельный VIEWER читает закреплённый snapshot напрямую из STORAGE и использует ограниченные ресурсы.
-    - Фаза 1: VTK 2D/3D, закрепление `snapshot_id`. **Результат:** inline, crossline, time slice и объём открываются по read-only мандату; заданы reference datasets и бюджеты отклика. **Артефакты:** `/viewer`, snapshot session tests, visual fixtures, benchmark harness.
-    - Фаза 2: LOD, отмена устаревших запросов, бюджет GPU. **Результат:** видимая область приоритетна; stale generation не отображается; cache и texture memory ограничены. **Артефакты:** tile scheduler, LOD/cache policy, cancellation и soak tests.
-    - **ПРИЁМКА — агент:** бюджеты p95 и памяти выполнены на reference hardware; все запросы сеанса используют один snapshot; stale tiles отсутствуют; падение VIEWER не роняет UI/CORE/MONITORING.
-    - **ПРИЁМКА — человек:** навигация и качество изображения проверены визуально; процесс VIEWER принудительно завершён и безопасно перезапущен.
+### ПРИЁМКА Epic 1.1
 
-- [ ] Этап 9: Облако и безопасность.
+1. **Автоматические проверки:** общий набор; `pytest -m "contract or integration or faults"`; `core.contracts.export --check` без расхождений.
+2. **Доказательства.**
+   - Golden vectors RFC 8785 для `canonical_json`, `node_hash` и `graph_hash` совпадают на трёх ОС.
+   - `GraphPatch` применяется атомарно; p95 применения `GraphPatch` < 300 мс на эталонном графе (граф и измерение — в `develop/benchmarks/`).
+   - Идемпотентность: повтор команды с тем же ключом возвращает прежний результат без второй ревизии.
+3. **Негатив и fault-тесты.**
+   - Цикл в графе → `GRAPH_CYCLE`.
+   - Патч на устаревшую ревизию → `REVISION_CONFLICT`.
+   - Переполнение очереди актора → `BACKPRESSURE`.
+   - Тело `ExecutionSpec` больше `max_spec_bytes` → `SPEC_TOO_LARGE`.
+   - Краш процесса между commit в Project DB, publish в NATS и ack → ни потери, ни дубля события; отравленное сообщение уходит в `outbox_dead`, остальные события публикуются.
+4. **Аудит:** актор — единственный писатель Project DB; UI и MANAGER не обращаются к SQL; контракты не содержат Python-классов; каждое упрощение есть в `MVP_decision.md`.
+5. **Вердикт** по общему протоколу.
 
-    - **Цель:** распространить доказанный локальный data path и telemetry на S3 и внешний Dask, усилив защиту всех доверенных границ.
-    - **Зависимости:** этапы 4–8.
-    - **Результат этапа:** гибридный Local+Cloud граф и мониторинг работают без публичных сервисов и секретов в контрактах, labels или логах.
-    - Фаза 1: S3 Selectel, облачный Dask, Podman-образ. **Результат:** digest образа входит в воспроизводимость; cloud workers получают минимальный доступ; передача идёт через snapshots; внешние telemetry targets регистрируются MANAGER. **Артефакты:** storage/cluster/monitoring profiles, Containerfile, cloud integration tests.
-    - Фаза 2: keyring, TLS, шифрование профиля. **Результат:** секреты хранятся в сейфе ОС; транспорт CORE, MLflow, NATS, Dask и telemetry шифруется; read-only credentials короткоживущие и ограниченные. **Артефакты:** security adapters, validated configs, threat checklist, secret/network tests.
-    - **ПРИЁМКА — агент:** гибридный граф завершён; недоступность S3 и telemetry обрабатывается независимо; secrets scan чист; сервисы слушают только loopback/private network; cross-project telemetry access отклонён.
-    - **ПРИЁМКА — человек:** гибридный сценарий и отказ облака проверены; сетевые правила, retention, стоимость и ограничения эксплуатации приняты.
+### Epic 1.2: Слой данных, вычислительный конвейер и 6+2 нод (STORAGE + WORK + MANAGER)
 
-- [ ] Этап 10: Надёжность и производительность.
+- [ ] **Feature 1.2.1: Адаптер MDIO ↔ Icechunk и тестовые профили**
+  - [ ] `Issue 1.2.1.1`: Адаптер Icechunk/MDIO: создание репозитория, `readonly_session(snapshot_id)`, кооперативный `to_icechunk`, проверка бинарного round-trip `V240` и structured headers, мандат Local.
+  - [ ] `Issue 1.2.1.2`: Детерминированный генератор синтетического профиля `synth_segy.py` (`synth_small` ~190 МБ и `--stress` ~2,4 ГБ) и адаптер подключения реального профиля (`F1000R1.SGY`).
+- [ ] **Feature 1.2.2: Реестр нод, среда воркеров и базовые ноды MVP**
+  - [ ] `Issue 1.2.2.1`: Python-реестр нод (`NodeRegistration`, `BuildContext`, `TaskContext`, `ArrayBackend` CPU/GPU с явным `DEVICE_FALLBACK`, статическая проверка чистоты нод).
+  - [ ] `Issue 1.2.2.2`: Ноды I/O и структурирования: `IMPORT` (`SEGY_TO_MDIO` со staging, запись в `MVP_decision.md`), `IN`, `OUT`, `TRANSFER` (Local), `SORT`, `EXPORT` (`MDIO_TO_SEGY` напрямую из Icechunk без staging; опирается на Issue 0.2.1.2).
+  - [ ] `Issue 1.2.2.3`: Вычислительные ноды MVP (CPU + GPU): `MATH` (`+`, `-`, `* scalar`), `FFT` (1D и 2D), `BPFILTER` (аналитические эталоны, пропуск `live_mask`); опирается на Issue 0.2.1.1.
+- [ ] **Feature 1.2.3: Компилятор MANAGER и Dask `LocalCluster`**
+  - [ ] `Issue 1.2.3.1`: Компилятор `ExecutionSpec` (раскрытие групп, ancestor culling, кэш по `node_hash`, адаптивный чанкинг по `%` RAM/VRAM, small-data fast path `< 2 чанков`, разделение сегментов `CPU ↔ GPU` без deadlock).
+  - [ ] `Issue 1.2.3.2`: Execution journal `manager.sqlite`, `LocalCluster(processes=True, memory_limit=...)`, кооперативный commit Icechunk на сегмент, публикация `NodeResult`, отмена и recovery.
 
-    - **Цель:** доказать системные свойства на репрезентативных нагрузках и отказах.
-    - **Зависимости:** этапы 0–9.
-    - **Результат этапа:** зафиксированы baselines, устранены критические регрессии, проверены восстановление и совместный backup продукта.
-    - Фаза 1: бенчмарки, чанкинг. **Результат:** измерены UI latency, throughput, memory, task count, storage requests, monitoring query cost и read amplification; выбраны access patterns и telemetry budgets. **Артефакты:** benchmark suites, datasets manifest, baseline reports, tuning ADR.
-    - Фаза 2: хаос-тесты, ротация логов. **Результат:** process kill, redelivery, worker loss, S3/MLflow/Prometheus/MONITORING outage и soak-тесты завершатся предсказуемо; логи ограничены и не раскрывают секреты. **Артефакты:** fault/soak tests, alerts, failure catalogue.
-    - Фаза 3: backup/restore. **Результат:** согласованно восстанавливаются Project DB, Icechunk, MLflow и пользовательские настройки; MONITORING заново строит cache/targets; Prometheus TSDB не требуется для доменного recovery. **Артефакты:** backup procedures, restore drill, compatibility tests.
-    - **ПРИЁМКА — агент:** CI ловит заданные регрессии; все сбои дают типизированный результат; restore drill подтверждает целостность проекта, snapshots и telemetry bindings.
-    - **ПРИЁМКА — человек:** отчёты производительности и отказов рассмотрены; известные ограничения приняты; восстановление выполнено по документации без авторских подсказок.
+### ПРИЁМКА Epic 1.2
 
-- [ ] Финализация V1 продукта и CD.
+1. **Автоматические проверки:** общий набор; `pytest -m "unit or contract or integration or faults or gpu"`; контрактный round-trip `V240` и structured headers входит в обязательный набор CI.
+2. **Доказательства.**
+   - `FFT` и `BPFILTER`: CPU и GPU совпадают с аналитическим эталоном и между собой при `rtol <= 1e-4`. На машине без GPU тест помечен `gpu` и пропускается по маркеру, а не молча.
+   - `EXPORT_SGY` на `--stress` профиле не создаёт промежуточной копии MDIO (проверка размера временного каталога) и укладывается в `memory_limit` воркера.
+   - Повторный запуск неизменённого графа берёт результат из кэша `node_hash` без пересчёта.
+   - SEG-Y после `IMPORT → EXPORT` без обработки совпадает с исходным по заголовкам и трассам побайтно в пределах, описанных в `MVP_decision.md`.
+3. **Негатив и fault-тесты.**
+   - GPU-нода без GPU → `DEVICE_UNAVAILABLE` либо `DEVICE_FALLBACK` по правилу ноды.
+   - Граф с чередованием `CPU ↔ GPU` завершается без зависания.
+   - Убийство воркера посреди сегмента → recovery из journal без дублирующего commit в Icechunk.
+   - Отмена задания освобождает аренду снапшота.
+   - Нода с побочным эффектом отклоняется статической проверкой чистоты.
+4. **Аудит:** WORK не импортирует CORE и UI; драйверы GPU не импортируются вне процесса воркера; MANAGER не пишет в Project DB напрямую.
+5. **Вердикт** по общему протоколу.
 
-    - **Цель:** выпустить воспроизводимый продукт, который пользователь устанавливает, обновляет и эксплуатирует без команды разработки.
-    - **Зависимости:** этап 10.
-    - **Результат этапа:** выпущен `v1.0.0` с установщиками, обновлениями, пользовательской документацией и проверенным rollback.
-    - Фаза 1: установщики для трёх ОС, обновления. **Результат:** пакеты содержат совместимые runtime dependencies и telemetry binaries; обновление сохраняет проекты, профили, данные и monitoring settings. **Артефакты:** `/install_app`, packages, migration/update tests, release checklist.
-    - Фаза 2: CD по тегу, документация пользователя. **Результат:** tagged build публикует проверенные артефакты; quick start и troubleshooting повторяют реальный путь, включая деградацию мониторинга. **Артефакты:** CD workflow, README, `/docs`, checksums и release notes.
-    - **ПРИЁМКА — агент:** на чистой машине каждой ОС пройдены установка→расчёт→мониторинг→просмотр→экспорт; обновление сохраняет проекты; CD не раскрывает секреты.
-    - **ПРИЁМКА — человек:** release candidate принят конечным пользователем; rollback готов; владелец репозитория ставит тег `v1.0.0` и утверждает выпуск.
+### Epic 1.3: Минимальный UI, PyQtGraph VIEWER, MLflow и базовые бенчмарки
 
-## V2
+- [ ] **Feature 1.3.1: Минимальный сквозной UI и VIEWER на PyQtGraph**
+  - [ ] `Issue 1.3.1.1`: `CoreClient` (выделенный `QThread` + `asyncio`), адаптер `WorkGraphView ↔ NodeGraphQt` (плоский граф, `main`, поля ввода без `QSlider`), минимальная таблица `Data/SEIS` (4 колонки) и запуск `RunGraph`.
+  - [ ] `Issue 1.3.1.2`: Процесс `seisflow-viewer` с разделением `viewer/session` (мандат по NATS, `readonly_session(snapshot_id)`) и `viewer/render` (`PyQtGraphRenderer`, grey-палитра).
+- [ ] **Feature 1.3.2: In-process MLflow projector и доказательная база MVP**
+  - [ ] `Issue 1.3.2.1`: Минимальный `MLflow projector` (SQLite, `MLFLOW_ENABLE_WORKSPACES=true`, slug `<project>-<branch>`, parent/child runs, деградация при отключении).
+  - [ ] `Issue 1.3.2.2`: Сквозной прогон `IMPORT/IN → SORT → BPFILTER → OUT → VIEWER → EXPORT` на синтетическом и реальном профиле; отчёт `develop/benchmarks/mvp_baseline.md` (RSS, latency, CPU vs GPU, сетка чанков) и финализированный `MVP_decision.md`.
 
-- [ ] Этап 11: Корпоративная среда — СХД, Dask, PostgreSQL.
+### ПРИЁМКА Epic 1.3
 
-    - **Цель:** перенести V1 в корпоративный контур без второй доменной модели или несовместимых контрактов.
-    - **Зависимости:** V1, доступ к staging, корпоративные политики identity, сети и хранения.
-    - **Результат этапа:** единая схема работает на PostgreSQL, СХД и corporate Dask с изоляцией проектов, telemetry и восстановлением после отказов.
-    - Фаза 1: PostgreSQL и миграции. **Результат:** SQLAlchemy/Alembic подтверждают одинаковое поведение SQLite/PostgreSQL, включая CAS, bindings, транзакции и backup. **Артефакты:** миграции, compatibility suite, migration/rollback runbook.
-    - Фаза 2: СХД и corporate Dask. **Результат:** адаптеры используют `DatasetRef`/`NodeResult`; кластерные ресурсы и quotas настраиваются без самописного scheduler; Prometheus targets изолируются по контуру. **Артефакты:** storage/cluster/monitoring adapters, Podman images, corporate integration tests.
-    - Фаза 3: OIDC, TLS/mTLS и изоляция. **Результат:** identity выводится из authenticated session, права проверяет kernel, project-level ACL ограничивают события, данные и monitoring queries. **Артефакты:** security configuration, authorization matrix, audit tests.
-    - **ПРИЁМКА — агент:** contract/fault-тесты проходят на PostgreSQL; corporate E2E и restore drill успешны; cross-project доступ к данным и telemetry отклонён; публичных портов нет.
-    - **ПРИЁМКА — человек:** staging проверен эксплуатацией и безопасностью; миграция, rollback, quotas и ответственность утверждены.
+1. **Автоматические проверки:** общий набор; `pytest -m "ui or integration or perf"` (Qt в режиме `offscreen`).
+2. **Доказательства.**
+   - `mvp_baseline.md` содержит RSS каждого процесса, latency этапов, сравнение CPU и GPU и сетку чанков; цифры воспроизводятся командой из отчёта.
+   - Сквозной сценарий проходит на `synth_small` в CI и на `F1000R1.SGY` локально; экспортированный SEG-Y читается эталонным ридером.
+   - Все запросы VIEWER в одном сеансе идут к одному `snapshot_id`.
+   - `MVP_decision.md` перечисляет каждое упрощение с причиной и Issue закрытия в Initiative 2.
+3. **Негатив и fault-тесты.**
+   - Остановка CORE при открытом UI → UI показывает состояние связи, не зависает и восстанавливается после запуска CORE.
+   - Принудительное завершение `seisflow-viewer` не роняет UI и CORE.
+   - Отключение MLflow → задание завершается, деградация видна как состояние источника, расчёт не падает.
+   - Запрос VIEWER с мандатом без прав записи не получает путь записи.
+4. **Аудит:** UI не обращается к SQL, MLflow и Dask напрямую; сетевой ввод-вывод вне GUI-потока; в UI нет строк без перевода RU/EN.
+5. **Вердикт** по общему протоколу.
 
-- [ ] Этап 12: AI — MCP-сервер, HITL, MLflow GenAI.
+---
 
-    - **Цель:** добавить AI как второй источник Proposal без обхода авторизации, контрактов и человеческого контроля.
-    - **Зависимости:** этапы 1, 2, 5 и 6; этап 11 для корпоративного развёртывания.
-    - **Результат этапа:** AI выполняет только разрешённые tools, читает мониторинг через MonitoringQuery, предлагает изменения через kernel и создаёт наблюдаемые traces.
-    - Фаза 1: MCP tools из pydantic-контрактов. **Результат:** схемы генерируются из тех же `WorkGraphView`, registry descriptors и `GraphPatch`, что команды UI; wire payloads не содержат Python classes; allowlist отделяет read-only monitoring от мутаций. **Артефакты:** `/ai`, generated tool schemas, schema-validity и UI/AI golden-patch tests.
-    - Фаза 2: Proposal, HITL и авторизация. **Результат:** AI не исполняет произвольный код; одобрение показывает semantic diff и проверяется kernel вместе с base revision; actor не доверяется из payload; повтор Proposal идемпотентен. **Артефакты:** AI process, policy integration, HITL UI, adversarial/parity tests.
-    - Фаза 3: MLflow tracing, Prompt Registry, evaluation и feedback. **Результат:** prompt/tool/trace связываются с command и approval; evaluation set формируется из подтверждённых и отклонённых предложений. **Артефакты:** tracing adapters, versioned prompts, evaluation datasets, quality report.
-    - **ПРИЁМКА — агент:** schema-invalid Proposal, HITL bypass, actor spoofing и повторы отклонены; UI и AI используют идентичные GraphPatch operations и получают идентичные ошибки при одинаковой revision; monitoring tools не имеют write path; секреты и массивы отсутствуют в traces.
-    - **ПРИЁМКА — человек:** разрешённые и запрещённые действия проверены вручную; объяснимость и качество пригодны; AI не получает release authority.
+## Initiative 2: V1.0 — Промышленный однопользовательский продукт
 
-- [ ] Этап 13: RAG, Optuna.
+Цель: локальный и облачный продукт для одного пользователя без долга MVP: ветки, группы, табличные объекты, библиотека процедур, VTK-просмотр, Monitoring, облако, безопасность, установка и обновление.
 
-    - **Цель:** улучшать качество ответов и параметров относительно измеримого baseline с контролем данных и ревизий.
-    - **Зависимости:** этап 12, права на корпус документов и datasets, утверждённые метрики качества.
-    - **Результат этапа:** RAG даёт проверяемые ссылки; оптимизация параметров воспроизводима и наблюдаема.
-    - Фаза 1: RAG и vector search. **Результат:** документы версионируются, retrieval возвращает источники, sqlite-vec/pgvector выбираются по контуру без смены интерфейса. **Артефакты:** ingestion pipeline, indexes manifest, retrieval evaluation.
-    - Фаза 2: Optuna. **Результат:** trials связаны с parent run и `base_revision`; MONITORING показывает их как часть эксперимента без high-cardinality infra labels; лучший результат проходит HITL. **Артефакты:** `param_autosearch`, study storage, concurrency/numerical/monitoring tests.
-    - **ПРИЁМКА — агент:** качество сравнено с baseline; у каждого ответа есть источник или «не знаю»; trials воспроизводимы и не создают lost update; утечки данных отсутствуют.
-    - **ПРИЁМКА — человек:** выигрыш качества оправдывает стоимость и сложность; происхождение данных одобрено; результаты Optuna проверены специалистом.
+### Epic 2.1: Закрытие долга MVP и полная модель версий
 
-- [ ] Этап 14: Расширение библиотеки процедур.
+- [ ] **Feature 2.1.1: Потоковый инжестор SEG-Y и очистка `MVP_decision.md`**
+  - [ ] `Issue 2.1.1.1`: Потоковый инжестор `IMPORT_SGY` прямо в Icechunk (без двукратного расхода диска) и закрытие всех хардкодов из `MVP_decision.md`.
+  - [ ] `Issue 2.1.1.2`: Оптимизированные access patterns `fast_<dim>` поверх Icechunk (Blosc/Zstd lossless и опциональный ZFP по явному флагу).
+- [ ] **Feature 2.1.2: Ветки, слияние, вложенные группы и управление проектом**
+  - [ ] `Issue 2.1.2.1`: Полный цикл `Branch` (`CreateBranch`, `SwitchBranch`, `ArchiveBranch`, `MergeBranch` с 3-way semantic diff по нодам и Icechunk zero-copy / `keep`-тегами), `GroupSpec` / `SubGraph` с exposures и fan-out.
+  - [ ] `Issue 2.1.2.2`: Шаблоны `/proj`, манифест `project.json`, теги, экспорт и импорт проекта архивом, автоматический SQLite Online Backup и GC кэша с арендой снапшотов (`cache.json`).
+- [ ] **Feature 2.1.3: Табличные объекты (`TableObject`) и метаданные**
+  - [ ] `Issue 2.1.3.1`: Агрегат `TableObject` в Project DB (`VEL`, `MUTE`, `PICK`, `OTHER`) с неизменяемыми ревизиями, CAS и закреплением в `ExecutionSpec`; импорт и экспорт CSV и XLSX.
 
-    - **Цель:** добавлять промышленные алгоритмы независимыми партиями без снижения корректности, производительности и наблюдаемости.
-    - **Зависимости:** стабильные этапы 3–6; этап 12 для автоматического экспорта AI tools.
-    - **Результат этапа:** приоритетные процедуры имеют контракты, resource estimator, reference oracle, метрики и lineage.
-    - Фаза 1: приоритизация и эталоны. **Результат:** для каждой ноды определены входы, units, dtype, граничные случаи, tolerance, resource model, allowlisted metrics и независимый эталон. **Артефакты:** node specifications, golden datasets, acceptance matrix.
-    - Фаза 2: реализация CPU/GPU и регистрация. **Результат:** ноды ленивы и чисты; `node_hash` учитывает реализацию и estimator; схемы экспортируются в WORK и MCP; metrics соблюдают cardinality budget. **Артефакты:** `/proc`, `/work`, generated schemas, numerical/performance/metric tests.
-    - Фаза 3: валидация и выпуск партии. **Результат:** документированы точность, ограничения, стоимость и совместимость; результаты доступны через UI/VIEWER/MONITORING. **Артефакты:** docs, benchmarks, release notes, accepted node pack.
-    - **ПРИЁМКА — агент:** golden/reference, NaN/Inf, units/dtype, CPU/GPU equivalence, resources и metric limits проходят; commit остаётся за MANAGER.
-    - **ПРИЁМКА — человек:** специалист подтверждает физическую корректность; приоритет и ограничения процедур приняты.
+### ПРИЁМКА Epic 2.1
 
-- [ ] Финализация V2.
+1. **Автоматические проверки:** общий набор с `pylint`; `pytest -m "unit or contract or integration"`.
+2. **Доказательства.**
+   - Импорт 2,4 ГБ профиля не использует вторую копию на диске (пик свободного места измерен и приложен).
+   - `MergeBranch` на двух расходящихся ветках даёт semantic diff по нодам; ветка `main` не перезаписывается (`reset_branch` не используется).
+   - Экспорт проекта архивом и импорт на чистой машине восстанавливают графы, ревизии и ссылки на `snapshot_id`.
+   - `develop/MVP_decision.md`: незакрытых пунктов 0, каждый пункт ссылается на закрывающий коммит.
+3. **Негатив и fault-тесты.**
+   - Слияние с конфликтом правок одной ноды → типизированный конфликт, а не молчаливая перезапись.
+   - Параллельная правка `TableObject` на одной ревизии → `REVISION_CONFLICT`.
+   - GC не удаляет снапшот под активной арендой.
+   - Импорт повреждённого архива проекта → отказ с кодом ошибки, исходный проект цел.
+4. **Аудит:** изоляция данных веток через пространство групп `/<branch_id>/<dataset_id>/<job_id>/<output_id>`; `optimize_access_patterns` MDIO не вызывается напрямую; ZFP включается только явным флагом.
+5. **Вердикт** по общему протоколу.
 
-    - **Цель:** поставить корпоративные и AI-возможности как управляемый upgrade.
-    - **Зависимости:** этапы 11–14, принятые политики безопасности и качества.
-    - **Результат этапа:** выпущен `v2.0.0` с миграцией V1, обновлённой документацией и откатом.
-    - Фаза 1: upgrade, CD и эксплуатационная документация. **Результат:** обновление сохраняет проекты, snapshots, lineage, bindings и настройки; AI и внешняя Grafana отключаются без потери основного рабочего процесса. **Артефакты:** release workflows, migration tests, runbooks, release notes.
-    - **ПРИЁМКА — агент:** upgrade V1→V2 и rollback проверены на копии реальных по структуре данных; security, quality, compatibility и monitoring degradation gates зелёные.
-    - **ПРИЁМКА — человек:** владельцы продукта, эксплуатации и безопасности принимают release candidate; владелец репозитория утверждает тег `v2.0.0`.
+### Epic 2.2: Промышленный UI, независимый Monitoring и VTK VIEWER
+
+- [ ] **Feature 2.2.1: Полноценная оболочка QtAds и UX**
+  - [ ] `Issue 2.2.1.1`: 4 базовых дока (`Data`, `Graph` с переключателем веток и вкладками графов, `Manager`, `Chat`-заглушка), perspectives, системный трей и диалог при закрытии, OS clipboard, шорткаты, темы (следуют ОС), окно «Настройки» (`% от максимума`).
+  - [ ] `Issue 2.2.1.2`: Исправление открытых UI-проблем: стабилизация холста NodeGraphQt при взаимодействии с доками QtAds (G3) и финализация поведения плавающих доков (BUG-001 / G10); редактор `GroupNode` / `SubGraph`, инспектор lineage `SEIS`, палитра команд.
+- [ ] **Feature 2.2.2: Независимое окно Monitoring**
+  - [ ] `Issue 2.2.2.1`: Read-only сервис `seisflow-monitoring` (Local-lite из CORE + Dask `scheduler_info()` + MLflow API; опциональный режим Prometheus + NATS exporter с жёстким бюджетом кардинальности).
+  - [ ] `Issue 2.2.2.2`: Окно `Monitoring` (прогресс и ETA, память, spill, диск, CPU/GPU и очередь, метрики MLflow, независимый `SourceHealth`, `NOT_CONFIGURED` вместо ложных нулей).
+- [ ] **Feature 2.2.3: Промышленный VTK 2D/3D VIEWER и интерактивный режим**
+  - [ ] `Issue 2.2.3.1`: `VtkRenderer` (wiggle, variable area, плотность; палитры grey / seismic / viridis; 3 ортогональных среза в 3D и опциональный volume raycast; LOD-пирамиды при `OUT`; кэш и бюджет GPU; выгрузка неактивных окон; экспорт PNG; спектры на PyQtGraph; сравнение «до/после»).
+  - [ ] `Issue 2.2.3.2`: Интерактивный «мир» VIEWER: команды `core.cmd.table.*` (пикировка и мьюты) и класс заданий `PREVIEW` (`core.cmd.interact.*`, scratch-ветка Icechunk, бюджет p95 ≤ 2 с, без мусора в ревизиях и MLflow).
+
+### ПРИЁМКА Epic 2.2
+
+1. **Автоматические проверки:** общий набор с `pylint`; `pytest -m "ui or integration or perf"` (Qt `offscreen`).
+2. **Доказательства.**
+   - `PREVIEW`: p95 ≤ 2 с на эталонном профиле (измерение приложено); после серии `PREVIEW` число ревизий графа и runs в MLflow не изменилось.
+   - Скриншоты RU/EN и обеих тем для доков и окна Monitoring приложены; layout-тесты подтверждают восстановление perspectives.
+   - Monitoring: каждый ответ содержит `observed_at` и состояние источника (`OK`, `STALE`, `UNAVAILABLE`, `NOT_CONFIGURED`); число точек серии ограничено бюджетом из настроек.
+   - Холст NodeGraphQt не смещается и не масштабируется при перетаскивании и докинге доков QtAds (тест на смещение матрицы вида).
+3. **Негатив и fault-тесты.**
+   - Недоступен MLflow, Dask или Prometheus → недоступна только своя секция, остальные работают.
+   - `seisflow-monitoring` не запущен → окно показывает состояние и может запустить сервис командой `core.cmd.system.StartService`.
+   - Устаревший ответ мониторинга после смены выбранного задания отбрасывается.
+   - Принудительное завершение VIEWER не влияет на UI и CORE; перезапуск восстанавливает сеанс на закреплённом `snapshot_id`.
+   - Запрос мониторинга с попыткой записи отклоняется (нет write path).
+4. **Аудит:** сторонние web UI не встраиваются; UI не обращается к SQL, MLflow, Prometheus и Dask напрямую; стиль только через `SeisFlowStyle` и токены, без QSS; MONITORING не меняет статус задания.
+5. **Вердикт** по общему протоколу.
+
+### Epic 2.3: Библиотека геофизических процедур V1 (под управлением владельца)
+
+- [ ] **Feature 2.3.1: Импорт форматов геометрии и полевых данных**
+  - [ ] `Issue 2.3.1.1`: Расширение `SEG-D` поверх потокового инжестора Icechunk; парсеры геометрии `SPS` и `P1/90`, присвоение геометрии и `HEADER_MATH`.
+- [ ] **Feature 2.3.2: Базовый граф обработки V1**
+  - [ ] `Issue 2.3.2.1`: Амплитуды и преобразования: `AGC`, сферическое расхождение, `FK`, `FX`, `t-p`, `DECONVOLUTION`.
+  - [ ] `Issue 2.3.2.2`: Кинематика и суммирование: `MUTE` (верхний и хирургический по `TableObject`), `NMO` (по `TableObject` или кубу), `STACK`; сквозная проверка сценария A6 на морской (stress) и нерегулярной наземной съёмке.
+
+Математика процедур строится на `pylops` (default-зависимость и профиль `--worker`); собственные GPU-ядра пишутся на `torch`. Реализация сверяется с эталоном; при сложных случаях владелец может предоставить референсный C-код.
+
+### ПРИЁМКА Epic 2.3
+
+1. **Автоматические проверки:** общий набор с `pylint`; `pytest -m "unit or contract or gpu or perf"`.
+2. **Доказательства.**
+   - Для каждой ноды есть спецификация: входы, units, dtype, граничные случаи, tolerance и независимый эталон (`pylops`, аналитическое решение или предоставленный владельцем референс).
+   - Результат ноды совпадает с эталоном в заданном tolerance; CPU и GPU совпадают при `rtol <= 1e-4`.
+   - Сценарий A6 проходит на морской stress-съёмке и на нерегулярной наземной; результат приложен.
+   - `node_hash` меняется при изменении реализации ноды (тест).
+3. **Негатив и fault-тесты.**
+   - Вход с NaN или Inf → типизированная ошибка, а не молчаливое распространение.
+   - Несовпадение dtype или units на входе → ошибка контракта ноды.
+   - Нерегулярная геометрия без назначенной геометрии → отказ с кодом ошибки.
+   - Нода без GPU-реализации на GPU-устройстве → `DEVICE_FALLBACK` с записью в результат.
+4. **Аудит:** ноды чисты и ленивы; метрики нод в пределах бюджета кардинальности; commit остаётся за MANAGER; физическая корректность проверяется на эталонах, а не подгонкой допусков.
+5. **Вердикт** по общему протоколу.
+
+### Epic 2.4: Облако, безопасность, надёжность и выпуск V1.0
+
+- [ ] **Feature 2.4.1: Облачный контур Selectel и Podman**
+  - [ ] `Issue 2.4.1.1`: Адаптер Selectel S3 (проверка STS и conditional writes, lease одного писателя, `TRANSFER` Local ↔ S3, read-only мандат VIEWER).
+  - [ ] `Issue 2.4.1.2`: Образ воркера `/work/Containerfile` (`--only-group worker`) и `ClusterProvider` для облачной VM (`dask-gateway` + Traefik + SQLite в Podman rootless либо `TlsDaskProvider` по результатам проверки Python 3.14; бюджеты расчёта).
+- [ ] **Feature 2.4.2: Безопасность V1 и отказоустойчивость**
+  - [ ] `Issue 2.4.2.1`: NATS nkeys и ACL на каждый процесс (`core`, `manager`, `ui`, `viewer`), карточка пользователя первого старта, `keyring`, TLS облака, журнал аудита.
+  - [ ] `Issue 2.4.2.2`: Хаос- и нагрузочные тесты (все 10+ сценариев RELIABILITY, outbox poison, GC и lease, 30 ГБ 3D и 1–2 ТБ out-of-core), проверка бэкапа и восстановления.
+- [ ] **Feature 2.4.3: Обновление и финализация V1.0**
+  - [ ] `Issue 2.4.3.1`: CLI `seisflow --install` / `seisflow --update` (бэкап БД, Alembic-миграция, runbook отката, докачка extras по кнопке из UI), Podman-дистрибутив release-ветки, руководство пользователя и выпуск `v1.0.0`.
+
+### ПРИЁМКА Epic 2.4
+
+1. **Автоматические проверки:** общий набор с `pylint`; `pytest -m "integration or faults or perf"`; secrets scan репозитория и логов без находок; CD по тегу не раскрывает секреты.
+2. **Доказательства.**
+   - Гибридный граф Local + S3 завершается; передача между контурами идёт через снапшоты.
+   - Образ воркера собирается из группы `worker`; digest образа входит в воспроизводимость задания.
+   - Все сервисы слушают только loopback или приватную сеть (проверка сокетов).
+   - Restore drill: восстановление Project DB, Icechunk и MLflow из бэкапа подтверждает целостность проекта и снапшотов; мониторинг пересобирает кэш и цели сам.
+   - `seisflow --update` сохраняет проекты, профили, данные и настройки мониторинга; откат по runbook проверен на копии данных.
+   - Установка → расчёт → мониторинг → просмотр → экспорт проходит на чистых машинах Linux, Windows и macOS.
+   - Отчёты нагрузочных тестов (UI latency, пропускная способность, память) приложены, критические регрессии устранены.
+3. **Негатив и fault-тесты.**
+   - Недоступность S3 → типизированная ошибка, остальной расчёт и мониторинг не страдают.
+   - Процесс с чужим nkey публикует в запрещённый subject → отказ ACL.
+   - Попытка прочитать телеметрию или данные другого проекта → отказ.
+   - Потеря воркера, повторная доставка, убийство процесса в точке commit/publish/ack → предсказуемый результат без дублей.
+   - Секрет в логе или в контракте → срабатывание `SecretMaskingFilter` либо падение теста.
+   - Обновление с повреждённой миграцией → автоматический откат к бэкапу БД.
+4. **Аудит:** секреты только в `keyring`; транспорт облака шифруется; сборка релиза идёт только из кода репозитория (условие GPLv3); `MVP_decision.md` закрыт полностью.
+5. **Вердикт** по общему протоколу. После `ACCEPTED` слияние в `main` и тег `v1.0.0` выполняет владелец репозитория.
+
+---
+
+## Initiative 3: V2.0 — Корпоративный контур, многопользовательский режим и ИИ
+
+Цель: 5 человек и 5 ИИ-ассистентов на PostgreSQL, СХД, корпоративном Dask-Gateway и OIDC; AI MCP-сервер с HITL; RAG и автоподбор параметров; расширение библиотеки процедур.
+
+### Epic 3.1: Многопользовательский режим (5 людей + 5 ИИ) и корпоративный контур
+
+- [ ] **Feature 3.1.1: Серверный CORE на PostgreSQL и корпоративная инфраструктура**
+  - [ ] `Issue 3.1.1.1`: Миграция и матрица совместимости SQLite ↔ PostgreSQL (`FOR UPDATE`, `SKIP LOCKED` outbox, CAS при 10 конкурентных писателях).
+  - [ ] `Issue 3.1.1.2`: Корпоративная СХД (S3/Ceph с conditional writes), корпоративный `dask-gateway` на Kubernetes или серверах с квотами, OIDC/JWT, TLS/mTLS, project-level ACL и межпроектное чтение с подтверждением.
+
+### ПРИЁМКА Epic 3.1
+
+1. **Автоматические проверки:** общий набор с `pylint`; `pytest -m "contract or integration or faults"` на SQLite и PostgreSQL.
+2. **Доказательства.** Один и тот же набор контрактных тестов проходит на SQLite и PostgreSQL; при 10 конкурентных писателях CAS не допускает lost update; corporate E2E и restore drill успешны; публичных портов нет.
+3. **Негатив и fault-тесты.** Identity берётся из аутентифицированной сессии, а не из payload (подмена actor отклоняется); чужой проект недоступен по данным и телеметрии; превышение квоты кластера → типизированная ошибка; повтор outbox-события не создаёт дубль при `SKIP LOCKED`.
+4. **Аудит:** вторая доменная модель не появилась; права проверяет kernel; миграции обратимы (runbook отката).
+5. **Вердикт** по общему протоколу.
+
+### Epic 3.2: ИИ-ассистент (MCP, `ai-<user>`, HITL, MLflow GenAI)
+
+- [ ] **Feature 3.2.1: MCP-сервер и песочница `ai-<user>`**
+  - [ ] `Issue 3.2.1.1`: Процесс `seisflow-ai` (генерация MCP tools из реестра контрактов, строгий allowlist, запрет кода, удаления и экспорта наружу, изоляция ветки `ai-<user>`).
+  - [ ] `Issue 3.2.1.2`: HITL-одобрение (`human-approval-channel`: UI + Telegram-шлюз с уведомлениями, semantic diff, защита от spoofing и bypass), экспорт отчётов VIEWER в PPTX/PDF/HTML.
+- [ ] **Feature 3.2.2: MLflow GenAI, RAG и автоподбор параметров Optuna**
+  - [ ] `Issue 3.2.2.1`: `ResponsesAgent`, AI Gateway, Prompt Registry, tracing и feedback/evaluation из одобрений.
+  - [ ] `Issue 3.2.2.2`: RAG по документации (`sqlite-vec` / `pgvector`) и `param_autosearch` (Optuna trials в `ai-<user>` + HITL).
+
+### ПРИЁМКА Epic 3.2
+
+1. **Автоматические проверки:** общий набор с `pylint`; `pytest -m "contract or integration or faults"`; схемы MCP tools генерируются из тех же `WorkGraphView`, descriptors и `GraphPatch`, что и команды UI (`contracts.export --check`).
+2. **Доказательства.** Одинаковый UI-патч и AI-патч на одной ревизии дают одинаковый результат и одинаковые ошибки; trace связывает prompt, tool, команду и одобрение; ответ RAG содержит источник либо «не знаю»; trials Optuna воспроизводимы, связаны с parent run и `base_revision`.
+3. **Негатив и fault-тесты.** Схемо-невалидный Proposal отклоняется; обход HITL, подмена actor и повтор Proposal отклоняются (повтор идемпотентен); попытка исполнить код, удалить данные или экспортировать наружу отклоняется allowlist; в traces нет секретов и массивов данных; monitoring tools не имеют write path.
+4. **Аудит:** AI-процесс не имеет прямого доступа к Project DB и STORAGE; AI не получает права выпуска релиза; одобрение проверяется kernel вместе с base revision.
+5. **Вердикт** по общему протоколу.
+
+### Epic 3.3: Расширение процедур и мини-IDE пользовательских нод
+
+- [ ] **Feature 3.3.1: Промышленные процедуры и расширяемость**
+  - [ ] `Issue 3.3.1.1`: Партии промышленных процедур (включая PS-данные 3D, миграции и расширенную геометрию) с эталонами и CPU/GPU эквивалентностью.
+  - [ ] `Issue 3.3.1.2`: Мини-IDE виджет для пользовательских нод с изолированной проверкой контрактов и политикой безопасности; выпуск `v2.0.0`.
+
+### ПРИЁМКА Epic 3.3
+
+1. **Автоматические проверки:** общий набор с `pylint`; `pytest -m "unit or contract or ui or gpu or perf"`; upgrade V1 → V2 и rollback на копии реальных по структуре данных.
+2. **Доказательства.** Для каждой процедуры партии: спецификация, эталон, CPU/GPU эквивалентность, ресурсная модель, бенчмарк и документированные ограничения; обновление сохраняет проекты, снапшоты, lineage, bindings и настройки; AI и внешняя Grafana отключаются без потери основного рабочего процесса.
+3. **Негатив и fault-тесты.** Пользовательская нода с побочным эффектом, сетевым доступом или нарушением контракта отклоняется изолированной проверкой; NaN/Inf, dtype, units проверены; превышение лимита метрик нод отклоняется.
+4. **Аудит:** пользовательские ноды исполняются только в процессе воркера под политикой безопасности; совместимость V1 → V2 подтверждена миграциями.
+5. **Вердикт** по общему протоколу. После `ACCEPTED` слияние в `main` и тег `v2.0.0` выполняет владелец репозитория.

@@ -1,0 +1,71 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "instructions": ["AGENTS.md", "ROADMAP.md"],
+  "default_agent": "plan",
+  "share": "disabled",
+  "tools": {
+    "github_*": true
+  },
+  "agent": {
+    "plan": {
+      "mode": "primary",
+      "model": "opencode-go/glm-5.3",
+      "description": "GLM 5.3-plan"
+    },
+    "github": {
+      "mode": "subagent",
+      "model": "mage_ai/qwen3.8-flash-next:ud-q6_k_xl-vision",
+      "description": "QWEN 3.8-flash-next-github"
+    },
+    "build": {
+      "mode": "primary",
+      "model": "opencode-go/minimax-m3",
+      "description": "MiniMax M3-build"
+    },
+    "review": {
+      "mode": "subagent",
+      "model": "mage_ai/qwen3.8-flash-next:ud-q6_k_xl-vision",
+      "description": "QWEN 3.8-flash-next"
+    },
+    "doc": {
+      "mode": "subagent",
+      "model": "mage_ai/qwen3.8-flash-next:ud-q6_k_xl-vision",
+      "description": "QWEN 3.8-flash-next"
+    },
+    "accept": {
+      "mode": "primary",
+      "model": "opencode-go/glm-5.3",
+      "description": "GLM 5.3-accept"
+    }
+  },
+  "mcp": {
+    "github": {
+      "type": "local",
+      "enabled": true,
+      "command": [
+        "/usr/bin/docker", "run", "-i", "--rm",
+        "-e", "GITHUB_PERSONAL_ACCESS_TOKEN={env:GITHUB_TOKEN}",
+        "ghcr.io/github/github-mcp-server"
+      ]
+    }
+  },
+  "permission": {
+    "edit": "ask",
+    "webfetch": "ask",
+    "bash": {
+      "*": "ask",
+      "uv run *": "allow",
+      "uv sync --locked": "allow",
+      "git status*": "allow",
+      "git diff*": "allow",
+      "git log*": "allow",
+      "git show*": "allow",
+      "git push*": "ask",
+      "git push* main*": "deny",
+      "git reset --hard*": "deny",
+      "git clean*": "deny",
+      "rm -rf*": "deny",
+      "sudo *": "deny"
+    }
+  }
+}

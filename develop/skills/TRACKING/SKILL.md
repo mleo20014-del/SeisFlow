@@ -71,7 +71,7 @@ Nested run дополнительно содержит `seisflow.node_id`, `seis
 - WORK и MANAGER не используют глобальный active run родительского процесса и не пишут из каждого Dask block.
 - Async/batch logging, размер batch, retry и flush настраиваются в `/settings/tracking.json`. Потеря несброшенного внутреннего буфера MLflow не меняет доменный результат.
 - Параметры ноды являются MLflow params. Их не копировать в Prometheus или Pushgateway.
-- `get_metric_history` возвращает историю для Monitoring Dock; нормализация времени и downsampling выполняются MONITORING без изменения исходных значений.
+- `get_metric_history` возвращает историю для окна Monitoring; нормализация времени и downsampling выполняются MONITORING без изменения исходных значений.
 - MLflow system metrics описывают только процесс/хост, где включены. Они не заменяют Dask/Prometheus telemetry распределённого кластера.
 
 ## Lineage данных

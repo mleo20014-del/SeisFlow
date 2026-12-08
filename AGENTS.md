@@ -105,7 +105,7 @@ Python 3.14; PySide6 (Qt 6.12), PySide6-QtAds, форк NodeGraphQt, PyQtGraph �
 | Переводы | `pyside6-lupdate`, затем `pyside6-lrelease` |
 | Установка и обновление приложения | `seisflow --install`, `seisflow --update`, `seisflow --install --add <extra>` |
 
-Запуск тестов фазы, матрица CI и протокол приёмки — skills `CI-expert` и `TESTING-expert`.
+Запуск тестов Issue и Epic, матрица CI и протокол приёмки — skills `CI-expert` и `TESTING-expert`.
 
 ## 8. Цикл разработки
 

@@ -1,9 +1,9 @@
 ---
-name: GRAPTH-builder
+name: GRAPH-builder
 description: Единый графовый контур SeisFlow — NodeGraphQt как проекция WorkGraph, GroupNode/SubGraph, атомарный GraphPatch, неизменяемые ревизии, ExecutionSpec, канонические graph_hash/node_hash, семантическая валидация CORE, компиляция MANAGER в нативные Dask collections, кластерные границы, Icechunk lineage и UI/AI parity. Загружать при любой работе с доменным графом, вложенными графами, их сериализацией, запуском или компиляцией.
 ---
 
-# GRAPTH-builder
+# GRAPH-builder
 
 ## Три графа и их владельцы
 
@@ -210,7 +210,7 @@ NodeGraphQt сигнал меняет только локальный draft. К�
 
 `GroupNode` — визуальный адаптер `GroupSpec`; его `SubGraph` — адаптер `GroupSpec.subgraph`. Вход внутрь группы меняет видимый уровень холста и не является доменной командой. Exposed ports отображаются на границе GroupNode и связываются только через `ExposeGroup*`.
 
-NodeGraphQt session/layout может использоваться как вспомогательный UI export, но не принимается CORE как `WorkGraph`. Undo/redo создаёт обратные patches с новыми `command_id` и актуальной `expected_revision`. После `RevisionConflict` UI показывает semantic diff и выполняет явный rebase.
+NodeGraphQt session/layout может использоваться как вспомогательный UI export, но не принимается CORE как `WorkGraph`. Undo/redo создаёт обратные patches с новыми `command_id` и актуальной `expected_revision`. После `REVISION_CONFLICT` UI показывает semantic diff и выполняет явный rebase.
 
 ### UI/AI parity
 
@@ -330,7 +330,7 @@ MANAGER recovery не использует `client.who_has()` как доказ�
 
 ## Типизированные ошибки
 
-Минимальный набор: `GRAPH_CYCLE`, `UNKNOWN_NODE_TYPE`, `UNKNOWN_PORT`, `PORT_TYPE_MISMATCH`, `REQUIRED_INPUT_MISSING`, `DUPLICATE_EDGE`, `GROUP_BOUNDARY_VIOLATION`, `GROUP_PORT_CONFLICT`, `PARAMS_INVALID`, `PLACEMENT_INVALID`, `REGISTRY_REVISION_MISMATCH`, `SNAPSHOT_NOT_PINNED`, `IMPLEMENTATION_DIGEST_MISMATCH`, `RESOURCE_ESTIMATE_UNAVAILABLE`, `COMPILE_FAILED`, `DAG_TOKENIZATION_FAILED`, `ICECHUNK_COMMIT_UNKNOWN`, `RevisionConflict`, `BACKPRESSURE`.
+Минимальный набор: `GRAPH_CYCLE`, `UNKNOWN_NODE_TYPE`, `UNKNOWN_PORT`, `PORT_TYPE_MISMATCH`, `REQUIRED_INPUT_MISSING`, `DUPLICATE_EDGE`, `GROUP_BOUNDARY_VIOLATION`, `GROUP_PORT_CONFLICT`, `PARAMS_INVALID`, `PLACEMENT_INVALID`, `REGISTRY_REVISION_MISMATCH`, `SNAPSHOT_NOT_PINNED`, `IMPLEMENTATION_DIGEST_MISMATCH`, `RESOURCE_ESTIMATE_UNAVAILABLE`, `COMPILE_FAILED`, `DAG_TOKENIZATION_FAILED`, `ICECHUNK_COMMIT_UNKNOWN`, `REVISION_CONFLICT`, `BACKPRESSURE`, `SPEC_TOO_LARGE`.
 
 Ошибка содержит `error_code`, безопасные params, `operation_index`, `node_path` и `port_id`, где применимо. Traceback хранится по ref с ограничением размера и не попадает целиком в NATS/MLflow tags.
 

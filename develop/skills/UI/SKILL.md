@@ -30,7 +30,7 @@ widget (/ui/shapes) → view-model (/ui/actions/vm)
 
 - После reconnect UI получает snapshot `PROJECTIONS` и catch-up с сохранённого cursor/revision; полный replay EVENTS не выполняется.
 - Пока CORE недоступен, последняя доменная проекция помечается устаревшей. Команды не имитируют успешное применение.
-- Мутация содержит `expected_revision`; `RevisionConflict` предлагает сравнить, применить поверх актуальной ревизии или отменить.
+- Мутация содержит `expected_revision`; `REVISION_CONFLICT` предлагает сравнить, применить поверх актуальной ревизии или отменить.
 - Интерактивный ввод коалесцируется QTimer с интервалом из настроек. Прогресс обновляет модель пакетами с ограниченной частотой.
 
 ## Доки и рабочее место
@@ -88,7 +88,7 @@ auto-hide — `setAutoHideConfigFlags(...)`.
 2. Официальный пример реализации [DeleteOnClose](/develop/skills/UI/references/deleteonclose.py)
 3. [Скриншоты главного экрана](/develop/skills/UI/references/screenshots). Можно использовать для отладки, но после подтверждения от меня.
 
-## Monitoring Widget
+## Окно Monitoring
 
 Состав: selector задания, time range, job status/progress, MLflow params/metrics, NATS throughput/backlog, Dask workers/memory, независимые индикаторы источников.
 
@@ -98,8 +98,8 @@ auto-hide — `setAutoHideConfigFlags(...)`.
 - Длинные ряды нормализуются и уменьшаются до `max_points` до передачи в model. Одна перерисовка применяет пакет изменений.
 - При смене задания старый запрос отменяется; скрытая панель останавливает периодический refresh.
 - Кнопки управления заданием вызывают команды CORE. Alert сам по себе не меняет состояние.
-- Ссылки на MLflow/Dask/Grafana открывают внешнюю диагностику. Web UI через QWebEngineView в Monitoring Widget.
-- Не встраивается в док и остаётся независимым виджетом.
+- Ссылки на MLflow/Dask/Grafana открывают внешнюю диагностику. Сторонние web UI не встраиваются: `QWebEngineView` и `iframe` запрещены.
+- Окно Monitoring — отдельное окно процесса `seisflow-ui`, не док. Код окна лежит в `ui/monitoring`, данные оно получает запросами `monitoring.query.*` к `seisflow-monitoring`.
 
 ## Data и NodeGraphQt
 
@@ -135,7 +135,7 @@ NodeGraphQt session/layout допускается только как вспом
 ### Reconnect, conflict и AI approval
 
 - После reconnect UI применяет `WorkGraphView` своего flow и catch-up events с cursor; локальный draft не перезаписывает новую ревизию молча.
-- `RevisionConflict` открывает semantic diff по operations, node paths и ports. Rebase повторяет patch поверх актуальной ревизии только после выбора пользователя.
+- `REVISION_CONFLICT` открывает semantic diff по operations, node paths и ports. Rebase повторяет patch поверх актуальной ревизии только после выбора пользователя.
 - AI Proposal отображается как тот же semantic diff, включая вложенные группы и удаляемые связи. Кнопка approval отправляет отдельную команду; actor, срок, revision и HITL проверяет CORE.
 - Для одного base revision и actor policy одинаковый UI/AI `GraphPatch` даёт одинаковый результат. Специальных AI-only graph operations нет.
 
@@ -166,7 +166,7 @@ NodeGraphQt session/layout допускается только как вспом
 
 - View-model/controller: pytest с fake CoreClient, включая GraphPatch, RunGraph, commands, conflicts и monitoring partial/stale responses.
 - Graph adapter: Flow dock→WorkGraph→NodeGraphQt→GraphPatch round-trip, stable IDs, nested GroupNode/SubGraph, exposures, fan-out, удаление связей и отсутствие команд при programmatic refresh.
-- Parity: одинаковый UI/AI patch и semantic diff, PENDING_APPROVAL, rebase после RevisionConflict и snapshot+cursor reconnect.
+- Parity: одинаковый UI/AI patch и semantic diff, PENDING_APPROVAL, rebase после REVISION_CONFLICT и snapshot+cursor reconnect.
 - Widgets: pytest-qt/QTest offscreen; docking, четыре базовых дока, perspectives, broken layout и reconnect.
 - Monitoring: один scheduler, cancel/stale response, downsampling и независимая деградация секций.
 - Performance: Data 100k+ строк, графы 200/1000/3000 nodes и заданный monitoring point budget без блокировки GUI.

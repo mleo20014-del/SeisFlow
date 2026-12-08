@@ -78,7 +78,7 @@ Kernel не меняет spec после commit. MANAGER не читает curre
 2. Вывести actor из authenticated session и проверить авторизацию.
 3. Применить политику источника: AI Proposal без одобрения получает `PENDING_APPROVAL`.
 4. Вставить `command_id` в inbox; повтор возвращает сохранённый результат.
-5. Загрузить агрегат и выполнить CAS по `expected_revision`; конфликт возвращает `RevisionConflict`.
+5. Загрузить агрегат и выполнить CAS по `expected_revision`; конфликт возвращает `REVISION_CONFLICT`.
 6. Для graph/run выполнить чистую semantic validation и сформировать immutable revision/spec.
 7. Записать доменное состояние, событие и outbox с уникальными `message_id`.
 8. Выполнить commit; отправить ответ только после durable outcome.
@@ -110,7 +110,7 @@ Kernel не меняет spec после commit. MANAGER не читает curre
 
 - HITL: человек применяет разрешённую команду сразу; AI ждёт одобрения. Автоодобрение допускается только для read-only tools и явно перечисленных операций.
 - Approval содержит semantic diff того же `GraphPatch`, actor и base revision. Kernel повторно проверяет права, срок, revision и payload.
-- Конфликты ревизий возвращают `RevisionConflict`; last-writer-wins запрещён.
+- Конфликты ревизий возвращают `REVISION_CONFLICT`; last-writer-wins запрещён.
 - `WAITING_FOR_HUMAN` — состояние задания для доменных checkpoints. Resume/cancel являются отдельными командами с CAS и аудитом.
 - Optuna V2 фиксирует `base_revision`; применение результата проходит HITL.
 - Просроченный Proposal получает `EXPIRED` по настроенной политике.

@@ -30,7 +30,7 @@ description: Надёжность SeisFlow — at-least-once доставка Je
 | Класс ошибки | Действие |
 |---|---|
 | Сеть, S3 5xx, таймаут | Ограниченный повтор с экспоненциальной задержкой и jitter |
-| `RevisionConflict`, `icechunk.ConflictError` | Без слепого повтора: rebase по политике либо отказ клиенту |
+| `REVISION_CONFLICT`, `icechunk.ConflictError` | Без слепого повтора: rebase по политике либо отказ клиенту |
 | Ошибка схемы/сериализации | `term()` → DLQ, задание `FAILED` |
 | Ошибка программирования | Fail fast с traceback, нода `FAILED`, тест обязан падать |
 | Падение воркера | Dask `retries` по ноде, новый `attempt` |
@@ -55,7 +55,7 @@ description: Надёжность SeisFlow — at-least-once доставка Je
 2. Результат ноды записан в Icechunk, `NodeResult` не доставлен → повтор привязывается идемпотентно.
 3. `ack_wait` истёк у живой долгой задачи → `in_progress()` предотвращает redelivery; при redelivery дедупликация.
 4. MLflow недоступен → расчёт завершается, проекция догоняет.
-5. Две команды с одним `expected_revision` → одна принята, вторая `RevisionConflict`.
+5. Две команды с одним `expected_revision` → одна принята, вторая `REVISION_CONFLICT`.
 6. Воркер убит → Dask retry, новый `attempt`, orphaned-снапшот обработан.
 7. UI перезапущен → проекции восстановлены из KV/Project DB.
 8. S3 transient error → повтор с jitter; постоянная ошибка → `FAILED` с причиной.

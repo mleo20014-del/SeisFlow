@@ -639,7 +639,7 @@ MLflow — проекция событий CORE, не источник исти�
 | `progress.<job>` | Прогресс в реальном времени, без хранения | Core NATS |
 | `viewer.sync.<project>` | Синхронизация камеры окон VIEWER, без хранения | Core NATS |
 
-Сообщения несут только `Envelope` и ссылки. Тело `ExecutionSpec` (до лимита `max_spec_bytes` из `/settings/core/kernel.json`) хранится в Project DB; в `WORK` публикуется `{job_id, attempt, spec_digest, service_class}`, MANAGER получает тело через `core.query.execution_spec` и сверяет digest.
+Сообщения несут только `Envelope` и ссылки. Тело `ExecutionSpec` (до лимита `max_spec_bytes` из `/settings/core/kernel.json`; превышение отклоняется кодом `SPEC_TOO_LARGE`) хранится в Project DB; в `WORK` публикуется `{job_id, attempt, spec_digest, service_class}`, MANAGER получает тело через `core.query.execution_spec` и сверяет digest.
 
 ### Права процессов
 

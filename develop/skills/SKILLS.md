@@ -4,11 +4,11 @@
 
 | Skill | Файл | Область ответственности |
 |---|---|---|
-| CI-expert | `/develop/skills/CI/SKILL.md` | CI pipeline, матрица совместимости, обязательные проверки и приёмка фаз |
-| UI-style | `/develop/skills/UI/SKILL.md` | PySide6/QtAds, MVVM, пять базовых доков, Monitoring Dock, стиль, HiDPI и perspectives |
+| CI-expert | `/develop/skills/CI/SKILL.md` | CI pipeline, матрица совместимости, обязательные проверки и приёмка Epic |
+| UI-style | `/develop/skills/UI/SKILL.md` | PySide6/QtAds, MVVM, четыре базовых дока, окно Monitoring, стиль, HiDPI и perspectives |
 | CORE-builder | `/develop/skills/CORE/SKILL.md` | Kernel-актор, политики, машина состояний, Project DB, JetStream, backpressure, read API и recovery |
 | CONTRACTS-keeper | `/develop/skills/CONTRACTS/SKILL.md` | Pydantic/JSON Schema, envelope, WorkGraph/GraphPatch/ExecutionSpec, DatasetRef, NodeResult, canonical hashes и monitoring contracts |
-| GRAPTH-builder | `/develop/skills/GRAPTH/GRAPTH.md` | NodeGraphQt↔WorkGraph, GroupSpec/SubGraph, GraphPatch, revisions/hashes, validation, Dask compilation и UI/AI parity |
+| GRAPH-builder | `/develop/skills/GRAPH/SKILL.md` | NodeGraphQt↔WorkGraph, GroupSpec/SubGraph, GraphPatch, revisions/hashes, validation, Dask compilation и UI/AI parity |
 | STORAGE-manager | `/develop/skills/STORAGE/SKILL.md` | Icechunk/MDIO, snapshots, мандаты VIEWER, площадки хранения и retention |
 | WORK-builder | `/develop/skills/WORK/SKILL.md` | Чистые ленивые ноды, Dask workers, ресурсы, GPU, ограниченные метрики и образ вычислителя |
 | MANAGER-builder | `/develop/skills/MANAGER/SKILL.md` | Dask Client, компиляция графа, ресурсы, приоритеты, дедупликация, прогресс и telemetry targets |
@@ -28,10 +28,10 @@
 
 | Задача | Skills |
 |---|---|
-| Изменение WorkGraph, GroupSpec, GraphPatch, hashes или ExecutionSpec | GRAPTH-builder + CONTRACTS-keeper + CORE-builder + MANAGER-builder + UI-style |
-| Изменение раскрытия групп, сегментации или Dask compilation | GRAPTH-builder + MANAGER-builder + WORK-builder + RELIABILITY-expert |
-| Изменение graph/job lineage в MLflow | GRAPTH-builder + TRACKING-expert + CONTRACTS-keeper + CORE-builder |
-| Добавление graph operation в MCP | GRAPTH-builder + MCP-builder + CONTRACTS-keeper + CORE-builder + UI-style |
+| Изменение WorkGraph, GroupSpec, GraphPatch, hashes или ExecutionSpec | GRAPH-builder + CONTRACTS-keeper + CORE-builder + MANAGER-builder + UI-style |
+| Изменение раскрытия групп, сегментации или Dask compilation | GRAPH-builder + MANAGER-builder + WORK-builder + RELIABILITY-expert |
+| Изменение graph/job lineage в MLflow | GRAPH-builder + TRACKING-expert + CONTRACTS-keeper + CORE-builder |
+| Добавление graph operation в MCP | GRAPH-builder + MCP-builder + CONTRACTS-keeper + CORE-builder + UI-style |
 | Изменение MonitoringQuery/Snapshot или telemetry binding | MONITORING-expert + CONTRACTS-keeper + CORE-builder + UI-style |
 | Добавление метрики ноды | WORK-builder + MANAGER-builder + TRACKING-expert + MONITORING-expert |
 | Добавление инфраструктурной метрики | MONITORING-expert + PERFORMANCE-expert + Security-expert |
