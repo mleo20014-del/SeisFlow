@@ -135,8 +135,8 @@ class MainWindow(QMainWindow):
 
         apply_theme_to_graph(self._graph, self._theme)
 
-        central_dock = QtAds.CDockWidget(self.dock_manager, "NodeGraph")
-        central_dock.setObjectName("dock.nodegraph")
+        central_dock = QtAds.CDockWidget(self.dock_manager, "Graph")
+        central_dock.setObjectName("dock.graph")
         central_dock.setWidget(graph_widget)
         central_dock.setFeature(
             QtAds.CDockWidget.DockWidgetFeature.DockWidgetDeleteOnClose, False

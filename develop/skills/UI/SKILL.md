@@ -1,6 +1,6 @@
 ---
 name: UI-style
-description: Desktop UI SeisFlow на PySide6/QtAds — MVVM, Qt Widgets без QSS, NodeGraphQt↔WorkGraph adapter, GroupNode/SubGraph, атомарный GraphPatch, WorkGraphView и UI/AI parity, доки Data/Flow/Manager/Chat, клиент NATS вне GUI-потока, HiDPI и perspectives. Загружать при любой работе в /ui.
+description: Desktop UI SeisFlow на PySide6/QtAds — MVVM, Qt Widgets без QSS, NodeGraphQt↔WorkGraph adapter, GroupNode/SubGraph, атомарный GraphPatch, WorkGraphView и UI/AI parity, доки Data/Graph/Manager/Chat, клиент NATS вне GUI-потока, HiDPI и perspectives. Загружать при любой работе в /ui.
 ---
 
 # UI-style
@@ -35,17 +35,17 @@ widget (/ui/shapes) → view-model (/ui/actions/vm)
 
 ## Доки и рабочее место
 
-Базовый набор: `Data`, `Flow`, `Manager`, `Chat`. Flow поддерживает несколько динамических холстов; остальные доки фиксированы. Chat относится к AI V2 и в V1 не предоставляет неподтверждённые функции.
+Базовый набор: `Data`, `Graph`, `Manager`, `Chat`. `Graph` — центральная область: слева вкладки графов `graph_id` активной ветки, справа выпадающий список веток `branch_id`; ветку можно открыть в отдельном доке со своими вкладками графов. Остальные доки фиксированы. Chat относится к AI V2 и в V1 не предоставляет неподтверждённые функции.
 
 | Док | `objectName` | Содержимое |
 |---|---|---|
 | Data | `dock.data` | Порционная таблица метаданных |
-| Flow | `dock.flow.<id>` | с форком NodeGraphQt внутри дока и `flow_id` |
+| Graph | `dock.graph` | Форк NodeGraphQt; вкладки `graph_id`, список веток `branch_id` |
 | Manager | `dock.manager` | Задания, кластеры и профили запуска |
 | Chat | `dock.ai` | Proposal и HITL V2 |
 
 - Все доки создаются до `restoreState`; закрытие фиксированного дока скрывает его без удаления.
-- Центральная область задаётся доками; `setCentralWidget` не используется.
+- Центральная область — док `Graph` (`CDockManager.setCentralWidget`); остальные доки размещаются вокруг неё.
 - `saveState`/`restoreState`, perspectives и геометрия хранятся в `/users/<user>/projects/<project>/`. Повреждённая раскладка заменяется default без падения.
 - При добавлении фиксированного дока версия layout повышается.
 
@@ -66,17 +66,17 @@ default:
 
 auto-hide — `setAutoHideConfigFlags(...)`.
 - Центральная область — `setCentralWidget(...)` с NodeGraphQt.
-- Базовые доки: `Data`, `Flow`, `Manager`, `Chat`; `objectName` доков стабильны — от них зависит восстановление.
+- Базовые доки: `Data`, `Graph`, `Manager`, `Chat`; `objectName` доков стабильны — от них зависит восстановление.
 - Рабочее место: `saveState()`/`restoreState()` и `addPerspective()`/`openPerspective()`; хранение — `savePerspectives(QSettings)` в `/users/<user>/projects/<project>/workspace.ini`. Perspectives не являются версией проекта.
 - Доки, требующие ресурсов, закрываются через `CustomCloseHandling` и освобождают подписки.
 
 ### Tabs dock
-1. Flow - default `flow1`. Закрытие, создание нового, переименование, сохранение в файл `<имя flow>.json` перед DeleteOnClose.
+1. Graph - default `graph1`. Закрытие, создание нового, переименование, сохранение в файл `<имя graph>.json` перед DeleteOnClose.
 2. Data - default `data1`. Закрытие, создание нового (создаёт новую базу данных не связанную с основной), переименование, сохранение в файл `<имя data>.json` перед DeleteOnClose.
 3. Manager - default `table1`. Закрытие, создание нового, переименование, сохранение в файл `<имя table>.json` перед DeleteOnClose.
 4. Chat - default `chat1`. Закрытие, создание нового, переименование, сохранение в файл `<имя chat>.json` перед DeleteOnClose.
 
-Кнопка «+» в заголовке области холстов создаёт `flowN`, где `N` — следующее значение счётчика (см.[DeleteOnClose пример](/develop/skills/UI/references/deleteonclose.py)).
+Кнопка «+» в заголовке области вкладок графов создаёт `graphN`, где `N` — следующее значение счётчика (см.[DeleteOnClose пример](/develop/skills/UI/references/deleteonclose.py)).
 
 ### Панели внутри Data dock
 - `SEIS`, `VEL`, `MUTE`, `PICK`, `OTHER` переключатели переключают таблицы SQLite.
@@ -109,7 +109,7 @@ auto-hide — `setAutoHideConfigFlags(...)`.
 
 ### Проекция WorkGraphView
 
-`CoreClient` получает `WorkGraphView` вне GUI-потока. View-model проверяет `(project_id, flow_id, graph_id, revision, generation)` и передаёт immutable snapshot в GUI-поток. Адаптер строит NodeGraphQt graph одной batch-операцией:
+`CoreClient` получает `WorkGraphView` вне GUI-потока. View-model проверяет `(project_id, branch_id, graph_id, revision, generation)` и передаёт immutable snapshot в GUI-поток. Адаптер строит NodeGraphQt graph одной batch-операцией:
 
 1. Создать `GroupNode` для каждого `GroupSpec` и листовые nodes корня/SubGraph.
 2. Построить exposed ports и рёбра по `Endpoint{node_id, port_id}`.
@@ -165,7 +165,7 @@ NodeGraphQt session/layout допускается только как вспом
 ## Тесты
 
 - View-model/controller: pytest с fake CoreClient, включая GraphPatch, RunGraph, commands, conflicts и monitoring partial/stale responses.
-- Graph adapter: Flow dock→WorkGraph→NodeGraphQt→GraphPatch round-trip, stable IDs, nested GroupNode/SubGraph, exposures, fan-out, удаление связей и отсутствие команд при programmatic refresh.
+- Graph adapter: Graph dock→WorkGraph→NodeGraphQt→GraphPatch round-trip, stable IDs, nested GroupNode/SubGraph, exposures, fan-out, удаление связей и отсутствие команд при programmatic refresh.
 - Parity: одинаковый UI/AI patch и semantic diff, PENDING_APPROVAL, rebase после REVISION_CONFLICT и snapshot+cursor reconnect.
 - Widgets: pytest-qt/QTest offscreen; docking, четыре базовых дока, perspectives, broken layout и reconnect.
 - Monitoring: один scheduler, cancel/stale response, downsampling и независимая деградация секций.

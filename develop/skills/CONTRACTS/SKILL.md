@@ -47,7 +47,7 @@ Authenticated session является источником actor; payload не 
 
 ### WorkGraph и GroupSpec
 
-`WorkGraph` содержит `flow_id`, `graph_id`, листовые `nodes`, `groups`, `edges` текущего уровня и `ui`. `NodeInstance` содержит стабильный `node_id`, `node_type`, `node_schema_version`, JSON params, optional placement и presentation.
+`WorkGraph` содержит `branch_id`, `graph_id`, листовые `nodes`, `groups`, `edges` текущего уровня и `ui`. `NodeInstance` содержит стабильный `node_id`, `node_type`, `node_schema_version`, JSON params, optional placement и presentation.
 
 `GroupSpec` содержит `group_id`, `SubGraph`, input/output exposures и presentation. `SubGraph` содержит только листовые ноды и внутренние рёбра. Доменная модель имеет корень и один уровень групп; рекурсивные группы требуют MAJOR-версии.
 
@@ -63,7 +63,7 @@ IDs уникальны в графе и не зависят от title, пози
 ### GraphPatch
 
 ```text
-schema_version, command_id, project_id, flow_id, graph_id, expected_revision
+schema_version, command_id, project_id, branch_id, graph_id, expected_revision
 operations: discriminated union
 ```
 
@@ -82,7 +82,7 @@ Patch атомарен. Он не содержит `RunGraph`; запуск оф
 ```text
 schema_version
 job_id, attempt, command_id, correlation_id
-project_id, flow_id, graph_id, graph_revision, graph_hash
+project_id, branch_id, graph_id, graph_revision, graph_hash
 graph: WorkGraph
 selected_outputs: Endpoint[]
 pinned_inputs: DatasetRef[]

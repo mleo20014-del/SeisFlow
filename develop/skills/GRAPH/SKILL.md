@@ -33,7 +33,7 @@ NodeGraphQt не сериализуется в Project DB как доменны�
 
 ```text
 WorkGraph
-├── flow_id                        аналог ветки версионирования
+├── branch_id                      ветка версионирования
 ├── graph_id
 ├── nodes: NodeInstance[]          листовые ноды корня
 ├── groups: GroupSpec[]            группы корня
@@ -95,7 +95,7 @@ GraphPatch
 ├── schema_version
 ├── command_id
 ├── project_id
-├── flow_id
+├── branch_id
 ├── graph_id
 ├── expected_revision
 └── operations[]
@@ -109,7 +109,7 @@ CORE применяет операции последовательно к ко�
 
 ```text
 WorkGraphRevision
-├── flow_id
+├── branch_id
 ├── graph_id, revision
 ├── graph: WorkGraph
 ├── graph_hash
@@ -126,7 +126,7 @@ WorkGraphRevision
 `WorkGraphView` — read-only snapshot для UI, консоли и AI:
 
 ```text
-project_id, flow_id, graph_id, revision, graph_hash
+project_id, branch_id, graph_id, revision, graph_hash
 graph: WorkGraph
 registry: NodeTypeDescriptor[]
 validation: ValidationIssue[]
@@ -199,7 +199,7 @@ MANAGER сохраняет это отображение в diagnostic plan. Das
 ### Загрузка
 
 1. `CoreClient` получает `WorkGraphView` вне GUI-потока.
-2. View-model проверяет `(project_id, flow_id, graph_id, revision, generation)` и передаёт неизменяемый snapshot в GUI-поток.
+2. View-model проверяет `(project_id, branch_id, graph_id, revision, generation)` и передаёт неизменяемый snapshot в GUI-поток.
 3. Контроллер строит NodeGraphQt graph одной batch-операцией: сначала groups/nodes, затем exposures/edges, затем presentation.
 4. Адаптер хранит отображения `node_id ↔ NodeGraphQt node`, `group_id ↔ GroupNode`, `(node_id, port_id) ↔ NodeGraphQt port`.
 5. Пользовательский title не участвует в поиске объекта. При reconnect UI заново применяет snapshot и catch-up events.
@@ -231,7 +231,7 @@ AI Proposal получает `PENDING_APPROVAL`. Экран одобрения �
 ExecutionSpec
 ├── schema_version
 ├── job_id, attempt, command_id, correlation_id
-├── project_id, flow_id, graph_id, graph_revision, graph_hash
+├── project_id, branch_id, graph_id, graph_revision, graph_hash
 ├── graph: WorkGraph
 ├── selected_outputs: Endpoint[]
 ├── pinned_inputs: DatasetRef[]          обязательный snapshot_id
@@ -305,12 +305,11 @@ MANAGER владеет writable session жизненного цикла сегм
 ## MLflow lineage
 
 ```text
-Workspace ↔ проект
-Experiment (самый верхний уровень-ветка) ↔ flow_id
-Experiment (более низкий уровень) ↔ graph_id
+Workspace ↔ ветка (<project_slug>-<branch_slug>)
+Experiment ↔ graph/<graph_id>
 Parent run ↔ job_id
 Nested run ↔ листовая node_id + attempt
-GroupSpec ↔ seisflow.group_id / seisflow.node_path в nested runs
+GroupSpec, node_path, branch_id, project_id ↔ теги seisflow.*
 ```
 
 Группа не создаёт MLflow run только из-за наличия `GroupSpec`. Отдельный group run допустим для явной экспериментальной единицы с собственными параметрами и метриками, определённой контрактом.

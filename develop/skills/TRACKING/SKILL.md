@@ -14,7 +14,7 @@ MLflow хранит эксперименты, параметры, метрики
 ## Сервер и доступ
 
 - Local: отдельный backend store `mlflow.sqlite`, artifact root в `/data/mlflow`, loopback. Corp V2: PostgreSQL и утверждённый приватный artifact profile.
-- Workspace связывается с проектом; tracking URI и credentials поступают из `/settings/tracking.json` и сейфа ОС.
+- Workspace связывается с веткой проекта (`<project_slug>-<branch_slug>`); tracking URI и credentials поступают из `/settings/tracking.json` и сейфа ОС.
 - Альтернативная реализация API допускается только после контрактных и recovery-тестов.
 - UI не подключается к backend store SQL и не читает MLflow напрямую. Чтение выполняет MONITORING через официальный REST API/`MlflowClient`.
 
@@ -22,7 +22,7 @@ MLflow хранит эксперименты, параметры, метрики
 
 | SeisFlow | MLflow |
 |---|---|
-| Проект | Workspace |
+| Ветка | Workspace `<project_slug>-<branch_slug>` |
 | Граф `graph_id` | Experiment `graph/<graph_id>` |
 | Задание `job_id` | Parent run |
 | Листовая `(node_id, attempt)` | Nested run |

@@ -6,7 +6,7 @@
 |---|---|---|---|
 | Верх | `QMenuBar`: `File`, `Help` слева; имя проекта по центру; toggleViewAction() для восстановления доков справа) | `menuBarHeight` | — |
 | Лево | Полоса активности (аналог Activity Bar VS Code): только иконки, без подписей | `activityBarWidth`, иконка `activityBarIconSize` | фиксированная ширина, не меняется |
-| Центр | Холсты NodeGraphQt, вкладки холстов tabs сверху области | — | `canvasMinWidth` × `canvasMinHeight` |
+| Центр | Док `Graph` (`dock.graph`): холст NodeGraphQt, вкладки графов `graph_id` слева сверху, список веток `branch_id` справа сверху | — | `canvasMinWidth` × `canvasMinHeight` |
 | Низ | Док-виджет `Data`: `QTabWidget` с вкладками `SEIS`, `VEL`, `MUTE`, `PICK`, `OTHER` | `bottomPanelDefaultHeight` | `bottomPanelMinHeight` |
 | Право верх | Док-виджет `Manager` | `rightPanelDefaultWidth` (70% высоты правой колонки) | `rightPanelMinWidth` |
 | Право низ | Док-виджет `Chat` (заглушка, поле ввода) | та же ширина, что MANAGER (30% высоты правой колонки) | `rightPanelMinWidth` |
@@ -35,7 +35,7 @@
 
 | Меню | Пункты v1 |
 |---|---|
-| `File` | `New flow`, `New table`, `New chat`, `New data`, `Save project`, `Save project as`, `Exit app` (сохранение, безопасное завершение процессов, выход из приложения и завершение работы daemon), `Kill all processes`|
+| `File` | `New graph`, `New table`, `New chat`, `New data`, `Save project`, `Save project as`, `Exit app` (сохранение, безопасное завершение процессов, выход из приложения и завершение работы daemon), `Kill all processes`|
 | `Help` | заглушка: в будущем будет переход в документацию проекта|
 
 Горячие клавиши пока что не назначаются. В будущем будет реализовано.
