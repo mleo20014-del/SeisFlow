@@ -45,7 +45,7 @@ architecture-beta
 
     service ui(internet)[UI QtAds] in client
     service viewer(internet)[VIEWER] in client
-    service monwin(internet)[Monitoring окно] in client
+    service monwin(internet)[Monitoring окно UI] in client
 
     service nats(server)[NATS JetStream] in control
     service core(server)[CORE kernel] in control
@@ -74,7 +74,7 @@ architecture-beta
 
 Схема показывает связи. Подписи частей:
 
-- `UI`, `VIEWER`, `Monitoring окно` — Qt-процессы пользователя;
+- `UI` и `VIEWER` — Qt-процессы пользователя; `Monitoring окно` — отдельное окно процесса `UI`;
 - `NATS JetStream` — единственный транспорт команд, событий и заданий;
 - `CORE kernel` — единственный писатель доменного состояния;
 - `MANAGER` — адаптер Dask, единственный писатель Icechunk;
@@ -93,7 +93,7 @@ architecture-beta
 | STORAGE | библиотека `/storage` | icechunk, multidimio, zarr, xarray | Доступ к MDIO, мандаты, retention | Icechunk |
 | VIEWER | `seisflow-viewer` | Qt, PyQtGraph, VTK, matplotlib | Просмотр по `snapshot_id`, интерактив | Нет |
 | MONITORING | `seisflow-monitoring` | nats.micro, MLflow API, Prometheus API | Read-only агрегация (запуск по требованию) | Нет (кэш эфемерен) |
-| UI | `seisflow-ui` | PySide6, QtAds, NodeGraphQt | Отображение и ввод | Раскладка окон (perspectives) |
+| UI | `seisflow-ui` | PySide6, QtAds, NodeGraphQt | Главное окно, окно Monitoring, настройки; отображение и ввод | Раскладка окон (perspectives) |
 | AI (V2) | `seisflow-ai` | MCP SDK, MLflow GenAI | Источник Proposal | Нет |
 
 Prometheus и exporter устанавливаются вместе с extra `[cloud]` или `[corp]`. Dask-планировщик и воркеры в облаке и корпоративном контуре — отдельные процессы; локально их создаёт MANAGER.
@@ -108,7 +108,7 @@ Prometheus и exporter устанавливаются вместе с extra `[cl
 | `Graph` (`dock.graph`) | центральная область (`CDockManager.setCentralWidget`) | Слева вкладки графов `graph_id` активной ветки, справа выпадающий список веток `branch_id`. Ветку можно открыть в отдельном доке со своими вкладками графов |
 | `Manager` (`dock.manager`) | док | Задания, очередь, профили запуска |
 | `Chat` (`dock.ai`) | док | В V1 нередактируемое сообщение «ИИ-помощник появится в V2» |
-| `Monitoring` | окно | Панель текущего задания (раздел 11) |
+| `Monitoring` | отдельное окно процесса `seisflow-ui` | Панель текущего задания (раздел 11); данные берёт у `seisflow-monitoring` |
 | `VIEWER` | окно | Просмотр набора по `snapshot_id` |
 
 Один запуск приложения открывает один проект. Закрытие вкладки или дока не удаляет ветку и граф. Все окна VIEWER принадлежат одному процессу `seisflow-viewer`; сеанс окна задают `(mandate, snapshot_id)`. Падение этого процесса не затрагивает UI, CORE и MANAGER, а супервизор перезапускает его.
@@ -138,6 +138,7 @@ treeView-beta
             "shapes"
             "actions"
             "NodeGraphQt"
+            "monitoring"
             "theme"
             "hidpi"
         "ai"
@@ -166,7 +167,7 @@ treeView-beta
 | `/storage` | Адаптеры Icechunk и MDIO, мандаты, retention |
 | `/viewer` | `session/` (мандат, чтение срезов, кэш) и `render/` (отрисовка) |
 | `/monitoring` | Read-only сервис мониторинга |
-| `/ui` | Оболочка Qt, контроллеры, форк NodeGraphQt, тема, HiDPI |
+| `/ui` | Оболочка Qt, контроллеры, окно Monitoring (`ui/monitoring`), форк NodeGraphQt, тема, HiDPI |
 | `/proj` | Шаблоны проектов |
 | `/system` | `SystemFacts`, пути данных, загрузчик настроек |
 | `/settings` | Значения по умолчанию в JSON (каталог — раздел 12) |
@@ -615,7 +616,7 @@ MLflow — проекция событий CORE, не источник исти�
 
 ### Мониторинг
 
-Окно Monitoring — отдельный процесс-окно, открывается с панели активности. Показывает три вещи: сколько осталось и на какой ноде идёт задание; хватит ли памяти и диска; почему медленно (задачи по состояниям, загрузка CPU и GPU, очередь). Четвёртая секция — метрики нод из MLflow. Сервис `seisflow-monitoring` только читает: статус задания и связи берёт у CORE, историю метрик — у MLflow API, состояние кластера — у Dask (`scheduler_info`) и, при наличии, у Prometheus. Список кластеров и целей телеметрии сервис получает у MANAGER запросом `manager.query.targets`; файлы `file_sd` для Prometheus (расширения `[cloud]` и `[corp]`) записывает атомарно только MONITORING. Каждый ответ содержит `observed_at` и независимое состояние источника (`OK`, `STALE`, `UNAVAILABLE`, `NOT_CONFIGURED`). `NOT_CONFIGURED` — штатное состояние необязательного источника. Мониторинг не меняет статус задания и не управляет кластером.
+Окно Monitoring — отдельное окно процесса `seisflow-ui` (не док), открывается с панели активности. Код окна лежит в `/ui`; данные оно получает запросами `monitoring.query.*` к сервису `seisflow-monitoring`. Показывает три вещи: сколько осталось и на какой ноде идёт задание; хватит ли памяти и диска; почему медленно (задачи по состояниям, загрузка CPU и GPU, очередь). Четвёртая секция — метрики нод из MLflow. Сервис `seisflow-monitoring` только читает: статус задания и связи берёт у CORE, историю метрик — у MLflow API, состояние кластера — у Dask (`scheduler_info`) и, при наличии, у Prometheus. Список кластеров и целей телеметрии сервис получает у MANAGER запросом `manager.query.targets`; файлы `file_sd` для Prometheus (расширения `[cloud]` и `[corp]`) записывает атомарно только MONITORING. Каждый ответ содержит `observed_at` и независимое состояние источника (`OK`, `STALE`, `UNAVAILABLE`, `NOT_CONFIGURED`). `NOT_CONFIGURED` — штатное состояние необязательного источника. Мониторинг не меняет статус задания и не управляет кластером.
 
 ## 12. Транспорт, процессы и профили
 
@@ -629,6 +630,8 @@ MLflow — проекция событий CORE, не источник исти�
 | `core.query.<query>` | Чтение: граф, реестр, связь задания, `ExecutionSpec` | — |
 | `core.mandate.issue`, `core.mandate.refresh` | Мандаты VIEWER | — |
 | `manager.query.targets` | Факты MANAGER о кластерах и целях телеметрии (`nats.micro`, только чтение) | — |
+| `monitoring.query.<query>` | Запросы окна Monitoring к сервису `seisflow-monitoring` (`nats.micro`, только чтение) | — |
+| `core.cmd.system.<command>` | Управление службами: запуск `seisflow-monitoring` по требованию, «Остановить все службы» (обрабатывает супервизор) | — |
 | Поток `EVENTS`, `evt.<project>.<aggregate>.<type>` | События для UI и проекций | limits |
 | Поток `WORK`, `work.dispatch.high`, `work.dispatch.low`, `work.cancel` | Задания MANAGER | workqueue |
 | Поток `STATUS`, `status.<job>.<node>` | `NodeResult`, `NodeMetricBatch` | workqueue |
@@ -644,11 +647,11 @@ MLflow — проекция событий CORE, не источник исти�
 
 | Процесс | Публикует | Подписывается |
 | --- | --- | --- |
-| UI | `core.cmd.>`, `core.query.>` | `evt.>`, `progress.>` |
+| UI | `core.cmd.>`, `core.query.>`, `monitoring.query.>` | `evt.>`, `progress.>` |
 | VIEWER | `core.cmd.interact.>`, `core.cmd.table.>`, `core.mandate.>`, `viewer.sync.>` | `evt.*.dataset.>`, `viewer.sync.>` |
 | MANAGER | `status.>`, `progress.>`, `core.query.>` | `work.>`, `manager.query.>` |
 | CORE | `evt.>`, `$JS.API.>` | `core.cmd.>`, `core.query.>`, `core.mandate.>`, `status.>` |
-| MONITORING | `core.query.>`, `manager.query.>` | `evt.>` |
+| MONITORING | `core.query.>`, `manager.query.>` | `evt.>`, `monitoring.query.>` |
 | AI (V2) | `core.cmd.graph.>`, `core.cmd.job.>`, `core.cmd.table.>`, `core.query.>` | `evt.>` |
 | Telegram-шлюз (V2) | `core.cmd.approval.>` | `evt.*.proposal.>` |
 
@@ -659,7 +662,7 @@ MLflow — проекция событий CORE, не источник исти�
 | Профиль | Процессы |
 | --- | --- |
 | MVP | `nats-server`, `seisflow-core` (с проектором MLflow), `seisflow-manager` (локальный Dask), `seisflow-ui`, `seisflow-viewer` |
-| V1 Local-lite | MVP; `seisflow-monitoring` запускается окном Monitoring по требованию; Prometheus выключен, секция кластера строится из `scheduler_info` |
+| V1 Local-lite | MVP; `seisflow-monitoring` запускает супервизор по команде `core.cmd.system.StartService` из окна Monitoring и останавливает после закрытия окна; Prometheus выключен, секция кластера строится из `scheduler_info` |
 | V1 Cloud | Local-lite; удалённый Dask (`ClusterProvider`: Dask Gateway либо одиночный планировщик с TLS), S3; Prometheus и exporter по extra `[cloud]` |
 | V2 Corp | Серверный `seisflow-core` на PostgreSQL, корпоративное хранилище и кластер, OIDC, `seisflow-ai`, Telegram-шлюз |
 
