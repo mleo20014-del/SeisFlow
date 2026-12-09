@@ -11,7 +11,8 @@ MONITORING объединяет наблюдение за заданием, эк
 
 - `seisflow-monitoring` — отдельный процесс без Qt и без права записи в Project DB, MLflow, NATS JetStream и Dask.
 - Project DB через CORE остаётся источником истины о задании и его связях; MLflow — об экспериментах; Prometheus — об инфраструктурных временных рядах.
-- Grafana необязательна. Основной интерфейс V1 — нативный QtAds-док `Monitoring`.
+- Grafana необязательна. Окно Monitoring — отдельное окно процесса `seisflow-ui`, открывается с панели активности; данными его обслуживает сервис `seisflow-monitoring`.
+- В профилях MVP и Local-lite Prometheus и exporter выключены; секция кластера строится из `scheduler_info` Dask, состояние источника — `NOT_CONFIGURED`. Расширенная диагностика (Prometheus + NATS exporter) включается одним переключателем с extras `[cloud]`/`[corp]`; контракт `MonitoringSnapshot` при этом не меняется.
 - Отказ MONITORING, Prometheus, Grafana или MLflow не останавливает расчёт и не блокирует команды CORE.
 - Любое действие оператора выполняется через Proposal/Command в CORE. Мониторинг только читает и сигнализирует.
 

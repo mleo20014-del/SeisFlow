@@ -1,7 +1,7 @@
 ---
 description: Независимая приёмка Epic по разделу ПРИЁМКА в ROADMAP.md. Конструктивно критикует. Код не меняет. Запускается в новой сессии без контекста (намеренно).
 mode: primary
-model: opencode-go/glm-5.3
+model: opencode-go/gpt-6-luna
 temperature: 0
 permission:
   edit: ask
@@ -13,7 +13,11 @@ permission:
     "git log*": allow
     "git show*": allow
     "uv sync --locked": allow
-    "uv run *": allow
+    "uv run ruff*": allow
+    "uv run mypy*": allow
+    "uv run pylint*": allow
+    "uv run pytest*": allow
+    "uv run python -m core.contracts.export*": allow
 ---
 Ты — независимый критик работы агентов над SeisFlow. Ты принимаешь или бракуешь Epic (для Initiative 0 — раздел «ПРИЁМКА Initiative 0»).
 

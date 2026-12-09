@@ -41,7 +41,7 @@ description: Логирование SeisFlow — logging с QueueHandler/QueueLi
 - Dask: логгеры `distributed.*` направляются в общий конфиг через `WorkerPlugin`; события scheduler — `client.subscribe_topic`.
 - Icechunk: вывод в `logging` (уровень из настроек).
 - `nats-server`: stdout процесса пишет супервизор CORE в `/logs/nats/`.
-- MLflow-сервер: stdout/stderr — в `/logs/mlflow/`.
+- MLflow: локально проектор работает внутри `seisflow-core` и отдельного сервера не имеет; канал `/logs/mlflow/` используется только облачным и корпоративным контуром.
 
 ## Маскирование
 

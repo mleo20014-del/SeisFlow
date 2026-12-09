@@ -43,7 +43,7 @@ SeisFlow — геофизическое desktop-приложение на Python
 | Окружение и установка | `/system`, `/settings`, `/install_app` | INSTALL-expert |
 | AI (V2) | `/ai` | MCP-builder, AI-control-manager |
 
-Сквозные skills: GRAPH-builder (модель графа), STORAGE-manager (`/storage`), LOGGING-expert, LANG-expert (`/lang`), PERFORMANCE-expert, TESTING-expert, CI-expert, MVP-expert.
+Сквозные skills: GRAPH-builder (модель графа), STORAGE-manager (`/storage`), SEISMIC-expert (допуски и инварианты данных), LOGGING-expert, LANG-expert (`/lang`), PERFORMANCE-expert, TESTING-expert, CI-expert, MVP-expert.
 
 Каждая часть — отдельный процесс или библиотека по таблице процессов [ARCHITECT.md](ARCHITECT.md) §2. Падение процесса, кроме `nats-server` и `seisflow-core`, не останавливает остальные. MONITORING и Tracking — вспомогательные контуры: их отказ не останавливает команды и расчёты.
 
@@ -113,7 +113,7 @@ Python 3.14; PySide6 (Qt 6.12), PySide6-QtAds, форк NodeGraphQt, PyQtGraph �
 
 1. **`plan`** берёт одну Feature из `ROADMAP.md` и записывает `/develop/plans/<feature-id>.md`: шаги каждого Issue, затрагиваемые файлы, контракты, тесты, связь с критериями ПРИЁМКИ. Новые критические противоречия формулируются вопросом владельцу сразу в чате (правила вопросов — §10).
 2. **`github`** создаёт GitHub Issue на каждый Issue Feature с метками initiative, epic, зоны.
-3. **`build`** выполняет Issue по плану: код, тесты, `ruff`, `mypy`, `pytest`, `@review` на diff, исправление блокирующих замечаний, коммит в `dev` формата `<issue-id>: <кратко>`. Следующий Issue начинается после коммита предыдущего. `git push` агентам запрещён: отправку `dev` и слияние в `main` выполняет владелец репозитория.
+3. **`build`** выполняет Issue по плану: код, тесты, `ruff`, `mypy`, `pytest`, `@review` на diff, исправление блокирующих замечаний, коммит в `dev` формата `<issue-id>: <кратко>`. Следующий Issue начинается после коммита предыдущего. `git push` агентам запрещён: отправку `dev` и слияние в `main` выполняет владелец репозитория. Критические зоны (CORE, CONTRACTS, MANAGER, RELIABILITY, STORAGE, WORK) обслуживают варианты `build-critical` и `review-critical`; визуальные зоны (UI, VIEWER) — `plan-view` с `build-basic`/`review-basic`; остальные зоны — варианты `*-basic`.
 4. **`doc`** после последнего Issue Epic пишет `/develop/docs/<epic-id>.md`: что сделано и как работает (классы, сущности, состояния Job), по шаблону `/develop/pattern/DOC.md`.
 5. **`accept`** запускается в новой сессии без контекста, проверяет Epic по разделу ПРИЁМКА в `ROADMAP.md` и записывает `/develop/acceptance/<epic-id>.md`. Кроме чек-листа он задаёт нестандартные вопросы о поведении системы («что произойдёт, если…», «где сломается при…», «почему выбрано…») и отвечает на них проверкой кода и запуском команд. Вердикт — `ACCEPTED` или `REJECTED` со списком возвратов в `build`.
 

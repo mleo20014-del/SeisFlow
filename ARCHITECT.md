@@ -111,7 +111,7 @@ Prometheus и exporter устанавливаются вместе с extra `[cl
 | `Monitoring` | отдельное окно процесса `seisflow-ui` | Панель текущего задания (раздел 11); данные берёт у `seisflow-monitoring` |
 | `VIEWER` | окно | Просмотр набора по `snapshot_id` |
 
-Один запуск приложения открывает один проект. Закрытие вкладки или дока не удаляет ветку и граф. Все окна VIEWER принадлежат одному процессу `seisflow-viewer`; сеанс окна задают `(mandate, snapshot_id)`. Падение этого процесса не затрагивает UI, CORE и MANAGER, а супервизор перезапускает его.
+Один запуск приложения открывает один проект. Закрытие вкладки или дока не удаляет ветку и граф. Окна VIEWER работают нативно средствами Qt; сеанс окна задают `(mandate, snapshot_id)`. Падение `seisflow-viewer` не затрагивает UI, CORE и MANAGER, а супервизор перезапускает его. Политика ресурсов нескольких открытых окон не фиксируется до проверки производительности.
 
 ### Каталоги репозитория
 
@@ -683,4 +683,4 @@ Qt сам выбирает платформенный плагин (`windows`, `
 
 Значения по умолчанию лежат в `/settings` в виде JSON, проверяемого pydantic-моделью. Пользовательские переопределения лежат в `<data_root>/users/<user>/`; побеждает пользовательское значение. Один загрузчик (`/system`) читает оба уровня и глубоко их сливает. Настройки ресурсов задаются в процентах от максимума.
 
-Каталог файлов: `core/kernel.json`, `core/policy.json`, `core/mandate.json`, `broker/streams.json`, `broker/consumers.json`, `broker/accounts.json`, `manager/clusters.json`, `manager/parallelism.json`, `manager/chunking.json`, `manager/progress.json`, `storage/locations.json`, `storage/icechunk.json`, `storage/cache.json`, `storage/retention.json`, `monitoring/*.json`, `perf/budgets.json`, `logging.json`, `network.json`, `ui/tokens.json`, `ui/hidpi.json`, `ui/shortcuts.json`, `tracking.json`.
+Каталог файлов: `core/kernel.json`, `core/policy.json`, `core/mandate.json`, `broker/streams.json`, `broker/consumers.json`, `broker/accounts.json`, `security/roles.json`, `manager/clusters.json`, `manager/parallelism.json`, `manager/chunking.json`, `manager/threads.json`, `manager/progress.json`, `work/metrics.json`, `storage/locations.json`, `storage/icechunk.json`, `storage/cache.json`, `storage/retention.json`, `project/backup.json`, `monitoring/*.json`, `perf/budgets.json`, `logging.json`, `network.json`, `ui/tokens.json`, `ui/hidpi.json`, `ui/shortcuts.json`, `viewer/threads.json`, `viewer/gpu.json`, `tracking.json`.

@@ -37,8 +37,7 @@ WorkGraph
 ├── graph_id
 ├── nodes: NodeInstance[]          листовые ноды корня
 ├── groups: GroupSpec[]            группы корня
-├── edges: Edge[]                  рёбра текущего уровня
-└── ui: GraphPresentation
+└── edges: Edge[]                  рёбра текущего уровня
 
 NodeInstance
 ├── node_id                        стабильный UUID
@@ -46,15 +45,14 @@ NodeInstance
 ├── node_schema_version
 ├── params                         JSON-данные params-модели
 ├── placement: PlacementHint | null
-└── ui: NodePresentation
+└── title                          смысловая подпись, не входит в hashes
 
 GroupSpec
 ├── group_id                       стабильный UUID
 ├── title
 ├── subgraph: SubGraph
 ├── inputs: GroupInputExposure[]
-├── outputs: GroupOutputExposure[]
-└── ui: GroupPresentation
+└── outputs: GroupOutputExposure[]
 
 SubGraph
 ├── nodes: NodeInstance[]          только листовые ноды
@@ -74,6 +72,8 @@ GroupOutputExposure
 ```
 
 Редактор имеет два доменных уровня: корень и `SubGraph` внутри `GroupSpec`. `GroupSpec` не является исполняемой нодой и не имеет `build()`. Вложение `GroupSpec` в `SubGraph` требует новой MAJOR-версии схемы и отдельной модели рекурсивного раскрытия.
+
+Оформление (позиции, цвета, свёрнутость групп, неканонические подписи) не входит в `WorkGraph`. Оно живёт в `Layout` с ключом `(branch_id, graph_id, user_id)`, пишется коалесцированной командой `SetLayout` по правилу last-writer-wins, не создаёт ревизию, не меняет `graph_hash` и не сдвигает `expected_revision`. Поля контракта `Layout` — в CONTRACTS-keeper.
 
 `node_id` уникален во всём `WorkGraph`, включая внутренние ноды групп. `node_path` производится из `group_id/node_id` для отображения и MLflow и не заменяет `node_id`. Порты идентифицируются стабильными `port_id` из registry; локализованные названия не используются как идентификаторы.
 
@@ -101,9 +101,9 @@ GraphPatch
 └── operations[]
 ```
 
-Операции: `AddGroup`, `RemoveGroup`, `AddNode`, `RemoveNode`, `ConnectPorts`, `DisconnectPorts`, `SetNodeParams`, `ExposeGroupInput`, `ExposeGroupOutput`, `UnexposeGroupPort`, `SetPlacement`, `SetPresentation`.
+Операции: `AddGroup`, `RemoveGroup`, `AddNode`, `RemoveNode`, `ConnectPorts`, `DisconnectPorts`, `SetNodeParams`, `SetTitle`, `ExposeGroupInput`, `ExposeGroupOutput`, `UnexposeGroupPort`, `SetPlacement`.
 
-Каждая операция содержит типизированный payload. Произвольные Python classes, callable и pickled code в payload запрещены. `SetPresentation` меняет только UI-секцию и коалесцируется UI.
+Каждая операция содержит типизированный payload. Произвольные Python classes, callable и pickled code в payload запрещены. `SetTitle` меняет смысловую подпись в ревизии и не входит в semantic hashes; оформление редактора командой не меняется — оно уходит в `SetLayout` (Layout, вне ревизий).
 
 CORE применяет операции последовательно к копии графа текущей ревизии, проверяет структурные preconditions каждой операции и полную семантику результата. Ошибка отклоняет весь patch. Успешная транзакция создаёт новую неизменяемую `WorkGraphRevision` и атомарно перемещает current pointer с CAS:
 
@@ -117,7 +117,7 @@ WorkGraphRevision
 └── schema_version
 ```
 
-`revision` — монотонный номер доменной версии; `graph_hash` — идентификатор семантического содержимого. В `graph_hash` не входят revision, timestamps, actor, command/correlation IDs и `ui`.
+`revision` — монотонный номер доменной версии; `graph_hash` — идентификатор семантического содержимого. В `graph_hash` не входят revision, timestamps, actor, command/correlation IDs, `title` и Layout.
 
 `RunGraph` — отдельная команда, а не операция `GraphPatch`. Она ссылается на `expected_revision`, выбранные outputs и запускаемый профиль. Запуск не редактирует граф и не меняет его current revision.
 
@@ -174,7 +174,7 @@ hash_algorithm = "sha256+rfc8785+v1"
 `NodeHashInput` содержит:
 
 - `node_type`, `node_schema_version`, нормализованные semantic params;
-- `implementation_version`: package/code version и digest `uv.lock` или Podman image;
+- `implementation_version`: версия кода ноды и `implementation_digest` — SHA-256 исходников модуля ноды с транзитивными импортами из `/proc` и `/work` плюс версии численных пакетов `numeric_deps` по `uv.lock`. Digest всего `uv.lock` не входит; digest образа Podman входит только при политике `reproducibility=strict`;
 - `resource_estimator_version` и semantic execution environment: precision, device и другие факторы, только если они влияют на результат;
 - упорядоченный по input `port_id` список bindings: output port источника и `node_hash` предшественника либо pinned `snapshot_id + group_path + variable` внешнего входа;
 - `deterministic` и выходную semantic signature ноды.
@@ -200,7 +200,7 @@ MANAGER сохраняет это отображение в diagnostic plan. Das
 
 1. `CoreClient` получает `WorkGraphView` вне GUI-потока.
 2. View-model проверяет `(project_id, branch_id, graph_id, revision, generation)` и передаёт неизменяемый snapshot в GUI-поток.
-3. Контроллер строит NodeGraphQt graph одной batch-операцией: сначала groups/nodes, затем exposures/edges, затем presentation.
+3. Контроллер строит NodeGraphQt graph одной batch-операцией: сначала groups/nodes, затем exposures/edges, затем позиции и оформление из `Layout`.
 4. Адаптер хранит отображения `node_id ↔ NodeGraphQt node`, `group_id ↔ GroupNode`, `(node_id, port_id) ↔ NodeGraphQt port`.
 5. Пользовательский title не участвует в поиске объекта. При reconnect UI заново применяет snapshot и catch-up events.
 
@@ -288,7 +288,7 @@ MANAGER выполняет детерминированную компиляци
 
 Ноды используют `map_blocks`, `blockwise`, `map_overlap`, `apply_ufunc` и другие collection APIs. MANAGER не разворачивает чанки в собственный список `Client.submit` и не заменяет scheduler собственной очередью.
 
-`dask.annotate(resources=..., priority=..., retries=...)` применяется при построении соответствующих operations. Аннотации являются scheduler hints и проверяются на закреплённой версии Dask после optimization/fusion. Если различия обязательных resources теряются, для затронутого сегмента используется документированный public config `optimization.fuse.active=false`; глобальное отключение всех оптимизаций запрещено. Приватные `HLGExpr`, `Expr` и внутренние scheduler structures не входят в контракт.
+`dask.annotate(resources=..., priority=..., retries=...)` применяется при построении соответствующих operations. Смена устройства CPU ↔ GPU является границей стадии: внутри стадии все слои однородны по ресурсам, и Dask применяет к ней полную оптимизацию. Ресурсы задаются на уровне вызова (`Client.persist`/`Client.compute` с `resources=...`); модель стадий — ARCHITECT.md §8. Отключать оптимизацию (`optimize_graph=False`, `optimization.fuse.active=False`) допустимо только для диагностики. Приватные `HLGExpr`, `Expr` и внутренние scheduler structures не входят в контракт.
 
 Dask выполняет culling, optimization, размещение, внутренние retries и вычисление порядка. Memory estimate используется MANAGER для admission и защиты от неподходящего профиля; она не объявляется жёстким per-task memory limit без поддерживающего механизма кластера.
 
@@ -296,7 +296,7 @@ Dask выполняет culling, optimization, размещение, внутр�
 
 Для `xarray.Dataset` MANAGER использует `icechunk.xarray.to_icechunk`; для отдельных Dask arrays — `icechunk.dask.store_dask`, merge возвращённого `ForkSession` в управляющую session и последующий commit. `compute` kwarg этих API не подменяется самописным protocol.
 
-MANAGER владеет writable session жизненного цикла сегмента. Workers участвуют только через нативный cooperative write; самостоятельные writer sessions и commits в нодах запрещены. Целевые chunks и regions выбираются так, чтобы write tasks не конфликтовали. Commit выполняется после завершения записи, содержит `job_id`, `attempt`, `graph_hash`, `node_hash` и correlation metadata без секретов.
+MANAGER владеет writable session жизненного цикла сегмента. Workers участвуют только через нативный cooperative write; самостоятельные writer sessions и commits в нодах запрещены. Целевые chunks и regions выбираются так, чтобы write tasks не конфликтовали. Один атомарный commit на сегмент несёт метаданные `branch_id`, `graph_id`, `job_id`, `attempt`, `segment_id`, `group_ids`, `node_ids`, `output_ports`, `correlation_id` без секретов.
 
 После commit MANAGER читает подтверждённый `snapshot_id` и помещает его в `DatasetRef` результата. Retry конфликта Icechunk не означает повтор численного графа автоматически: MANAGER применяет явную storage conflict policy, а неизвестный исход commit передаёт CORE как recoverable/unknown до сверки snapshot.
 
@@ -335,7 +335,7 @@ MANAGER recovery не использует `client.who_has()` как доказ�
 
 ## Приёмка
 
-- Golden: canonical JSON и hashes совпадают на всех поддерживаемых Python-рантаймах; порядок maps/sets и UI metadata не меняют semantic hash там, где это предусмотрено.
+- Golden: canonical JSON и hashes совпадают на всех поддерживаемых Python-рантаймах; порядок maps/sets, `title` и Layout не меняют semantic hash.
 - Contract: round-trip `WorkGraph`, `GroupSpec`, `GraphPatch`, `WorkGraphView`, `ExecutionSpec`; отсутствие Python classes и секретов в wire payloads.
 - Groups: fan-out input, fan-out output, required inputs, cross-group cycle, удаление exposures и полное раскрытие до leaves.
 - CORE: atomic patch, CAS, duplicate command, HITL diff, immutable revision и frozen run spec.

@@ -88,11 +88,16 @@ Block function не возвращает device objects. Массивы пере
 
 ## GPU и детерминизм
 
+- Математика процедур строится на `pylops` (default-зависимость и профиль `--worker`): операторы обработки нативны и составляют основу вычислений. Собственные GPU-ядра пишутся на `torch` (CUDA и MPS); GPU-бэкенд операторов `pylops` — `cupy` (только NVIDIA на Linux и Windows). Выбор GPU-фреймворка входит в `implementation_version`.
 - GPU-нода объявляет ресурс `GPU`; workers получают соответствующий resource limit.
-- Выбор PyTorch/JAX/Numba CUDA входит в `implementation_version`.
 - Недетерминированные GPU-редукции и операции с нефиксированным порядком суммирования помечаются `deterministic=false`.
 - Для `deterministic=true` тесты сравнивают порядок блоков и повторные запуски. Для допустимо недетерминированных нод фиксируются numerical tolerance и запрет cache reuse.
 - Device и precision входят в `node_hash`, если влияют на результат; название кластера и retry policy не входят.
+- Если запрошено устройство `gpu`, а оно недоступно или нода его не поддерживает: при `strict_device=True` — отказ `DEVICE_UNAVAILABLE`; иначе — явный резерв на CPU с предупреждением `DEVICE_FALLBACK`, фактическое устройство записывается в `NodeResult`, `node_hash` считается по фактическому устройству. Резервное выполнение на CPU никогда не помечается как `gpu`.
+
+## live_mask
+
+- Нода обязана пропускать мёртвые трассы по `live_mask`: не обрабатывать, не обнулять и не удалять их. Правила — SEISMIC-expert; тест каждой процедуры включает 50 % мёртвых трасс.
 
 ## Метрики нод
 
@@ -119,15 +124,21 @@ WORK block/task → bounded worker aggregator → MANAGER NodeMetricBatch
 - Ingest workers используют `INGEST` и поддерживаемую Dask конфигурацию процессов; поведение daemon/nanny проверяется на всех ОС матрицы.
 - Dask scheduler/workers публикуют нативные `/metrics`; WORK не создаёт собственный Prometheus registry для тех же показателей.
 
-## Первый срез нод
+## Ноды MVP
 
 | Нода | Назначение |
 | --- | --- |
 | `IN` | Лениво открывает `DatasetRef` по `snapshot_id` |
 | `OUT` | Объявляет обязательную материализацию выхода |
 | `TRANSFER` | Переносит набор через snapshots между площадками |
-| `IMPORT_SGY` | Импортирует SEG-Y в MDIO |
-| `EXPORT_SGY` | Экспортирует MDIO в SEG-Y |
+| `IMPORT_SGY` | Импортирует SEG-Y в MDIO (правила — STORAGE-manager) |
+| `EXPORT_SGY` | Экспортирует MDIO в SEG-Y напрямую из Icechunk |
+| `SORT` | Пересортировка трасс по ключам заголовков с пересборкой сетки |
+| `MATH` | Сложение, вычитание, умножение на коэффициент |
+| `FFT` | Одномерное и двумерное преобразование |
+| `BPFILTER` | Полосовой фильтр с аналитическим эталоном |
+
+`MATH`, `FFT` и `BPFILTER` имеют реализации CPU и GPU по правилам ARCHITECT.md («Процедуры, pylops и устройства»). Спецификации и допуски — SEISMIC-expert.
 
 MANAGER использует `icechunk.xarray.to_icechunk` для Dataset или `icechunk.dask.store_dask` для arrays, merge/cooperative session и единый commit. Нода только формирует ленивые outputs.
 

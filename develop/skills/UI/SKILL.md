@@ -35,58 +35,43 @@ widget (/ui/shapes) → view-model (/ui/actions/vm)
 
 ## Доки и рабочее место
 
-Базовый набор: `Data`, `Graph`, `Manager`, `Chat`. `Graph` — центральная область: слева вкладки графов `graph_id` активной ветки, справа выпадающий список веток `branch_id`; ветку можно открыть в отдельном доке со своими вкладками графов. Остальные доки фиксированы. Chat относится к AI V2 и в V1 не предоставляет неподтверждённые функции.
+Базовый набор: `Data`, `Graph`, `Manager`, `Chat`. `Graph` — центральная область: слева вкладки графов `graph_id` активной ветки, справа выпадающий список веток `branch_id`; ветку можно открыть в отдельном доке со своими вкладками графов. Остальные доки фиксированы. `Monitoring` и `VIEWER` — отдельные окна; их открывает панель активности. Chat в V1 показывает нередактируемое уведомление о появлении ИИ-помощника в V2.
 
 | Док | `objectName` | Содержимое |
 |---|---|---|
-| Data | `dock.data` | Порционная таблица метаданных |
+| Data | `dock.data` | Пять фиксированных вкладок-каталогов `SEIS`, `VEL`, `MUTE`, `PICK`, `OTHER` |
 | Graph | `dock.graph` | Форк NodeGraphQt; вкладки `graph_id`, список веток `branch_id` |
 | Manager | `dock.manager` | Задания, кластеры и профили запуска |
-| Chat | `dock.ai` | Proposal и HITL V2 |
+| Chat | `dock.ai` | Заглушка уведомления о V2 |
 
 - Все доки создаются до `restoreState`; закрытие фиксированного дока скрывает его без удаления.
-- Центральная область — док `Graph` (`CDockManager.setCentralWidget`); остальные доки размещаются вокруг неё.
-- `saveState`/`restoreState`, perspectives и геометрия хранятся в `/users/<user>/projects/<project>/`. Повреждённая раскладка заменяется default без падения.
+- Центральная область — док `Graph` (`CDockManager.setCentralWidget`); запрет касается `QMainWindow.setCentralWidget`.
+- Кнопка «+» в заголовке области вкладок графов создаёт новый граф `graphN` той же ветки доменной командой; имя вкладки — `title` графа.
+- `saveState`/`restoreState`, perspectives и геометрия хранятся в `project_root/<project>/workspace.ini`. Повреждённая раскладка заменяется default без падения.
 - При добавлении фиксированного дока версия layout повышается.
+- Базовые горячие клавиши (Ctrl+C/V/X/Z/Y/S/F, Del, Enter для запуска, стрелки навигации в VIEWER) настраиваются через `/settings/ui/shortcuts.json`; UI их настройки — позже.
 
 ## QtAds
 
-- Крестик закрывает любой tab из любого dock определённым обрабом (см. ниже). Плюс создаёт новый tab (default).
-- Любой tab из любого dock можно открепить.
 - Флаги задаются `CDockManager.setConfigFlag(...)` до создания `CDockManager` и выносятся в настройки UI (выпадающий список).
-default:
-* `FocusHighlighting` - включён
-* `DefaultNonOpaqueConfig` - выбран
-* `DoubleClickUndocksWidget` - включён
-* `ActiveTabHasCloseButton` - выбран
-
-Флаги, которые нельзя настроить из UI/AI и прописывается явно:
-* `DockAreaHasCloseButton` (`DockWidgetDeleteOnClose`=false)
-* `ActiveTabHasCloseButton` или `AllTabsHaveCloseButton` (`DockWidgetDeleteOnClose`=true)
-
-auto-hide — `setAutoHideConfigFlags(...)`.
-- Центральная область — `setCentralWidget(...)` с NodeGraphQt.
-- Базовые доки: `Data`, `Graph`, `Manager`, `Chat`; `objectName` доков стабильны — от них зависит восстановление.
-- Рабочее место: `saveState()`/`restoreState()` и `addPerspective()`/`openPerspective()`; хранение — `savePerspectives(QSettings)` в `/users/<user>/projects/<project>/workspace.ini`. Perspectives не являются версией проекта.
+- Значения по умолчанию: `FocusHighlighting` (включён), `DefaultNonOpaqueConfig` (выбран), `DoubleClickUndocksWidget` (включён), `ActiveTabHasCloseButton` (выбран).
+- Флаги, которые не настраиваются из UI: `DockAreaHasCloseButton` при `DockWidgetDeleteOnClose=false`; `ActiveTabHasCloseButton` либо `AllTabsHaveCloseButton` при `DockWidgetDeleteOnClose=true`. Auto-hide — `setAutoHideConfigFlags(...)`.
+- Любую вкладку дока можно открепить в плавающее окно.
+- `objectName` доков стабильны: от них зависит восстановление раскладки.
+- Рабочее место: `saveState()`/`restoreState()` и `addPerspective()`/`openPerspective()`; хранение — `savePerspectives(QSettings)` в `project_root/<project>/workspace.ini`. Perspectives не являются версией проекта.
 - Доки, требующие ресурсов, закрываются через `CustomCloseHandling` и освобождают подписки.
+- Открытая проблема: холст NodeGraphQt смещается и масштабируется при перетаскивании и докинге соседних доков QtAds; закрывается стабилизацией матрицы вида в Initiative 2.
 
-### Tabs dock
-1. Graph - default `graph1`. Закрытие, создание нового, переименование, сохранение в файл `<имя graph>.json` перед DeleteOnClose.
-2. Data - default `data1`. Закрытие, создание нового (создаёт новую базу данных не связанную с основной), переименование, сохранение в файл `<имя data>.json` перед DeleteOnClose.
-3. Manager - default `table1`. Закрытие, создание нового, переименование, сохранение в файл `<имя table>.json` перед DeleteOnClose.
-4. Chat - default `chat1`. Закрытие, создание нового, переименование, сохранение в файл `<имя chat>.json` перед DeleteOnClose.
+### Вкладки внутри Data
 
-Кнопка «+» в заголовке области вкладок графов создаёт `graphN`, где `N` — следующее значение счётчика (см.[DeleteOnClose пример](/develop/skills/UI/references/deleteonclose.py)).
+- Вкладки `SEIS`, `VEL`, `MUTE`, `PICK`, `OTHER` — фиксированные каталоги объектов проекта; закрыть и удалить их нельзя.
+- Таблица `SEIS` показывает четыре колонки: `id`, `name`, `created_at`, `storage_uri`. Происхождение набора (`job_id`, `node_id`, `snapshot_id`, `branch_id`, `shape`, `chunks`) открывается по клику в компактной панели инспектора.
 
-### Панели внутри Data dock
-- `SEIS`, `VEL`, `MUTE`, `PICK`, `OTHER` переключатели переключают таблицы SQLite.
-- Эти переключателя фиксированы. Нельзя закрыть или удалить их.
-
-### Дополнительные источники, которые могут пригодиться
+### Дополнительные источники
 
 1. Официальный [гайд по QtAds](/develop/skills/UI/user-guide.md)
 2. Официальный пример реализации [DeleteOnClose](/develop/skills/UI/references/deleteonclose.py)
-3. [Скриншоты главного экрана](/develop/skills/UI/references/screenshots). Можно использовать для отладки, но после подтверждения от меня.
+3. [Скриншоты главного экрана](/develop/skills/UI/references/screenshots) — справочный материал отладки раскладки
 
 ## Окно Monitoring
 
@@ -105,7 +90,7 @@ auto-hide — `setAutoHideConfigFlags(...)`.
 
 - Data использует `QAbstractTableModel`/`QTableView` и `canFetchMore`/`fetchMore`; сортировка и фильтры выполняются read-only запросом CORE.
 - Прямой QSql-доступ UI к Project DB запрещён. Модель не содержит всю таблицу в памяти.
-- VIEWER остаётся отдельным независимым виджетом и не встраивается в доки
+- VIEWER — отдельное независимое окно; оно не встраивается в доки.
 
 ### Проекция WorkGraphView
 
@@ -113,7 +98,7 @@ auto-hide — `setAutoHideConfigFlags(...)`.
 
 1. Создать `GroupNode` для каждого `GroupSpec` и листовые nodes корня/SubGraph.
 2. Построить exposed ports и рёбра по `Endpoint{node_id, port_id}`.
-3. Применить `ui`-presentation отдельно от semantic params.
+3. Применить позиции и оформление из `Layout` отдельно от semantic params.
 4. Сохранить maps `node_id ↔ NodeGraphQt node`, `group_id ↔ GroupNode`, `(node_id, port_id) ↔ port`.
 
 Title, NodeGraphQt internal id и позиция не являются доменными IDs. Палитра, ports, defaults и editors строятся из `NodeTypeDescriptor` и JSON Schema; Python `params_model` в UI не передаётся.
@@ -126,7 +111,7 @@ NodeGraphQt signal меняет только локальный draft. Конт�
 
 Операции добавления содержат UUID, созданный до preview. Удаление зависимых рёбер/exposures входит в тот же atomic patch. Programmatic refresh временно блокирует edit signals, чтобы применение snapshot не создало обратную команду.
 
-Локальный `QUndoStack` хранит доменные operations; undo/redo формирует обратный patch с новым `command_id` и актуальной revision. Интерактивные `SetPresentation` коалесцируются QTimer. Позиции и оформление не входят в `graph_hash/node_hash`.
+Локальный `QUndoStack` хранит доменные operations; undo/redo формирует обратный patch с новым `command_id` и актуальной revision. Перетаскивание нод, цвета и свёрнутость групп не создают ревизию: контроллер коалесцирует их командой `SetLayout` (правило last-writer-wins по ключу пользователя). Позиции и оформление не входят в `graph_hash/node_hash` и не сдвигают `expected_revision`.
 
 `RunGraph` отправляется отдельной командой с selected outputs, launch profile и `expected_revision`. UI получает статус запуска из CORE и не создаёт Dask graph самостоятельно.
 
@@ -134,7 +119,7 @@ NodeGraphQt session/layout допускается только как вспом
 
 ### Reconnect, conflict и AI approval
 
-- После reconnect UI применяет `WorkGraphView` своего flow и catch-up events с cursor; локальный draft не перезаписывает новую ревизию молча.
+- После reconnect UI применяет `WorkGraphView` своего графа и catch-up events с cursor; локальный draft не перезаписывает новую ревизию молча.
 - `REVISION_CONFLICT` открывает semantic diff по operations, node paths и ports. Rebase повторяет patch поверх актуальной ревизии только после выбора пользователя.
 - AI Proposal отображается как тот же semantic diff, включая вложенные группы и удаляемые связи. Кнопка approval отправляет отдельную команду; actor, срок, revision и HITL проверяет CORE.
 - Для одного base revision и actor policy одинаковый UI/AI `GraphPatch` даёт одинаковый результат. Специальных AI-only graph operations нет.
@@ -171,7 +156,7 @@ NodeGraphQt session/layout допускается только как вспом
 - Monitoring: один scheduler, cancel/stale response, downsampling и независимая деградация секций.
 - Performance: Data 100k+ строк, графы 200/1000/3000 nodes и заданный monitoring point budget без блокировки GUI.
 - Theme/HiDPI: обе темы, semantic states, DPR 100/150/200%, смена монитора и восстановление геометрии.
-- Запреты проверяются статически: QSS, `setCentralWidget`, прямой SQL/MLflow/Prometheus/Dask access и сетевой I/O в GUI-потоке.
+- Запреты проверяются статически: QSS, `QMainWindow.setCentralWidget`, прямой SQL/MLflow/Prometheus/Dask access и сетевой I/O в GUI-потоке.
 
 ## Примерная раскладка главного окна
 

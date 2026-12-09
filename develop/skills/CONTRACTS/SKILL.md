@@ -23,7 +23,7 @@ message_id        uuid7          идентификатор сообщения (
 command_id        uuid7          ключ идемпотентности команды
 kind              PROPOSAL | COMMAND | EVENT
 project_id
-aggregate         graph | node | job | project | dataset
+aggregate         graph | node | job | project | branch | table | dataset
 aggregate_id
 expected_revision int | null     обязателен для мутации существующего агрегата
 actor             {id, kind: human | agent | system}
@@ -47,7 +47,7 @@ Authenticated session является источником actor; payload не 
 
 ### WorkGraph и GroupSpec
 
-`WorkGraph` содержит `branch_id`, `graph_id`, листовые `nodes`, `groups`, `edges` текущего уровня и `ui`. `NodeInstance` содержит стабильный `node_id`, `node_type`, `node_schema_version`, JSON params, optional placement и presentation.
+`WorkGraph` содержит `branch_id`, `graph_id`, листовые `nodes`, `groups` и `edges` текущего уровня. `NodeInstance` содержит стабильный `node_id`, `node_type`, `node_schema_version`, JSON params, optional placement и смысловую подпись `title`.
 
 `GroupSpec` содержит `group_id`, `SubGraph`, input/output exposures и presentation. `SubGraph` содержит только листовые ноды и внутренние рёбра. Доменная модель имеет корень и один уровень групп; рекурсивные группы требуют MAJOR-версии.
 
@@ -58,7 +58,17 @@ GroupInputExposure = {group_port_id, targets: Endpoint[]}
 GroupOutputExposure = {group_port_id, source: Endpoint}
 ```
 
-IDs уникальны в графе и не зависят от title, позиции или NodeGraphQt object names. Секция `ui` сериализуется как данные, но не входит в semantic hashes и compile validation.
+IDs уникальны в графе и не зависят от title, позиции или NodeGraphQt object names. Оформление не входит в `WorkGraph`: оно живёт в контракте `Layout` и не входит в semantic hashes и compile validation.
+
+### Branch и Layout
+
+`Branch` содержит `branch_id`, `project_id`, `kind` (`main` | `user` | `ai_assist`), `owner_actor`, `base` (пара `(branch_id, revision)` или `null`) и признак архива. Вид ветки задаёт политику из `/settings/core/policy.json`.
+
+`Layout` содержит `project_id`, `branch_id`, `graph_id`, `user_id` (или `__default__` для шаблона ветки) и оформление: позиции, цвета, свёрнутость групп и неканонические подписи. Запись — коалесцированная команда `SetLayout` по правилу last-writer-wins; ревизию, `graph_hash` и `expected_revision` она не создаёт.
+
+### TableObject
+
+`TableObject` — таблица ветки (`VEL`, `MUTE`, `PICK`, `OTHER`): `object_id`, `branch_id`, `kind`, ревизии с CAS по `(object_id, revision)`. Задание закрепляет `(object_id, revision)` в `pinned_inputs` `ExecutionSpec`; строки до 10⁶ лежат в Project DB, больший объём — набор MDIO со ссылкой в Project DB.
 
 ### GraphPatch
 
@@ -67,9 +77,9 @@ schema_version, command_id, project_id, branch_id, graph_id, expected_revision
 operations: discriminated union
 ```
 
-Операции: `AddGroup`, `RemoveGroup`, `AddNode`, `RemoveNode`, `ConnectPorts`, `DisconnectPorts`, `SetNodeParams`, `ExposeGroupInput`, `ExposeGroupOutput`, `UnexposeGroupPort`, `SetPlacement`, `SetPresentation`.
+Операции: `AddGroup`, `RemoveGroup`, `AddNode`, `RemoveNode`, `ConnectPorts`, `DisconnectPorts`, `SetNodeParams`, `SetTitle`, `ExposeGroupInput`, `ExposeGroupOutput`, `UnexposeGroupPort`, `SetPlacement`.
 
-Patch атомарен. Он не содержит `RunGraph`; запуск оформляется отдельной командой. `AddNode`/`AddGroup` несёт заранее созданный UUID. `SetPresentation` не меняет semantic hashes.
+Patch атомарен. Он не содержит `RunGraph`; запуск оформляется отдельной командой. `AddNode`/`AddGroup` несёт заранее созданный UUID. `SetTitle` меняет смысловую подпись в ревизии и не входит в semantic hashes.
 
 ### WorkGraphRevision и WorkGraphView
 
@@ -172,14 +182,14 @@ hash_algorithm = "sha256+rfc8785+v1"
 В `node_hash` входят:
 
 - `node_type`, `node_schema_version`, нормализованные semantic params;
-- `implementation_version`: версия пакета/кода и digest `uv.lock` или Podman image;
+- `implementation_version`: версия кода ноды и `implementation_digest` — SHA-256 исходников модуля ноды с транзитивными импортами из `/proc` и `/work` плюс версии численных пакетов `numeric_deps` по `uv.lock`; digest всего `uv.lock` не входит, digest образа Podman входит только при политике `reproducibility=strict`;
 - `resource_estimator_version` и semantic execution environment;
 - input bindings с output port и `node_hash` предшественника либо pinned `snapshot_id + group_path + variable`;
 - `deterministic` и output semantic signature.
 
 Не входят IDs, UI, comments, cluster name, retries и service class. Placement входит только через явно объявленный фактор численного результата. Для `deterministic=false` reuse запрещён.
 
-В `graph_hash` входят канонически отсортированные семантические nodes/groups/edges/exposures, node hashes и placement. Не входят revision, timestamps, actor, command/correlation IDs, `ui`, selected outputs и runtime credentials.
+В `graph_hash` входят канонически отсортированные семантические nodes/groups/edges/exposures, node hashes и placement. Не входят revision, timestamps, actor, command/correlation IDs, `title`, Layout, selected outputs и runtime credentials.
 
 Изменение hash projection требует нового `hash_algorithm`, golden vectors и cache compatibility policy. `node_hash` служит reuse, но не является достаточным Dask key. Исполняемое отображение: `(job_id, attempt, segment_id, node_id, output_port) ↔ collection/task keys`.
 
@@ -193,7 +203,7 @@ Registry snapshot получает `registry_revision` и immutable implementati
 
 - Round-trip всех моделей, `extra=forbid`, лимиты размера и отказ от unknown enum/type.
 - Golden messages для каждой MAJOR/MINOR и adapters чтения persisted data.
-- Golden JCS vectors: Unicode, floats, defaults, maps, set-like arrays, UI exclusion и hash_algorithm mismatch.
+- Golden JCS vectors: Unicode, floats, defaults, maps, set-like arrays, исключение `title`/Layout и hash_algorithm mismatch.
 - Contract parity: одинаковый `GraphPatch` от UI и AI проходит одинаковую schema/semantic validation.
 - Recovery: duplicate `command_id`, `batch_id`, `NodeResult` business key и событие outbox не создают второй эффект.
 - Security: fixtures с credentials, signed URLs, arrays, Python classes и pickled payloads отклоняются.

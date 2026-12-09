@@ -80,6 +80,8 @@ External `source → group.input` отображается на каждый int
 
 Внутри сегмента используется один `Client`; ноды соединяются лениво без промежуточного compute. Между сегментами передаются только `DatasetRef(snapshot_id=...)`. Futures, device objects, xarray collections и массивы между кластерами запрещены.
 
+**Стадия** — максимальная связная часть сегмента с одним устройством и одним набором ресурсов. Смена устройства CPU ↔ GPU — граница стадии. Стадии сегмента выполняются последовательно одним клиентом: каждая стадия, кроме последней, завершается `Client.persist(..., resources=...)`, результат остаётся в памяти и spill-области кластера; последняя стадия записывается в Icechunk и закрывается единым commit сегмента. Если оценка межстадийных данных превышает квоту памяти и spill, граница стадии превращается в границу сегмента с материализацией.
+
 `segment_id` вычисляется из spec identity, состава нод, boundaries и implementation inputs. Повторная компиляция того же spec даёт те же segment IDs. Порядок обхода и сортировки зафиксирован.
 
 ## Нативный Dask
@@ -87,8 +89,8 @@ External `source → group.input` отображается на каждый int
 - Использовать `map_blocks`, `blockwise`, `map_overlap`, `apply_ufunc`, collection tokenization и `Client.compute` через public API.
 - Приватные `HLGExpr`, `Expr` и внутренние scheduler structures не использовать.
 - Применять `with dask.annotate(resources=..., priority=..., retries=...)` к operations соответствующей ноды.
-- Сохранять Dask optimization/culling. Не отключать оптимизации глобально.
-- На закреплённой версии Dask проверять сохранение обязательных resources после optimization/fusion. При их потере применять scoped public `optimization.fuse.active=false` к затронутому сегменту и фиксировать стоимость в benchmark.
+- Сохранять Dask optimization/culling. Не отключать оптимизации глобально и не отключать `optimization.fuse.active` как способ сохранить ресурсы.
+- Смена устройства CPU ↔ GPU — граница стадии. Внутри стадии все слои однородны по ресурсам; ресурсы задаются на уровне вызова `Client.persist`/`Client.compute` с `resources=...`. Модель стадий и наблюдения по `dask 2026.8.0` — ARCHITECT.md §8.
 - `node_hash` используется для cache/reuse и диагностики, но не как единственный task key. Namespace исполнения включает job/attempt/segment; chunk keys генерирует Dask.
 - Memory estimate ограничивает admission и план; CPU/GPU/resources работают через поддерживаемую конфигурацию workers.
 
@@ -113,7 +115,7 @@ MANAGER владеет writable session и стадиями:
 1. Создать/проверить target layout и непересекающиеся write regions.
 2. Перевести сегмент в `COMMITTING` в журнале.
 3. Завершить cooperative Dask write и merge remote session.
-4. Выполнить один commit с `job_id`, `attempt`, `graph_hash`, `node_hash` и безопасной correlation metadata.
+4. Выполнить один commit на сегмент с метаданными `branch_id`, `graph_id`, `job_id`, `attempt`, `segment_id`, `group_ids`, `node_ids`, `output_ports`, `correlation_id`.
 5. Сохранить подтверждённый `snapshot_id` и сформировать `DatasetRef` в journal/NodeResult.
 
 Конфликт решается явной Icechunk conflict/rebase policy только для доказанно совместимых изменений. При неизвестном исходе MANAGER сверяет snapshot/ancestry до повторной записи и возвращает `ICECHUNK_COMMIT_UNKNOWN`, если успех не подтверждён. Численный граф не повторяется автоматически из-за одного только commit timeout.
@@ -161,7 +163,7 @@ Dask dashboard и `/metrics` доступны только loopback/private netw
 
 1. Читает journal и повторно проверяет spec digest.
 2. Для `COMPILING` повторяет чистую компиляцию и сравнивает deterministic plan.
-3. Для `RUNNING` сверяет collection namespace с `Client` и scheduler state; отсутствие задач означает необходимость явной recovery policy, а не автоматический успех.
+3. Для `RUNNING` пересчитывает незавершённые сегменты: подтверждённого коммита ещё нет. Сверка с состоянием планировщика не используется как доказательство результата; живой Dask — только диагностика.
 4. Для `COMMITTING` сверяет Icechunk snapshots/ancestry и output layout до повторной записи.
 5. Для `RESULTS_PUBLISHED` повторно публикует сохранённые результаты при redelivery или подтверждает dispatch.
 

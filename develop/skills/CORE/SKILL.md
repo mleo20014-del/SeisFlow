@@ -56,7 +56,7 @@ description: Kernel-daemon SeisFlow без Qt — актор мутаций, HIT
 
 Чистый validator использует immutable registry snapshot и не обращается к NATS, Dask, MLflow или UI. Ошибка содержит `operation_index`, `node_path` и `port_id`, где применимо, и отклоняет весь patch.
 
-Успешная транзакция сохраняет новую immutable `WorkGraphRevision`, вычисляет `graph_hash`, обновляет current pointer через CAS и записывает событие/outbox. `SetPresentation` создаёт ревизию без изменения semantic hash. История ревизий не перезаписывается.
+Успешная транзакция сохраняет новую immutable `WorkGraphRevision`, вычисляет `graph_hash`, обновляет current pointer через CAS и записывает событие/outbox. `SetTitle` создаёт ревизию без изменения semantic hash. `SetLayout` — коалесцированная запись оформления по правилу last-writer-wins: она не создаёт ревизию, не меняет `graph_hash` и не сдвигает `expected_revision`. История ревизий не перезаписывается.
 
 ## RunGraph и frozen ExecutionSpec
 

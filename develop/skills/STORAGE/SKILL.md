@@ -9,9 +9,15 @@ description: Хранение SeisFlow — MDIO v1 layout поверх репо�
 
 - Площадка хранения (`location`) — профиль из `/settings/storage/locations.json`: `local`, `s3:<profile>` (V1), `corp:<profile>` (V2).
 - Один репозиторий Icechunk на проект на площадку: `<root>/<project_id>.icechunk`.
-- Набор данных — группа MDIO `/<dataset_id>/<output_id>` внутри репозитория. Каждый выход ноды пишет в собственную группу, поэтому параллельные задания не конфликтуют по чанкам.
-- Версия набора — `snapshot_id`. Ветка `main` — единственная рабочая ветка; именованные наборы фиксируются тегами.
-- MDIO задаёт layout: шаблон, измерения, координаты, `live_mask`, заголовки трасс, оптимизированные access patterns. Icechunk задаёт транзакции и версии.
+- Все данные пишутся в ветку `main` репозитория. Изоляция веток графа обеспечена пространством путей групп:
+
+  ```text
+  /<branch_id>/<dataset_id>/<job_id>/<output_id>
+  ```
+
+  Воркеры разных заданий и веток никогда не пишут в одну группу, поэтому коммиты не пересекаются. `Session.commit(rebase_with=ConflictDetector(), rebase_tries=N)` примиряет параллельные коммиты в непересекающиеся группы.
+- Версия набора — `snapshot_id`. Именованные наборы фиксируются тегами; scratch-ветка `preview/<session>` служит классу `PREVIEW` и удаляется по истечении срока.
+- MDIO задаёт layout: шаблон, измерения, координаты, `live_mask`, заголовки трасс. Icechunk задаёт транзакции и версии.
 
 ## Открытие репозитория
 
@@ -29,21 +35,27 @@ description: Хранение SeisFlow — MDIO v1 layout поверх репо�
 
 - Всегда `repo.readonly_session(snapshot_id=ref.snapshot_id)`; чтение по ветке допускается только для навигации UI («последняя версия») и сразу превращается в `snapshot_id`.
 - xarray: `xr.open_zarr(session.store, group=ref.group_path, consolidated=False, chunks=...)`; Dask-чанки кратны чанкам хранилища.
-- Для частых срезов используется оптимизированный access pattern MDIO (`mdio.optimize.access_pattern.optimize_access_patterns`) — физический rechunk выполняется один раз как отдельная операция, а не на каждом чтении.
+- Для частых срезов используются оптимизированные переменные `fast_<dim>`, если они есть в наборе. Читатель выбирает переменную по направлению доступа и не строит копий.
 
 ## Запись (выполняет только MANAGER)
 
 - Датасеты xarray с Dask-бэкендом: `icechunk.xarray.to_icechunk(ds, session, group=..., mode=..., region=...)` — нативно объединяет изменения воркеров.
 - Сырые Dask-массивы: `icechunk.dask.store_dask(sources=[...], targets=[...], regions=..., split_every=...)` по `session.fork()`; возвращённый `ForkSession` объединяется `session.merge(...)`.
 - Произвольные задачи на воркерах: `fork = session.fork()` → задачи возвращают `ForkSession` → `session.merge(*forks)`.
-- Commit один на ноду: `session.commit(message, metadata={job_id, node_id, attempt, node_hash, correlation_id}, rebase_with=icechunk.ConflictDetector(), rebase_tries=N)`. `ConflictError` после исчерпания попыток — типизированный отказ, не слепой повтор.
+- Один атомарный commit на исполняемый сегмент: все `OUT`, `TRANSFER` и LOD сегмента пишутся в свои группы до единого `commit()`. Метаданные commit: `branch_id`, `graph_id`, `job_id`, `attempt`, `segment_id`, `group_ids`, `node_ids`, `output_ports`, `correlation_id`. Сегмент без записей commit не создаёт.
+- `commit(rebase_with=icechunk.ConflictDetector(), rebase_tries=N)` примиряет параллельные коммиты в непересекающиеся группы; `RebaseFailedError` после исчерпания попыток — типизированный отказ, не слепой повтор.
 - Независимые writable-сессии на воркерах и commit из кода ноды запрещены.
 
 ## IMPORT_SGY / EXPORT_SGY
 
-- `mdio.segy_to_mdio(segy_spec, mdio_template, input_path, output_path, ...)` использует multiprocessing: вызов только под guard `__main__` в точке входа процесса воркера; ingest-воркеры запускаются с `distributed.worker.daemon = False` и ресурсом `INGEST`.
-- Выход конвертера пишется напрямую в Icechunk, если конвертер принимает Zarr store; иначе — в staging-каталог на площадке воркера и затем переносится в fork-сессию через `to_icechunk`. Выбранный путь закреплён контрактным тестом совместимости.
-- `mdio.mdio_to_segy(...)` пишет SEG-Y локально на площадке воркера; выгрузка в облако — нода `TRANSFER`.
+- `IMPORT_SGY`. `mdio.segy_to_mdio` принимает только путь `UPath` и не пишет в `IcechunkStore`. В MVP: `segy_to_mdio` → временный staging-каталог → `to_icechunk` → удаление staging (упрощение фиксируется в `MVP_decision.md`). В V1: потоковый инжестор на базе `mdio.ingestion` (`SchemaResolver`, `Grid`, `build_mdio_dataset`) и `icechunk.dask.store_dask` без второй копии на диске; тот же инжестор лежит в основе расширения SEG-D.
+- `segy_to_mdio` использует multiprocessing: вызов только под guard `__main__` в точке входа процесса воркера; ingest-воркеры запускаются с `distributed.worker.daemon = False` и ресурсом `INGEST`.
+- `EXPORT_SGY`. Экспорт стримит напрямую из Icechunk без промежуточной копии: `readonly_session(snapshot_id)` → `xr.open_zarr` → `mdio.segy.blocked_io.to_segy` на ленивых массивах; склейку блоков в итоговый файл выполняет `mdio.segy.creation.concat_files`. Выгрузка SEG-Y в облако — нода `TRANSFER`.
+
+## fast_<dim>
+
+- `mdio.optimize_access_patterns` не вызывается: он мутирует обычный Zarr по пути из `dataset.encoding["source"]` и включает сжатие с потерями по умолчанию.
+- Оптимизированные переменные `fast_<dim>` строятся ленивым `rechunk` в том же сегменте и записываются `to_icechunk` в тот же commit. Сжатие без потерь (Blosc или Zstd) по умолчанию; ZFP — только по явному флагу пользователя.
 
 ## TRANSFER
 
@@ -57,8 +69,9 @@ description: Хранение SeisFlow — MDIO v1 layout поверх репо�
 
 ## Теги, retention, сборка мусора
 
-- Тег `keep/<project_revision>/<dataset_id>` ставится на снапшоты, на которые ссылаются ревизии проекта и именованные наборы; `create_tag` выполняет kernel через STORAGE-адаптер.
-- `repo.expire_snapshots(older_than=...)` и затем `repo.garbage_collect(delete_object_older_than=...)` — по расписанию из `/settings/storage/retention.json`, только для снапшотов без тегов и без ссылок в Project DB.
+- Тег `keep/<branch_id>/<dataset_id>` ставится на снапшоты, на которые ссылаются именованные наборы и результаты слияния; `create_tag` выполняет kernel через STORAGE-адаптер.
+- Таблица `snapshot_leases` в Project DB защищает снапшоты активных заданий и кэша: аренда создаётся при фиксации `ExecutionSpec` и попадании в кэш, снимается при терминальном статусе задания. Сборка мусора пропускает снапшоты с арендой.
+- `repo.expire_snapshots(older_than=...)` и затем `repo.garbage_collect(delete_object_older_than=...)` — по расписанию из `/settings/storage/retention.json`, только для снапшотов без тегов и без аренды. Квота кэша — `/settings/storage/cache.json` (доля свободного места).
 - Orphaned-снапшоты (без domain commit) находятся по метаданным `ancestry()` и удаляются той же процедурой после окна ожидания.
 
 ## Матрица совместимости (обязательна до выпуска STORAGE)

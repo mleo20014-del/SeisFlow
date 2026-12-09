@@ -15,13 +15,13 @@ description: Интернационализация и локализация Se
 - Все видимые строки — `self.tr("...")` в `QObject` или `QCoreApplication.translate("<context>", "...")` вне них.
 - Числа и даты — через `QLocale`.
 - Извлечение: `pyside6-lupdate <sources> -ts lang/seisflow_en.ts lang/seisflow_ru.ts`; компиляция: `pyside6-lrelease lang/*.ts`.
-- Загрузка: `QTranslator.load(QLocale(), "seisflow", "_", "<lang dir>")` + `installTranslator`; смена языка во время работы — `QEvent.LanguageChange` и `retranslateUi()`.
+- Загрузка: `QTranslator.load(QLocale(), "seisflow", "_", "<lang dir>")` + `installTranslator`. Язык выбирается в «Настройках» и применяется после перезапуска приложения.
 
 ## Не-Qt процессы (CORE, MANAGER, WORK, AI)
 
 - Пользователю наружу уходит не текст, а `error_code` + `params` (контракт `CommandResult`/`NodeResult`).
 - Каталог сообщений — `/lang/messages/<code>.json` (`ru`, `en`, плейсхолдеры `{name}`); клиент (UI, MCP) форматирует текст на языке пользователя.
-- Логи пишутся на английском с `error_code` и не переводятся.
+- Сообщения логов и исключений пишутся на русском; идентификаторы, `error_code` и общепринятая терминология — латиницей. Логи не переводятся.
 
 ## Контракты
 

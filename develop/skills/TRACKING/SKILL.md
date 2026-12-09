@@ -13,9 +13,11 @@ MLflow хранит эксперименты, параметры, метрики
 
 ## Сервер и доступ
 
-- Local: отдельный backend store `mlflow.sqlite`, artifact root в `/data/mlflow`, loopback. Corp V2: PostgreSQL и утверждённый приватный artifact profile.
-- Workspace связывается с веткой проекта (`<project_slug>-<branch_slug>`); tracking URI и credentials поступают из `/settings/tracking.json` и сейфа ОС.
-- Альтернативная реализация API допускается только после контрактных и recovery-тестов.
+- Local: `MlflowClient` работает in-process внутри `seisflow-core` на backend store `<data_root>/db/mlflow.sqlite`; отдельный сервер `mlflow server` не запускается. `mlflow ui` пользователь запускает вручную в терминале. Corp (V2): PostgreSQL и утверждённый приватный artifact profile; меняется только `tracking_uri`, код проектора тот же.
+- Переменная `MLFLOW_ENABLE_WORKSPACES=true` обязательна для процесса проектора; без неё изоляция workspaces не работает.
+- Имя workspace строит функция нормализации: `f"{project_slug}-{branch_slug}"`, строчные латинские буквы, цифры и дефис по правилу `^[a-z0-9]([-a-z0-9]*[a-z0-9])?$`, длина не больше 63; уникальность обеспечивает короткий суффикс от UUID проекта. Пример имени ветки ассистента: `p-a1b2c3-ai-matvey`. Окно создания ветки показывает правило и пример в подсказке рядом с полем.
+- Активный workspace хранится в `ContextVar` MLflow; проектор устанавливает его в начале каждой задачи обработки события и не полагается на состояние предыдущей задачи.
+- Tracking URI и credentials поступают из `/settings/tracking.json` и сейфа ОС.
 - UI не подключается к backend store SQL и не читает MLflow напрямую. Чтение выполняет MONITORING через официальный REST API/`MlflowClient`.
 
 ## Отображение сущностей
@@ -34,7 +36,7 @@ Runs на GroupNode, сегмент, Dask task, блок, трассу или sa
 
 Parent run содержит:
 
-- `seisflow.project_id`, `seisflow.project_revision`;
+- `seisflow.project_id`, `seisflow.branch_id`;
 - `seisflow.job_id`, `seisflow.correlation_id`;
 - `seisflow.graph_id`, `seisflow.graph_revision`, `seisflow.graph_hash`.
 

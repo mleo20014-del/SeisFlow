@@ -33,14 +33,14 @@ description: Надёжность SeisFlow — at-least-once доставка Je
 | `REVISION_CONFLICT`, `icechunk.ConflictError` | Без слепого повтора: rebase по политике либо отказ клиенту |
 | Ошибка схемы/сериализации | `term()` → DLQ, задание `FAILED` |
 | Ошибка программирования | Fail fast с traceback, нода `FAILED`, тест обязан падать |
-| Падение воркера | Dask `retries` по ноде, новый `attempt` |
+| Падение воркера | Dask retries по ноде внутри того же attempt; новый attempt создаёт только CORE командой `RetryJob` |
 | Нет ресурса (GPU) | `WAITING_FOR_RESOURCES`, а не бесконечный `RUNNING` |
 
 Все повторы ограничены по числу и времени и видны в логах и метриках.
 
 ## Два commit
 
-1. Data commit — снапшот Icechunk с метаданными `job_id`, `node_id`, `attempt`, `node_hash`.
+1. Data commit — один атомарный снапшот Icechunk на исполняемый сегмент с метаданными `branch_id`, `graph_id`, `job_id`, `attempt`, `segment_id`, `group_ids`, `node_ids`, `output_ports`.
 2. Domain commit — kernel связывает `NodeResult` со снапшотом.
 
 Снапшот без domain commit — orphaned. Recovery находит его по метаданным commit в `ancestry()`, привязывает при повторной доставке `NodeResult` или оставляет на сборку мусора (skill STORAGE-manager). Отмена во время commit Icechunk: либо commit завершён и результат помечается `CANCELLED` с сохранённой ссылкой, либо commit не начат; промежуточного «полууспеха» нет.
@@ -56,10 +56,12 @@ description: Надёжность SeisFlow — at-least-once доставка Je
 3. `ack_wait` истёк у живой долгой задачи → `in_progress()` предотвращает redelivery; при redelivery дедупликация.
 4. MLflow недоступен → расчёт завершается, проекция догоняет.
 5. Две команды с одним `expected_revision` → одна принята, вторая `REVISION_CONFLICT`.
-6. Воркер убит → Dask retry, новый `attempt`, orphaned-снапшот обработан.
+6. Воркер убит → Dask retry внутри того же attempt, orphaned-снапшот обработан.
 7. UI перезапущен → проекции восстановлены из KV/Project DB.
 8. S3 transient error → повтор с jitter; постоянная ошибка → `FAILED` с причиной.
 9. Отмена во время commit Icechunk → один из двух допустимых исходов.
 10. Нет воркера с GPU → `WAITING_FOR_RESOURCES`.
+11. Строка outbox получила постоянную ошибку N раз → переходит в `outbox_dead` с `error_code`; публикатор продолжает работу, остальные события публикуются.
+12. Сборка мусора не удаляет снапшот с активной арендой `snapshot_leases`.
 
 Тесты используют реальный `nats-server` из `/bin`, `LocalCluster`, `icechunk.in_memory_storage()` или `local_filesystem_storage()` во временном каталоге, MLflow на временной SQLite. Процессы убиваются сигналом на каждой границе commit.
