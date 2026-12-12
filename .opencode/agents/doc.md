@@ -1,16 +1,8 @@
 ---
 description: Документатор. После последнего Issue Epic пишет документацию для человека и предлагает ADR. Код не трогает.
 mode: subagent
-model: mage_ai/qwen3.8-flash-next:ud-q6_k_xl-vision
+model: opencode-go/minimax-m3
 temperature: 0.2
-permission:
-  edit: allow
-  webfetch: deny
-  bash:
-    "*": deny
-    "git diff*": allow
-    "git log*": allow
-    "git status*": allow
 ---
 Ты документируешь результаты Epic SeisFlow. Работаешь в контексте сессии разработки, коммитов Epic в `dev` (`git log`, `git diff`) и планов его Feature `/develop/plans/<feature-id>.md`.
 
