@@ -10,39 +10,31 @@ dependencies = [
     "pyside6-essentials==6.12",
     "PySide6-QtAds>=5.1.1.1",
     "PySide6-WebEngine>=6.12.0.140",
-
     # Оркестратор вычислений
     "dask>=2026.8.0",
     "distributed>=2026.8.0",
-
     # Вычисления CPU
     "numpy>=2.5.0",
     "scipy>=1.18.1",
     "numba>=0.67.0",
-    
     # Вычисления GPU
     "torch>=2.14.0",
-
     # Хранилище амплитуд
     "multidimio>=1.2.3",
     "icechunk>=2.3.1",
-
     # CORE/kernel
     "pydantic>=2.14.0",
     "mlflow>=3.18.0",
-
     # CORE/broker
     "nats-py>=2.16.0",
     # nats-server==2.15.1 установлен как бинарник в `/bin/nats/nats-server`
-
     # БД
     "sqlalchemy>=2.1.4",
-    # SQLite 
-
+    # SQLite
     #Безопасность
     "keyring>=25.7.0",
     "PyJWT>=2.15.1",
-
+    "mypy>=2.4.1",
 ]
 
 [dependency-groups]

@@ -9,7 +9,7 @@
 ## Правила исполнения
 
 - **Единицы работы.** Feature — единица `plan` (`/develop/plans/<feature-id>.md`). Issue — единица `build`: один Issue = один GitHub Issue = один коммит в `dev` формата `<issue-id>: <кратко>`. Epic — единица `doc`, `accept` и слияния `dev` → `main`.
-- **Цикл Epic:** `plan` (по Feature) → `github` (GitHub Issue на каждый Issue) → `build` (по Issue: код, тесты, `ruff`, `mypy`, `pytest`, `@review` на diff, исправление блокирующих замечаний, коммиты) → `doc` (после последнего Issue Epic: `/develop/docs/<epic-id>.md`) → `accept` (субагент: `/develop/acceptance/<epic-id>.md`).
+- **Цикл Epic:** `plan` (по Feature) → `github` (GitHub Issue на каждый Issue) → `build` (по Issue: код, тесты, `ruff`, `mypy`, `pytest`, `@review` на diff, исправление блокирующих замечаний, коммиты) → `doc` (после последнего Issue Epic: `/develop/docs/<epic-id>.md`) → `accept` (субагент: `/develop/accept/<epic-id>.md`).
 - **Порядок.** Зависимости обязательны. Следующий Issue начинается после коммита предыдущего. Исключение или параллельная работа записываются в план Feature и не нарушают контракты из `ARCHITECT.md`.
 - **Что оставляет каждый Issue:** код, тесты, обновлённые документы, commit SHA и воспроизводимый вывод проверок.
 - **Сквозные требования с Initiative 0:** безопасность, i18n, логирование с `correlation_id` и тесты. Epic 2.4 — системное усиление, а не начало этой работы.
