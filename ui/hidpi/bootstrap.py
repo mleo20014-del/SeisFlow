@@ -1,29 +1,28 @@
 """Загрузчик HiDPI: применяет профиль масштабирования к Qt.
 
-Профиль выбирается по системному контракту /config/sys/system.json:
-для Linux ключ учитывает сессию (linux-wayland / linux-x11), для Windows и macOS —
-только ОС.
-Если профиля для текущей платформы нет, ничего не применяется и пишется предупреждение.
-Подстановки default_profile нет намеренно: молчаливый fallback маскировал бы
-отсутствие профиля.
+Профиль выбирается по `SystemFacts`: ключ `linux-<session>` для Linux, имя ОС
+для Windows и macOS. Если профиля для текущей платформы нет, ничего не
+применяется и пишется предупреждение. Подстановки default_profile нет намеренно:
+молчаливый fallback маскировал бы отсутствие профиля.
 
-Вызывается ДО создания QApplication (SKILL.md 10.9).
+Вызывается ДО создания QApplication. Чтение и слияние JSON остаются в этом
+модуле до перехода на единый загрузчик настроек (Issue 0.1.2.2).
 """
 
 from __future__ import annotations
 
 import json
 import logging
-import os
 from pathlib import Path
 from typing import Any
+
+from system.facts import SystemFacts
 
 logger = logging.getLogger(__name__)
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_SETTINGS_PATH = PROJECT_ROOT / "settings" / "ui" / "hidpi.json"
 USER_SETTINGS_PATH = PROJECT_ROOT / "users" / "ui" / "hidpi.json"
-CONTRACT_PATH = PROJECT_ROOT / "config" / "sys" / "system.json"
 
 # Соответствие строкового ключа из hidpi.json и enum Qt.
 _ROUNDING_POLICY_NAMES = {
@@ -72,32 +71,8 @@ def load_hidpi_settings(
     }
 
 
-def profile_key(contract: dict[str, Any]) -> str | None:
-    """Ключ профиля по контракту системы. None, если ОС или сессия неизвестны."""
-    os_info = contract.get("os", {})
-    os_name = os_info.get("name")
-    session = os_info.get("session")
-    if not os_name:
-        logger.warning(
-            "В системном контракте нет сведений об ОС. Профиль HiDPI не выбран."
-        )
-        return None
-    if os_name == "linux":
-        if session not in ("wayland", "x11"):
-            logger.warning(
-                "В системном контракте неизвестна графическая сессия (%s). "
-                "Профиль HiDPI не выбран.",
-                session,
-            )
-            return None
-        return f"linux-{session}"
-    return os_name
-
-
-def _select_profile(settings: dict[str, Any], key: str | None) -> dict[str, Any]:
+def _select_profile(settings: dict[str, Any], key: str) -> dict[str, Any]:
     """Возвращает профиль по ключу. Пустой профиль, если ключа нет."""
-    if key is None:
-        return {}
     profile = settings.get("profiles", {}).get(key)
     if profile is None:
         logger.warning(
@@ -124,39 +99,17 @@ def _apply_rounding_policy(policy_name: str) -> None:
     QGuiApplication.setHighDpiScaleFactorRoundingPolicy(policy)
 
 
-def _apply_qt_env(qt_env: dict[str, str]) -> None:
-    """Задаёт переменные окружения Qt, не перезаписывая уже заданные пользователем."""
-    for key, value in qt_env.items():
-        if key in os.environ:
-            logger.info(
-                "Переменная %s уже задана в окружении (%s), профиль её не меняет.",
-                key,
-                os.environ[key],
-            )
-            continue
-        os.environ[key] = value
-        logger.info("Задана переменная окружения Qt: %s=%s", key, value)
-
-
 def bootstrap_hidpi(
+    facts: SystemFacts,
     default_path: Path = DEFAULT_SETTINGS_PATH,
     user_path: Path = USER_SETTINGS_PATH,
-    contract_path: Path = CONTRACT_PATH,
 ) -> dict[str, Any]:
-    """Применяет профиль HiDPI по системному контракту. Вызывать до QApplication."""
-    contract = _read_json(contract_path)
-    if not contract:
-        logger.warning(
-            "Системный контракт %s недоступен. Профиль HiDPI не применяется.",
-            contract_path,
-        )
-        return {}
-    key = profile_key(contract)
+    """Применяет профиль HiDPI по `SystemFacts`. Вызывать до QApplication."""
+    key = facts.profile_key
     settings = load_hidpi_settings(default_path, user_path)
     profile = _select_profile(settings, key)
     if not profile:
         return {}
     _apply_rounding_policy(profile.get("rounding_policy", "pass_through"))
-    _apply_qt_env(profile.get("qt_env", {}))
     logger.info("Профиль HiDPI применён: %s", key)
     return profile

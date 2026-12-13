@@ -1,23 +1,28 @@
-"""
-main.py — точка входа приложения.
+"""main.py — точка входа приложения SeisFlow.
 
-Запуск приложения: инициализация Qt, темы и главного окна (ui/actions).
+Порядок запуска: пути данных → SystemFacts → выбор платформы Qt → HiDPI →
+QApplication → экраны → переводы → тема → главное окно.
 
-i18n (D004/D011): механизм Qt Linguist закладывается изначально
-  - Язык по умолчанию: RU.
-  - Переключение RU/EN НЕ осуществляется. Нужный язык скачивается при установке
-  - .qm файлы находятся в lang/.
+Настройка логирования появится в Issue 0.1.2.3, единый загрузчик настроек —
+в Issue 0.1.2.2; до тех пор тема и HiDPI читают настройки напрямую.
 """
 
 from __future__ import annotations
 
 import logging
 import sys
+from dataclasses import replace
+from typing import Any
 
 from PySide6.QtWidgets import QApplication
 
 from lang.translator import install_translator
+from system.errors import SeisFlowError
+from system.facts import SystemFacts, collect_system_facts
+from system.paths import ensure_dir, resolve_paths
 from ui.hidpi.bootstrap import bootstrap_hidpi
+from ui.hidpi.screens import collect_screens, warn_mixed_dpi
+from ui.qt_platform import DisplayUnavailableError, ensure_qt_platform
 from ui.shapes.main_window import MainWindow
 from ui.theme.seisflow_style import SeisFlowStyle
 from ui.theme.theme_manager import ThemeManager
@@ -25,34 +30,59 @@ from ui.theme.theme_manager import ThemeManager
 logger = logging.getLogger(__name__)
 
 
-def run() -> int:
-    """Запускает приложение и возвращает код завершения цикла событий."""
-    logging.basicConfig(level=logging.INFO)
+def _prepare_environment() -> tuple[SystemFacts, dict[str, Any]]:
+    """Подготавливает каталог данных, сведения о системе и профиль HiDPI."""
+    paths = resolve_paths()
+    ensure_dir(paths.data_root)
 
-    # HiDPI: профиль выбирается по системному контракту, до создания QApplication.
-    bootstrap_hidpi()
+    facts = collect_system_facts()
 
+    display = ensure_qt_platform(facts)
+    if not display.available:
+        raise DisplayUnavailableError(display.reason)
+
+    profile = bootstrap_hidpi(facts)
+    return facts, profile
+
+
+def _create_application() -> QApplication:
+    """Создаёт QApplication и задаёт базовые свойства приложения."""
     app = QApplication(sys.argv)
     app.setApplicationName("SeisFlow")
     app.setApplicationVersion("0.1")
     app.setOrganizationName("None")
+    return app
 
-    # Контракт системы: ОС, сессия и экраны. Записывается после создания приложения.
-    from system.contract import write_system_contract
-    from system.platform import full_profile
 
-    write_system_contract(full_profile())
-
-    install_translator(app)
-
-    # Установка темы и стилей
+def _configure_theme(app: QApplication) -> ThemeManager:
+    """Устанавливает стиль и палитру темы, возвращает менеджер темы."""
     theme = ThemeManager()
     app.setStyle(SeisFlowStyle(theme))
     app.setPalette(theme.palette())
+    return theme
 
-    window = MainWindow(theme)
-    window.show()
-    return app.exec()
+
+def run() -> int:
+    """Запускает приложение и возвращает код завершения цикла событий."""
+    logging.basicConfig(level=logging.INFO)
+
+    try:
+        facts, profile = _prepare_environment()
+
+        app = _create_application()
+
+        facts = replace(facts, screens=collect_screens())
+        warn_mixed_dpi(facts, profile)
+
+        install_translator(app)
+
+        theme = _configure_theme(app)
+        window = MainWindow(theme)
+        window.show()
+        return app.exec()
+    except SeisFlowError as exc:
+        logger.error("%s", exc)
+        return 1
 
 
 if __name__ == "__main__":

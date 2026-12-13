@@ -95,6 +95,7 @@ torch = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "--strict-markers --import-mode=importlib"
+pythonpath = ["."]
 markers = [
     "unit: изолированные функции и валидаторы без внешних сервисов",
     "contract: round-trip моделей, схемы, лимиты, отказы unknown enum/type",
