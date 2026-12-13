@@ -3,8 +3,8 @@
 Порядок запуска: пути данных → SystemFacts → выбор платформы Qt → HiDPI →
 QApplication → экраны → переводы → тема → главное окно.
 
-Настройка логирования появится в Issue 0.1.2.3, единый загрузчик настроек —
-в Issue 0.1.2.2; до тех пор тема и HiDPI читают настройки напрямую.
+Настройка логирования появится в Issue 0.1.2.3; до тех пор используется
+`logging.basicConfig`.
 """
 
 from __future__ import annotations
@@ -12,27 +12,27 @@ from __future__ import annotations
 import logging
 import sys
 from dataclasses import replace
-from typing import Any
 
 from PySide6.QtWidgets import QApplication
 
 from lang.translator import install_translator
 from system.errors import SeisFlowError
 from system.facts import SystemFacts, collect_system_facts
-from system.paths import ensure_dir, resolve_paths
-from ui.hidpi.bootstrap import bootstrap_hidpi
+from system.paths import AppPaths, ensure_dir, resolve_paths
+from system.settings import load_settings
+from ui.hidpi.bootstrap import HidpiProfile, HidpiSettings, bootstrap_hidpi
 from ui.hidpi.screens import collect_screens, warn_mixed_dpi
 from ui.qt_platform import DisplayUnavailableError, ensure_qt_platform
 from ui.shapes.main_window import MainWindow
 from ui.theme.seisflow_style import SeisFlowStyle
 from ui.theme.theme_manager import ThemeManager
+from ui.theme.tokens import TokensSettings
 
 logger = logging.getLogger(__name__)
 
 
-def _prepare_environment() -> tuple[SystemFacts, dict[str, Any]]:
+def _prepare_environment(paths: AppPaths) -> tuple[SystemFacts, HidpiProfile | None]:
     """Подготавливает каталог данных, сведения о системе и профиль HiDPI."""
-    paths = resolve_paths()
     ensure_dir(paths.data_root)
 
     facts = collect_system_facts()
@@ -41,7 +41,9 @@ def _prepare_environment() -> tuple[SystemFacts, dict[str, Any]]:
     if not display.available:
         raise DisplayUnavailableError(display.reason)
 
-    profile = bootstrap_hidpi(facts)
+    profile = bootstrap_hidpi(
+        facts, load_settings("ui/hidpi", HidpiSettings, paths=paths)
+    )
     return facts, profile
 
 
@@ -54,9 +56,9 @@ def _create_application() -> QApplication:
     return app
 
 
-def _configure_theme(app: QApplication) -> ThemeManager:
+def _configure_theme(app: QApplication, paths: AppPaths) -> ThemeManager:
     """Устанавливает стиль и палитру темы, возвращает менеджер темы."""
-    theme = ThemeManager()
+    theme = ThemeManager(load_settings("ui/tokens", TokensSettings, paths=paths))
     app.setStyle(SeisFlowStyle(theme))
     app.setPalette(theme.palette())
     return theme
@@ -67,16 +69,18 @@ def run() -> int:
     logging.basicConfig(level=logging.INFO)
 
     try:
-        facts, profile = _prepare_environment()
+        paths = resolve_paths()
+
+        facts, profile = _prepare_environment(paths)
 
         app = _create_application()
 
         facts = replace(facts, screens=collect_screens())
-        warn_mixed_dpi(facts, profile)
+        warn_mixed_dpi(facts, profile.warn_mixed_dpi if profile else False)
 
         install_translator(app)
 
-        theme = _configure_theme(app)
+        theme = _configure_theme(app, paths)
         window = MainWindow(theme)
         window.show()
         return app.exec()

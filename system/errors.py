@@ -43,3 +43,15 @@ class UserIdError(SeisFlowError):
     """Не удалось определить пользователя операционной системы."""
 
     error_code = "USER_ID_UNAVAILABLE"
+
+
+class SettingsNotFoundError(SeisFlowError):
+    """Файл настроек по умолчанию не найден."""
+
+    error_code = "SETTINGS_NOT_FOUND"
+
+
+class SettingsInvalidError(SeisFlowError):
+    """Настройки повреждены или не прошли валидацию."""
+
+    error_code = "SETTINGS_INVALID"

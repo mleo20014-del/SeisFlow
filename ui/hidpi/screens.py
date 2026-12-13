@@ -6,8 +6,6 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Mapping
-from typing import Any
 
 from PySide6.QtGui import QGuiApplication
 
@@ -37,9 +35,9 @@ def collect_screens() -> tuple[ScreenInfo, ...]:
     return tuple(screens)
 
 
-def warn_mixed_dpi(facts: SystemFacts, profile: Mapping[str, Any]) -> None:
-    """Предупреждает, если профиль просит это и экраны с разным devicePixelRatio."""
-    if profile.get("warn_mixed_dpi", False) and has_mixed_dpi(facts.screens):
+def warn_mixed_dpi(facts: SystemFacts, warn_enabled: bool) -> None:
+    """Предупреждает, если включено и экраны с разным devicePixelRatio."""
+    if warn_enabled and has_mixed_dpi(facts.screens):
         logger.warning(
             "Экраны с разным devicePixelRatio: масштабирование может быть "
             "неравномерным."
