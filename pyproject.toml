@@ -111,27 +111,15 @@ mypy_path = "."
 explicit_package_bases = true
 plugins = ["pydantic.mypy"]
 warn_redundant_casts = true
-files = [
-    "core",
-    "manager",
-    "work",
-    "proc",
-    "storage",
-    "viewer",
-    "monitoring",
-    "ui",
-    "ai",
-    "system",
-    "lang",
-    "install_app",
-    "tests",
-    "main.py",
-]
+# Весь код репозитория; пустые каталоги mypy пропускает сам,
+# раздача каталогов по мере появления кода не требуется.
+files = ["."]
 exclude = [
     "^ui/NodeGraphQt/",
     "^dist/",
     "^docs/",
     "^develop/",
+    "^users/",
     "^\\.venv/",
 ]
 
@@ -218,4 +206,8 @@ src = ["."]
 extend-exclude = ["ui/NodeGraphQt", "dist", "docs", "develop"]
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP"]
+select = ["E", "F", "I", "B", "UP", "C90", "TID"]
+
+[tool.ruff.lint.mccabe]
+# Порог сложности функции (ARCHITECT §3; ruff C901)
+max-complexity = 10

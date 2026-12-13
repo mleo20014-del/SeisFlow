@@ -18,13 +18,6 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 CONTRACT_PATH = PROJECT_ROOT / "config" / "sys" / "system.json"
 
 
-class ScreenInfo(BaseModel):
-    name: str
-    device_pixel_ratio: float
-    logical_dpi: float
-    geometry: list[int]
-
-
 class OsInfo(BaseModel):
     name: str
     session: str
@@ -34,11 +27,6 @@ class CpuInfo(BaseModel):
     threads: int
 
 
-class GpuInfo(BaseModel):
-    available: bool
-    backend: str | None = None
-
-
 class SystemContract(BaseModel):
     """Контракт системы."""
 
@@ -46,9 +34,7 @@ class SystemContract(BaseModel):
 
     version: str
     os: OsInfo
-    screens: list[ScreenInfo] = []
     cpu: CpuInfo
-    gpu: GpuInfo
 
 
 def write_system_contract(data: dict[str, Any], path: Path = CONTRACT_PATH) -> None:

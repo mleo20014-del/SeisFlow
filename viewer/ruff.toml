@@ -1,0 +1,14 @@
+# Границы импортов ARCHITECT.md §3: VIEWER читает данные по мандату,
+# в доменное ядро и вычислительный стек не лезет.
+extend = "../pyproject.toml"
+
+[lint.flake8-tidy-imports.banned-api]
+"core.kernel".msg = "VIEWER обращается к ядру только через core/broker/client.py (ARCHITECT.md §3)"
+"core.state".msg = "VIEWER не обращается к SQL (ARCHITECT.md §3)"
+"core.projections".msg = "VIEWER не обращается к проекциям напрямую (ARCHITECT.md §3)"
+"manager".msg = "VIEWER не импортирует MANAGER (ARCHITECT.md §3)"
+"work".msg = "VIEWER не импортирует WORK (ARCHITECT.md §3)"
+"proc".msg = "дескрипторы нод приходят по NATS, не импортом (ARCHITECT.md §3)"
+"sqlalchemy".msg = "VIEWER не обращается к SQL (ARCHITECT.md §3)"
+"mlflow".msg = "VIEWER не обращается к MLflow (ARCHITECT.md §3)"
+"dask".msg = "VIEWER не обращается к Dask (ARCHITECT.md §3)"

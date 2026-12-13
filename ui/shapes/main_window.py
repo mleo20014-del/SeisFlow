@@ -6,6 +6,8 @@
 from __future__ import annotations
 
 import logging
+import sys
+from pathlib import Path
 from typing import cast
 
 import PySide6QtAds as QtAds
@@ -13,13 +15,20 @@ from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QApplication, QMainWindow, QSizePolicy, QToolBar
 
-from ui.icons.icons import svg_icon
-from ui.NodeGraphQt import NodeGraph
-from ui.NodeGraphQt.base.graph import apply_theme_to_graph
-from ui.shapes.panels import PANEL_TYPES, PanelManager
-from ui.shapes.plus_button import PlusButtonInstaller
-from ui.theme.seisflow_style import SeisFlowStyle
-from ui.theme.theme_manager import ThemeManager
+# Форк NodeGraphQt импортируется под своим верхнеуровневым именем «NodeGraphQt»:
+# внутренние импорты форка абсолютные, поэтому каталог ui должен быть на sys.path
+# до первого импорта форка. Раньше это делал ui/__init__.py, удалённый в Issue 0.1.1.2.
+_UI_DIR = str(Path(__file__).resolve().parents[1])
+if _UI_DIR not in sys.path:
+    sys.path.insert(0, _UI_DIR)
+
+from ui.icons.icons import svg_icon  # noqa: E402
+from ui.NodeGraphQt import NodeGraph  # noqa: E402
+from ui.NodeGraphQt.base.graph import apply_theme_to_graph  # noqa: E402
+from ui.shapes.panels import PANEL_TYPES, PanelManager  # noqa: E402
+from ui.shapes.plus_button import PlusButtonInstaller  # noqa: E402
+from ui.theme.seisflow_style import SeisFlowStyle  # noqa: E402
+from ui.theme.theme_manager import ThemeManager  # noqa: E402
 
 logger = logging.getLogger(__name__)
 

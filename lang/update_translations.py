@@ -94,7 +94,8 @@ def run_lrelease(
     return True
 
 
-def main() -> int:
+def build_parser() -> argparse.ArgumentParser:
+    """Аргументы CLI скрипта обновления переводов."""
     parser = argparse.ArgumentParser(
         description="Обновление и компиляция переводов Qt Linguist"
     )
@@ -109,19 +110,52 @@ def main() -> int:
         help="Проверить, что .qm файлы существуют (для CI). Выход 1 если нет.",
     )
     parser.add_argument("--verbose", "-v", action="store_true")
-    args = parser.parse_args()
+    return parser
+
+
+def run_check() -> int:
+    """Режим --check: проверяет, что все .qm файлы собраны."""
+    missing = [ts for ts, qm in TRANSLATIONS if not qm.exists()]
+    if missing:
+        print(
+            "[FAIL] Отсутствуют .qm файлы для: "
+            + ", ".join(t.stem for t in missing)
+            + "\n  Запустите: uv run python scripts/update_translations.py"
+        )
+        return 1
+    print(f"[OK] Все .qm файлы присутствуют ({len(TRANSLATIONS)} шт.)")
+    return 0
+
+
+def run_lupdate_all(lupdate_bin: str, verbose: bool) -> int:
+    """Обновляет все .ts файлы из исходников; возвращает число ошибок."""
+    errors = 0
+    print("=== lupdate: обновление .ts из исходников ===")
+    for ts_file, _ in TRANSLATIONS:
+        if not run_lupdate(lupdate_bin, ts_file, verbose):
+            errors += 1
+        elif not verbose:
+            print(f"  OK  {ts_file.name}")
+    return errors
+
+
+def run_lrelease_all(lrelease_bin: str, verbose: bool) -> int:
+    """Компилирует все .ts → .qm; возвращает число ошибок."""
+    errors = 0
+    print("=== lrelease: компиляция .ts → .qm ===")
+    for ts_file, qm_file in TRANSLATIONS:
+        if not run_lrelease(lrelease_bin, ts_file, qm_file, verbose):
+            errors += 1
+        elif not verbose:
+            print(f"  OK  {ts_file.name} → {qm_file.name}")
+    return errors
+
+
+def main() -> int:
+    args = build_parser().parse_args()
 
     if args.check:
-        missing = [ts for ts, qm in TRANSLATIONS if not qm.exists()]
-        if missing:
-            print(
-                "[FAIL] Отсутствуют .qm файлы для: "
-                + ", ".join(t.stem for t in missing)
-                + "\n  Запустите: uv run python scripts/update_translations.py"
-            )
-            return 1
-        print(f"[OK] Все .qm файлы присутствуют ({len(TRANSLATIONS)} шт.)")
-        return 0
+        return run_check()
 
     lrelease_bin = find_tool("lrelease")
     if lrelease_bin is None:
@@ -132,7 +166,6 @@ def main() -> int:
         return 1
 
     errors = 0
-
     if not args.release:
         lupdate_bin = find_tool("lupdate")
         if lupdate_bin is None:
@@ -141,19 +174,9 @@ def main() -> int:
                 file=sys.stderr,
             )
             return 1
-        print("=== lupdate: обновление .ts из исходников ===")
-        for ts_file, _ in TRANSLATIONS:
-            if not run_lupdate(lupdate_bin, ts_file, args.verbose):
-                errors += 1
-            elif not args.verbose:
-                print(f"  OK  {ts_file.name}")
+        errors += run_lupdate_all(lupdate_bin, args.verbose)
 
-    print("=== lrelease: компиляция .ts → .qm ===")
-    for ts_file, qm_file in TRANSLATIONS:
-        if not run_lrelease(lrelease_bin, ts_file, qm_file, args.verbose):
-            errors += 1
-        elif not args.verbose:
-            print(f"  OK  {ts_file.name} → {qm_file.name}")
+    errors += run_lrelease_all(lrelease_bin, args.verbose)
 
     if errors > 0:
         print(f"\n[FAIL] {errors} ошибок при обновлении переводов.", file=sys.stderr)

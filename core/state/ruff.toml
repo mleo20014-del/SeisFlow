@@ -1,0 +1,8 @@
+# Границы импортов ARCHITECT.md §3: схема Project DB без вычислительного стека.
+extend = "../ruff.toml"
+
+[lint.flake8-tidy-imports.banned-api]
+"dask".msg = "Dask живёт в MANAGER и WORK (ARCHITECT.md §3)"
+"distributed".msg = "Dask живёт в MANAGER и WORK (ARCHITECT.md §3)"
+"torch".msg = "GPU-фреймворки существуют только в процессе воркера (ARCHITECT.md §3)"
+"icechunk".msg = "запись в Icechunk — только MANAGER через /storage (ARCHITECT.md §3)"

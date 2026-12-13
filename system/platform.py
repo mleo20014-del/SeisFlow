@@ -1,7 +1,9 @@
 """Единый источник сведений о системе для контракта /config/sys/system.json.
 
-Собирает: ОС, тип сессии, экраны (через QGuiApplication), количество потоков CPU
-и доступность GPU.
+Собирает ОС, тип графической сессии и количество потоков CPU. Экраны и GPU
+не зондируются: в /system запрещены Qt и GPU-фреймворки (ARCHITECT.md §3),
+а читатели этих секций отсутствуют. Полный контракт заменяется на SystemFacts
+в Issue 0.1.2.1.
 """
 
 from __future__ import annotations
@@ -10,7 +12,7 @@ import logging
 import os
 import platform as _platform_module
 from dataclasses import dataclass
-from typing import Any, cast
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -72,74 +74,20 @@ def profile_key(os_name_val: str | None, session_type_val: str | None) -> str | 
     return f"linux-{session_type_val}" if os_name_val == "linux" else os_name_val
 
 
-def screens() -> tuple[ScreenInfo, ...]:
-    """Список экранов через уже созданный QApplication.
-
-    Возвращает пустой кортеж, если Qt не импортирован или приложение не создано.
-    """
-    from PySide6.QtWidgets import QApplication
-
-    app = QApplication.instance()
-    if app is None:
-        logger.warning("QApplication не создан — опрос экранов пропущен.")
-        return ()
-    app = cast(QApplication, app)
-
-    return tuple(
-        ScreenInfo(
-            name=screen.name(),
-            device_pixel_ratio=screen.devicePixelRatio(),
-            logical_dpi=screen.logicalDotsPerInch(),
-            geometry=(
-                screen.geometry().x(),
-                screen.geometry().y(),
-                screen.geometry().width(),
-                screen.geometry().height(),
-            ),
-        )
-        for screen in app.screens()
-    )
-
-
 def threads() -> int:
     """Количество потоков CPU (os.cpu_count(), минимум 1)."""
     count = os.cpu_count()
     return count if count is not None else 1
 
 
-def gpu_available() -> bool:
-    """Признак доступности GPU (CUDA или MPS)."""
-    try:
-        import torch  # pylint: disable=import-outside-toplevel
-
-        return bool(torch.cuda.is_available() or torch.backends.mps.is_available())
-    except ImportError:
-        return False
-
-
-def gpu_backend() -> str | None:
-    """Имя бэкенда GPU: cuda, mps или None."""
-    try:
-        import torch  # pylint: disable=import-outside-toplevel
-
-        if torch.cuda.is_available():
-            return "cuda"
-        if torch.backends.mps.is_available():
-            return "mps"
-    except ImportError:
-        pass
-    return None
-
-
 def full_profile() -> dict[str, Any]:
-    """Собирает полный профиль системы для записи в system.json.
+    """Собирает профиль системы для записи в system.json.
 
-    Возвращает словарь в формате opencode:
-    только текущая ОС, без перечисления всех платформ.
+    Экраны и GPU не зондируются: их читателей нет (проверено в Issue 0.1.1.2),
+    а Qt и torch в /system запрещены (ARCHITECT.md §3).
     """
     os_name_val = os_name()
     session_type_val = session_type()
-    screens_tuple = screens()
 
     return {
         "version": "1.0",
@@ -147,21 +95,8 @@ def full_profile() -> dict[str, Any]:
             "name": os_name_val,
             "session": session_type_val,
         },
-        "screens": [
-            {
-                "name": screen.name,
-                "device_pixel_ratio": screen.device_pixel_ratio,
-                "logical_dpi": screen.logical_dpi,
-                "geometry": list(screen.geometry),
-            }
-            for screen in screens_tuple
-        ],
         "cpu": {
             "threads": threads(),
-        },
-        "gpu": {
-            "available": gpu_available(),
-            "backend": gpu_backend(),
         },
     }
 
@@ -188,11 +123,6 @@ def detect_platform(screens: tuple[ScreenInfo, ...] = ()) -> PlatformInfo:
         len(info.screens),
     )
     return info
-
-
-def probe_screens() -> tuple[ScreenInfo, ...]:
-    """Опрашивает список экранов через уже созданный QApplication."""
-    return screens()
 
 
 def has_mixed_dpi(screens: tuple[ScreenInfo, ...]) -> bool:

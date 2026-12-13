@@ -1,0 +1,13 @@
+# Границы импортов ARCHITECT.md §3: UI не лезет в доменное ядро и данные.
+extend = "../pyproject.toml"
+
+[lint.flake8-tidy-imports.banned-api]
+"core.kernel".msg = "UI обращается к ядру только через core/broker/client.py (ARCHITECT.md §3)"
+"core.state".msg = "UI не обращается к SQL (ARCHITECT.md §3)"
+"core.projections".msg = "UI не обращается к проекциям напрямую (ARCHITECT.md §3)"
+"manager".msg = "UI не импортирует MANAGER (ARCHITECT.md §3)"
+"work".msg = "UI не импортирует WORK (ARCHITECT.md §3)"
+"proc".msg = "дескрипторы нод приходят в UI через реестр по NATS, не импортом (ARCHITECT.md §3)"
+"sqlalchemy".msg = "UI не обращается к SQL (ARCHITECT.md §3)"
+"mlflow".msg = "UI не обращается к MLflow (ARCHITECT.md §3)"
+"dask".msg = "UI не обращается к Dask (ARCHITECT.md §3)"

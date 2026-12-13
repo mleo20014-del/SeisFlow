@@ -120,4 +120,6 @@ uv run main.py          #запуск
 
 ## Лицензия
 
-Свободная лицензия
+SeisFlow — свободное программное обеспечение, распространяемое по условиям
+GNU General Public License v3. Полный текст лицензии — в файле [LICENSE](LICENSE);
+лицензии сторонних компонентов — в [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
