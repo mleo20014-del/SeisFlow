@@ -29,7 +29,7 @@ class PlusButtonInstaller(QObject):
         self._manager = manager
         button = QToolButton()
         button.setText("+")
-        button.setToolTip("Новая панель / холст")
+        button.setToolTip(self.tr("Новая панель / холст"))
         button.clicked.connect(self._on_clicked)
         self._button = button
 

@@ -52,9 +52,9 @@
   - [x] `Issue 0.1.1.1`: Реструктуризация `pyproject.toml`: удаление `PySide6-WebEngine`, раскладка extras, CUDA-индекс для Linux/Windows, группа `worker`, `mypy`, секции `pytest` и `ruff`. (#3)
   - [x] `Issue 0.1.1.2`: Границы импортов (`ruff` `TID251` + `C901`); удаление `core/check_engine.py`, `work/engine.py`, `__init__.py` из runtime-каталогов и сломанных UI-тестов; `LICENSE` GPLv3, `ui/NodeGraphQt/LICENSE`, `THIRD_PARTY_NOTICES.md`. (#4)
 - [ ] **Feature 0.1.2: Системный слой, настройки, логи и i18n**
-  - [ ] `Issue 0.1.2.1`: `data_root` / `project_root` (`platformdirs`), `SystemFacts` (`dataclass(frozen=True, slots=True)`, удаление `config/sys/system.json` из git) и безопасный Qt platform bootstrap. (#5)
-  - [ ] `Issue 0.1.2.2`: Единый загрузчик настроек (`system.settings`: pydantic, глубокое слияние, `% от максимума`); удаление дубликатов ридеров. (#6)
-  - [ ] `Issue 0.1.2.3`: Неблокирующее JSON-логирование (`QueueHandler`, `ContextVar("correlation_id")`, `SecretMaskingFilter`) и рабочий конвейер i18n (`lang/translator.py`, `update_translations.py`, `seisflow_ru` / `seisflow_en`). (#7)
+  - [x] `Issue 0.1.2.1`: `data_root` / `project_root` (`platformdirs`), `SystemFacts` (`dataclass(frozen=True, slots=True)`, удаление `config/sys/system.json` из git) и безопасный Qt platform bootstrap. (#5)
+  - [x] `Issue 0.1.2.2`: Единый загрузчик настроек (`system.settings`: pydantic, глубокое слияние, `% от максимума`); удаление дубликатов ридеров. (#6)
+  - [x] `Issue 0.1.2.3`: Неблокирующее JSON-логирование (`QueueHandler`, `ContextVar("correlation_id")`, `SecretMaskingFilter`) и рабочий конвейер i18n (`lang/translator.py`, `update_translations.py`, `seisflow_ru` / `seisflow_en`). (#7)
 - [ ] **Feature 0.1.3: Честный CI и кроссплатформенный установщик бинарников**
   - [ ] `Issue 0.1.3.1`: Замена `.sh` / `.ps1` на Python CLI `seisflow --install` (`install_app/binaries.json` с SHA-256 для `nats-server`).
   - [ ] `Issue 0.1.3.2`: Рабочие workflows `ci.yml` (push в `dev` → Linux: `ruff`, `mypy`, `pytest --strict-markers`; PR в `main` и nightly → 3 ОС) и `install.yml` на `github.sha`.

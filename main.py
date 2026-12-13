@@ -1,27 +1,26 @@
 """main.py — точка входа приложения SeisFlow.
 
-Порядок запуска: пути данных → SystemFacts → выбор платформы Qt → HiDPI →
-QApplication → экраны → переводы → тема → главное окно.
-
-Настройка логирования появится в Issue 0.1.2.3; до тех пор используется
-`logging.basicConfig`.
+Порядок запуска: пути данных → логирование → SystemFacts → выбор платформы Qt →
+HiDPI → QApplication → экраны → переводы → тема → главное окно.
 """
 
 from __future__ import annotations
 
 import logging
 import sys
+import uuid
 from dataclasses import replace
 
 from PySide6.QtWidgets import QApplication
 
-from lang.translator import install_translator
 from system.errors import SeisFlowError
 from system.facts import SystemFacts, collect_system_facts
+from system.logging import LoggingSettings, bind_context, configure_logging
 from system.paths import AppPaths, ensure_dir, resolve_paths
 from system.settings import load_settings
 from ui.hidpi.bootstrap import HidpiProfile, HidpiSettings, bootstrap_hidpi
 from ui.hidpi.screens import collect_screens, warn_mixed_dpi
+from ui.i18n import install_translator
 from ui.qt_platform import DisplayUnavailableError, ensure_qt_platform
 from ui.shapes.main_window import MainWindow
 from ui.theme.seisflow_style import SeisFlowStyle
@@ -32,9 +31,7 @@ logger = logging.getLogger(__name__)
 
 
 def _prepare_environment(paths: AppPaths) -> tuple[SystemFacts, HidpiProfile | None]:
-    """Подготавливает каталог данных, сведения о системе и профиль HiDPI."""
-    ensure_dir(paths.data_root)
-
+    """Подготавливает сведения о системе и профиль HiDPI."""
     facts = collect_system_facts()
 
     display = ensure_qt_platform(facts)
@@ -66,24 +63,30 @@ def _configure_theme(app: QApplication, paths: AppPaths) -> ThemeManager:
 
 def run() -> int:
     """Запускает приложение и возвращает код завершения цикла событий."""
-    logging.basicConfig(level=logging.INFO)
-
     try:
         paths = resolve_paths()
+        ensure_dir(paths.data_root)
+        configure_logging(
+            load_settings("logging", LoggingSettings, paths=paths),
+            part="ui",
+            process="seisflow-ui",
+            logs_root=paths.data_root / "logs",
+        )
 
-        facts, profile = _prepare_environment(paths)
+        with bind_context(correlation_id=str(uuid.uuid4())):
+            facts, profile = _prepare_environment(paths)
 
-        app = _create_application()
+            app = _create_application()
 
-        facts = replace(facts, screens=collect_screens())
-        warn_mixed_dpi(facts, profile.warn_mixed_dpi if profile else False)
+            facts = replace(facts, screens=collect_screens())
+            warn_mixed_dpi(facts, profile.warn_mixed_dpi if profile else False)
 
-        install_translator(app)
+            install_translator(app)
 
-        theme = _configure_theme(app, paths)
-        window = MainWindow(theme)
-        window.show()
-        return app.exec()
+            theme = _configure_theme(app, paths)
+            window = MainWindow(theme)
+            window.show()
+            return app.exec()
     except SeisFlowError as exc:
         logger.error("%s", exc)
         return 1

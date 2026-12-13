@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import cast
 
 import PySide6QtAds as QtAds
-from PySide6.QtCore import QSize, Qt
+from PySide6.QtCore import QT_TRANSLATE_NOOP, QCoreApplication, QSize, Qt
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QApplication, QMainWindow, QSizePolicy, QToolBar
 
@@ -43,10 +43,10 @@ FLAGS = (
 )
 
 MODULES = (
-    ("monitoring", "Мониторинг"),
-    ("viewer", "Просмотрщик"),
-    ("settings", "Настройки"),
-    ("user", "Пользователь"),
+    ("monitoring", cast(str, QT_TRANSLATE_NOOP("MainWindow", "Мониторинг"))),
+    ("viewer", cast(str, QT_TRANSLATE_NOOP("MainWindow", "Просмотрщик"))),
+    ("settings", cast(str, QT_TRANSLATE_NOOP("MainWindow", "Настройки"))),
+    ("user", cast(str, QT_TRANSLATE_NOOP("MainWindow", "Пользователь"))),
 )
 
 
@@ -110,31 +110,31 @@ class MainWindow(QMainWindow):
         """Меню File, View, Panels, Help."""
         menu_bar = self.menuBar()
 
-        file_menu = menu_bar.addMenu(self.tr("&File"))
+        file_menu = menu_bar.addMenu(self.tr("&Файл"))
         for title, handler in (
-            (self.tr("New flow"), self.new_flow),
-            (self.tr("New table"), self._on_stub),
-            (self.tr("New chat"), self._on_stub),
-            (self.tr("New data"), self._on_stub),
+            (self.tr("Новый граф"), self.new_flow),
+            (self.tr("Новая таблица"), self._on_stub),
+            (self.tr("Новый чат"), self._on_stub),
+            (self.tr("Новые данные"), self._on_stub),
         ):
             action = QAction(title, self)
             action.triggered.connect(handler)
             file_menu.addAction(action)
         file_menu.addSeparator()
-        exit_action = QAction(self.tr("Exit app"), self)
+        exit_action = QAction(self.tr("Выйти"), self)
         exit_action.triggered.connect(self.close)
         file_menu.addAction(exit_action)
-        kill_action = QAction(self.tr("Kill all processes"), self)
+        kill_action = QAction(self.tr("Остановить все процессы"), self)
         kill_action.triggered.connect(self._on_stub)
         file_menu.addAction(kill_action)
 
-        self._view_menu = menu_bar.addMenu(self.tr("&View"))
+        self._view_menu = menu_bar.addMenu(self.tr("&Вид"))
 
-        self._panels_menu = menu_bar.addMenu(self.tr("&Panels"))
+        self._panels_menu = menu_bar.addMenu(self.tr("&Панели"))
         self._panels_menu.aboutToShow.connect(self._fill_panels_menu)
 
-        help_menu = menu_bar.addMenu(self.tr("&Help"))
-        help_menu.addAction(self._stub_action(self.tr("About: not implemented")))
+        help_menu = menu_bar.addMenu(self.tr("&Справка"))
+        help_menu.addAction(self._stub_action(self.tr("О программе: не реализовано")))
 
     def _stub_action(self, text: str) -> QAction:
         """Неактивный пункт меню-заглушки."""
@@ -145,11 +145,11 @@ class MainWindow(QMainWindow):
     def _build_status_bar(self) -> None:
         """Статус-бар: сообщения для заглушек и ошибок."""
         self.statusBar().setFixedHeight(self._theme.value("statusBarHeight"))
-        self.statusBar().showMessage(self.tr("Ready"))
+        self.statusBar().showMessage(self.tr("Готово"))
 
     def _build_activity_bar(self) -> None:
         """Полоса активности слева: только иконки, без подписей."""
-        toolbar = QToolBar(self.tr("Activity bar"), self)
+        toolbar = QToolBar(self.tr("Панель активности"), self)
         toolbar.setMovable(False)
         toolbar.setOrientation(Qt.Orientation.Vertical)
         size = self._theme.value("activityBarIconSize")
@@ -164,21 +164,22 @@ class MainWindow(QMainWindow):
                 color,
                 size,
             )
-            action = QAction(icon, self.tr(label), self)
+            translated = self.tr(label)
+            action = QAction(icon, translated, self)
             action.triggered.connect(
-                lambda _checked=False, text=label: self._on_stub_module(text)
+                lambda _checked=False, text=translated: self._on_stub_module(text)
             )
             toolbar.addAction(action)
 
     def _on_stub_module(self, label: str) -> None:
         """Нажатие на заглушку модуля: сообщения в статус-баре, без логики."""
         self.statusBar().showMessage(
-            self.tr("%1: not implemented yet").replace("%1", label)
+            self.tr("%1: ещё не реализовано").replace("%1", label)
         )
 
     def _on_stub(self) -> None:
         """Заглушка действия меню."""
-        self.statusBar().showMessage(self.tr("Not implemented yet"))
+        self.statusBar().showMessage(self.tr("Ещё не реализовано"))
 
     def _build_docks(self) -> None:
         """Создаёт доки: Data снизу, Manager и Chat справа, холст в центре."""
@@ -255,12 +256,14 @@ class MainWindow(QMainWindow):
             dock = panels.create(kind)
             if dock is not None:
                 action = dock.toggleViewAction()
-                action.setText(self.tr(kind))
+                action.setText(QCoreApplication.translate("PanelManager", kind))
                 self._panels_menu.addAction(action)
         self._panels_menu.addSeparator()
-        add_menu = self._panels_menu.addMenu(self.tr("New panel"))
+        add_menu = self._panels_menu.addMenu(self.tr("Новая панель"))
         for kind in PANEL_TYPES:
-            action = add_menu.addAction(self.tr(kind))
+            action = add_menu.addAction(
+                QCoreApplication.translate("PanelManager", kind)
+            )
             action.triggered.connect(
                 lambda _checked=False, k=kind: self._create_panel(k)
             )
@@ -275,11 +278,11 @@ class MainWindow(QMainWindow):
 
     def new_flow(self) -> None:
         """Создаёт новый холст (меню File → New flow)."""
-        self.statusBar().showMessage(self.tr("New flow: not implemented yet"))
+        self.statusBar().showMessage(self.tr("Новый граф: ещё не реализовано"))
 
     def _on_plus_clicked(self, _area, _position) -> None:
         """Кнопка «+»: меню выбора типа новой панели."""
-        self.statusBar().showMessage(self.tr("Plus: not implemented yet"))
+        self.statusBar().showMessage(self.tr("Плюс: ещё не реализовано"))
 
     def _on_theme_changed(self, _name: str) -> None:
         """Перекрашивает иконки доков, обновляет кисти виджетов."""

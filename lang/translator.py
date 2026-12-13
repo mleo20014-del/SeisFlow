@@ -1,44 +1,28 @@
-"""Установка переводчика приложения (ui/actions).
+"""Каталог переводов SeisFlow (без Qt).
 
-Файлы .qm лежат в /lang. Язык по умолчанию — системная локаль.
+Определяет поддерживаемые языки и пути к файлам переводов. Загрузка
+`QTranslator` и установка переводчика выполняются в `ui/i18n.py`, так как
+ARCHITECT.md §3 запрещает Qt вне `/ui` и `/viewer`.
 """
 
 from __future__ import annotations
 
-import logging
 from pathlib import Path
 
-from PySide6.QtCore import QLocale, QTranslator
-from PySide6.QtWidgets import QApplication
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+LANG_DIR = PROJECT_ROOT / "lang"
 
-logger = logging.getLogger(__name__)
-
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-I18N_DIR = PROJECT_ROOT / "lang"
+TRANSLATION_PREFIX = "seisflow"
+LANGUAGES = ("ru", "en")
 
 
-def install_translator(
-    app: QApplication, locale: QLocale | None = None
-) -> QTranslator | None:
-    """Устанавливает переводчик для локали пользователя.
+def translation_path(language: str, lang_dir: Path | None = None) -> Path:
+    """Путь к скомпилированному `.qm` для языка."""
+    directory = lang_dir if lang_dir is not None else LANG_DIR
+    return directory / f"{TRANSLATION_PREFIX}_{language}.qm"
 
-    Возвращает установленный QTranslator или None, если перевода нет.
-    """
-    if locale is None:
-        locale = QLocale.system()
-    lang = locale.name()
-    lang_short = lang.split("_")[0]
-    candidates = [
-        I18N_DIR / f"seismic_{lang}.qm",
-        I18N_DIR / f"seismic_{lang_short}.qm",
-    ]
 
-    translator = QTranslator(app)
-    for qm_path in candidates:
-        if qm_path.exists() and translator.load(str(qm_path)):
-            app.installTranslator(translator)
-            logger.info("Файл перевода загружен: %s", qm_path.name)
-            return translator
-
-    logger.warning("Файл перевода не найден в %s, работаем на source-языке", I18N_DIR)
-    return None
+def resolve_language(locale_name: str) -> str | None:
+    """Язык по имени локали Qt (`ru_RU` → `ru`); None, если язык не поддерживается."""
+    language = locale_name.split("_", 1)[0].lower()
+    return language if language in LANGUAGES else None
