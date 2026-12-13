@@ -49,8 +49,8 @@
 ### Epic 0.1: Чистый фундамент и воспроизводимое окружение
 
 - [ ] **Feature 0.1.1: Репозиторий, зависимости и границы модулей**
-  - [ ] `Issue 0.1.1.1`: Реструктуризация `pyproject.toml`: удаление `PySide6-WebEngine`, раскладка extras, CUDA-индекс для Linux/Windows, группа `worker`, `mypy`, секции `pytest` и `ruff`.
-  - [ ] `Issue 0.1.1.2`: Границы импортов (`ruff` `TID251` + `C901`); удаление `core/check_engine.py`, `work/engine.py`, `__init__.py` из runtime-каталогов и сломанных UI-тестов; `LICENSE` GPLv3, `ui/NodeGraphQt/LICENSE`, `THIRD_PARTY_NOTICES.md`.
+  - [ ] `Issue 0.1.1.1`: Реструктуризация `pyproject.toml`: удаление `PySide6-WebEngine`, раскладка extras, CUDA-индекс для Linux/Windows, группа `worker`, `mypy`, секции `pytest` и `ruff`. (#3)
+  - [ ] `Issue 0.1.1.2`: Границы импортов (`ruff` `TID251` + `C901`); удаление `core/check_engine.py`, `work/engine.py`, `__init__.py` из runtime-каталогов и сломанных UI-тестов; `LICENSE` GPLv3, `ui/NodeGraphQt/LICENSE`, `THIRD_PARTY_NOTICES.md`. (#4)
 - [ ] **Feature 0.1.2: Системный слой, настройки, логи и i18n**
   - [ ] `Issue 0.1.2.1`: `data_root` / `project_root` (`platformdirs`), `SystemFacts` (`dataclass(frozen=True, slots=True)`, удаление `config/sys/system.json` из git) и безопасный Qt platform bootstrap.
   - [ ] `Issue 0.1.2.2`: Единый загрузчик настроек (`system.settings`: pydantic, глубокое слияние, `% от максимума`); удаление дубликатов ридеров.
