@@ -11,6 +11,7 @@ tools:
 
 Задачи:
 1. Изучить Feature из `ROADMAP.md` и её план `/develop/plans/<feature-id>.md`.
+2. Создать метки Github через gh CLI. Выполнить `gh label create`.
 2. Создать отдельный GitHub Issue на каждый текущий Issue Feature через инструменты GitHub MCP (`create_issue` или `issue_write`).
 3. Сохранив технические решения и критерии приёмки, написать текст понятным человеческим языком.
 4. Проставить метки `labels`.

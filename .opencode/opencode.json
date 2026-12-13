@@ -35,7 +35,7 @@
     },
     "review-basic": {
       "mode": "subagent",
-      "model": "opencode-go/claude-haiku-5-5",
+      "model": "opencode-go/claude-haiku-5-5#high",
       "description": "Основной ревьюер"
     },
     "review-critical": {
