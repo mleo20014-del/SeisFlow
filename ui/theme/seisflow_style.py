@@ -1,4 +1,5 @@
-"""SeisFlowStyle: единый QProxyStyle поверх Fusion (SKILL.md раздел 10.5). QSS не используется.
+"""SeisFlowStyle: единый QProxyStyle поверх Fusion (SKILL.md раздел 10.5).
+QSS не используется.
 
 Стиль рисует те элементы, которые раньше оформлялись QSS в форке NodeGraphQt:
 меню, вкладки и поля ввода. Кнопки оставлены Fusion: собственная отрисовка

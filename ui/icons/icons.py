@@ -37,7 +37,6 @@ SYSTEM_ICON_IDS = (
     "icon-detach-win",
     "icon-fullsize-win",
     "icon-filter",
-
 )
 
 # Плагинные иконки (больше, 24x24) — id символов в PLUGIN_SPRITE.
@@ -52,7 +51,8 @@ PLUGIN_ICON_IDS = (
 def svg_icon(body: str, color_hex: str, size: int) -> QIcon:
     """Собирает QIcon из тела SVG (viewBox 24x24), подставляя цвет токена."""
     svg = (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">'
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" '
+        f'viewBox="0 0 24 24">'
         f"{body.format(c=color_hex)}</svg>"
     )
     renderer = QSvgRenderer(QByteArray(svg.encode("utf-8")))
@@ -82,7 +82,9 @@ def sprite_icon(sprite_path: Path, symbol_id: str, color_hex: str, size: int) ->
     tag_start = svg_data.rfind("<symbol", 0, start)
     tag_end = svg_data.find("</symbol>", start)
     if tag_start == -1 or tag_end == -1:
-        raise ValueError(f"Не удалось вырезать символ {symbol_id!r} из спрайта {sprite_path}")
+        raise ValueError(
+            f"Не удалось вырезать символ {symbol_id!r} из спрайта {sprite_path}"
+        )
     symbol_block = svg_data[tag_start : tag_end + len("</symbol>")]
     # Добавляем color в fill если нужно — символы уже используют currentColor.
     svg = (
@@ -116,11 +118,17 @@ def dock_icon_colors(theme) -> str:
 
 
 def apply_dock_icons(manager, theme, size: int = 16) -> None:
-    """Регистрирует перекрашенные иконки кнопок доков. Вызывать при старте и при смене темы."""
+    """Регистрирует перекрашенные иконки кнопок доков.
+
+    Вызывать при старте и при смене темы.
+    """
     import PySide6QtAds as QtAds
 
     provider = manager.iconProvider()
-    body = '<rect x="4" y="4" width="16" height="16" fill="none" stroke="{c}" stroke-width="2"/>'
+    body = (
+        '<rect x="4" y="4" width="16" height="16" fill="none" '
+        'stroke="{c}" stroke-width="2"/>'
+    )
     icon = svg_icon(body, dock_icon_colors(theme), size)
     for name in ICON_NAMES:
         provider.registerCustomIcon(getattr(QtAds, name), icon)

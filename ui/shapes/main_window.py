@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import logging
+from typing import cast
 
 import PySide6QtAds as QtAds
 from PySide6.QtCore import QSize, Qt
@@ -58,6 +59,7 @@ class MainWindow(QMainWindow):
         # Тема и стиль приложения.
         app = QApplication.instance()
         if app is not None:
+            app = cast(QApplication, app)
             app.setStyle(SeisFlowStyle(theme))
             app.setPalette(theme.palette())
 
@@ -148,7 +150,8 @@ class MainWindow(QMainWindow):
         color = self._theme.color("textPrimary").name()
         for _key, label in MODULES:
             icon = svg_icon(
-                f'<circle cx="12" cy="12" r="10" fill="none" stroke="{color}" stroke-width="2"/>',
+                f'<circle cx="12" cy="12" r="10" fill="none" stroke="{color}" '
+                'stroke-width="2"/>',
                 color,
                 size,
             )
@@ -175,7 +178,9 @@ class MainWindow(QMainWindow):
         # Центральная область — NodeGraphQt через setCentralWidget CDockManager.
         graph = NodeGraph()
         graph_widget = graph.widget
-        graph_widget.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
+        graph_widget.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
+        )
         graph_widget.setMinimumSize(
             self._theme.value("canvasMinWidth"),
             self._theme.value("canvasMinHeight"),
@@ -271,6 +276,7 @@ class MainWindow(QMainWindow):
         """Перекрашивает иконки доков, обновляет кисти виджетов."""
         app = QApplication.instance()
         if app is not None:
+            app = cast(QApplication, app)
             app.setPalette(self._theme.palette())
         self.update()
 

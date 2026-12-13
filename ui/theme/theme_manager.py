@@ -1,4 +1,4 @@
-"""ThemeManager: единственный владелец токенов и активной темы (SKILL.md раздел 10.4)."""
+"""ThemeManager: единственный владелец токенов и активной темы (SKILL.md 10.4)."""
 
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ def _read_json(path: Path) -> dict[str, Any]:
 
 
 def merge_tokens(defaults: dict[str, Any], user: dict[str, Any]) -> dict[str, Any]:
-    """Сливает токены: пользовательские ключи выигрывают, остальные берутся по умолчанию."""
+    """Сливает токены: пользовательские ключи выигрывают, остальные — по умолчанию."""
     merged = {"themes": {}, "common": dict(defaults.get("common", {}))}
     for name, colors in defaults.get("themes", {}).items():
         merged["themes"][name] = dict(colors)

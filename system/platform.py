@@ -1,6 +1,7 @@
 """Единый источник сведений о системе для контракта /config/sys/system.json.
 
-Собирает: ОС, тип сессии, экраны (через QGuiApplication), количество потоков CPU и доступность GPU.
+Собирает: ОС, тип сессии, экраны (через QGuiApplication), количество потоков CPU
+и доступность GPU.
 """
 
 from __future__ import annotations
@@ -9,7 +10,7 @@ import logging
 import os
 import platform as _platform_module
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, cast
 
 logger = logging.getLogger(__name__)
 
@@ -28,9 +29,9 @@ class ScreenInfo:
 class PlatformInfo:
     """Результат определения платформы: ОС, сессия, ключ профиля, экраны."""
 
-    os_name: str
-    session_type: str
-    profile_key: str
+    os_name: str | None
+    session_type: str | None
+    profile_key: str | None
     screens: tuple[ScreenInfo, ...]
 
 
@@ -52,7 +53,7 @@ def session_type() -> str | None:
     my_platform = os_name()
     if my_platform is None:
         return None
-    
+
     if my_platform != "linux":
         return "native"
     st = os.environ.get("XDG_SESSION_TYPE", "").lower()
@@ -66,7 +67,7 @@ def session_type() -> str | None:
     return None
 
 
-def profile_key(os_name_val: str, session_type_val: str) -> str:
+def profile_key(os_name_val: str | None, session_type_val: str | None) -> str | None:
     """Ключ профиля для сочетания ОС и типа сессии."""
     return f"linux-{session_type_val}" if os_name_val == "linux" else os_name_val
 
@@ -77,12 +78,15 @@ def screens() -> tuple[ScreenInfo, ...]:
     Возвращает пустой кортеж, если Qt не импортирован или приложение не создано.
     """
     from PySide6.QtWidgets import QApplication
+
     app = QApplication.instance()
     if app is None:
         logger.warning("QApplication не создан — опрос экранов пропущен.")
         return ()
+    app = cast(QApplication, app)
 
-    return tuple(ScreenInfo(
+    return tuple(
+        ScreenInfo(
             name=screen.name(),
             device_pixel_ratio=screen.devicePixelRatio(),
             logical_dpi=screen.logicalDotsPerInch(),
@@ -92,7 +96,9 @@ def screens() -> tuple[ScreenInfo, ...]:
                 screen.geometry().width(),
                 screen.geometry().height(),
             ),
-        ) for screen in app.screens())
+        )
+        for screen in app.screens()
+    )
 
 
 def threads() -> int:
@@ -141,12 +147,15 @@ def full_profile() -> dict[str, Any]:
             "name": os_name_val,
             "session": session_type_val,
         },
-        "screens": [{
+        "screens": [
+            {
                 "name": screen.name,
                 "device_pixel_ratio": screen.device_pixel_ratio,
                 "logical_dpi": screen.logical_dpi,
                 "geometry": list(screen.geometry),
-            } for screen in screens_tuple],
+            }
+            for screen in screens_tuple
+        ],
         "cpu": {
             "threads": threads(),
         },

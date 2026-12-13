@@ -24,7 +24,7 @@ def _read_json_file(path: Path) -> dict[str, Any] | None:
         return None
     try:
         return json.loads(path.read_text(encoding="utf-8"))
-    except (json.JSONDecodeError, OSError):
+    except json.JSONDecodeError, OSError:
         logger.exception("Не удалось прочитать %s, пропускаю.", path)
         return None
 

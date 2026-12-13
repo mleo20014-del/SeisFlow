@@ -3,8 +3,8 @@
 Скрипт:
   1. Устанавливает nats-server через скрипты .sh или ps1;
 
-Скрипт не вызывает sudo (работает не от лица администратора), ничего не удаляет и не запускает
-приложение. Весь вывод — логирование в консоль. Блокирующих вызовов нет.
+Скрипт не вызывает sudo (работает не от лица администратора), ничего не удаляет
+и не запускает приложение. Весь вывод — логирование в консоль. Блокирующих вызовов нет.
 """
 
 from __future__ import annotations
@@ -82,7 +82,10 @@ def install_nats() -> str | None:
 def describe_platform() -> str:
     """Краткое текстовое описание ОС."""
 
-    return f"{platform.system()} {platform.machine()} (CPython {platform.python_version()})"
+    return (
+        f"{platform.system()} {platform.machine()} "
+        f"(CPython {platform.python_version()})"
+    )
 
 
 def main() -> int:
@@ -99,7 +102,7 @@ def main() -> int:
     if out is None:
         logger.error("Не удалось установить nats-server %s", NATS_INSTALL)
         return 1
-    
+
     logger.info(out)
     logger.info("Установка nats-server завершена. Запуск приложения: python main.py")
 

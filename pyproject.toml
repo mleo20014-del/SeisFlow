@@ -6,10 +6,12 @@ readme = "README.md"
 requires-python = ">=3.14"
 
 dependencies = [
-    # GUI
+    # GUI (essentials: без WebEngine и тяжёлых модулей полного PySide6)
     "pyside6-essentials==6.12",
     "PySide6-QtAds>=5.1.1.1",
-    "PySide6-WebEngine>=6.12.0.140",
+    "pyqtgraph>=0.13.7",
+    "vtk>=9.4.0",
+    "matplotlib>=3.10.0",
     # Оркестратор вычислений
     "dask>=2026.8.0",
     "distributed>=2026.8.0",
@@ -17,24 +19,26 @@ dependencies = [
     "numpy>=2.5.0",
     "scipy>=1.18.1",
     "numba>=0.67.0",
-    # Вычисления GPU
+    # Вычисления GPU (CUDA-индекс ниже, только Linux/Windows)
     "torch>=2.14.0",
+    # Математика процедур: cupy на Linux и Windows, CPU на macOS
+    "pylops[gpu-cu13]>=2.9.0; sys_platform == 'linux' or sys_platform == 'win32'",
+    "pylops>=2.9.0; sys_platform == 'darwin'",
     # Хранилище амплитуд
     "multidimio>=1.2.3",
     "icechunk>=2.3.1",
     # CORE/kernel
     "pydantic>=2.14.0",
     "mlflow>=3.18.0",
-    # CORE/broker
+    # CORE/broker (nats-server ставится бинарником через install_app)
     "nats-py>=2.16.0",
-    # nats-server==2.15.1 установлен как бинарник в `/bin/nats/nats-server`
     # БД
     "sqlalchemy>=2.1.4",
-    # SQLite
-    #Безопасность
+    "alembic>=1.20.0",
+    # Система
+    "platformdirs>=4.3.0",
+    # Безопасность
     "keyring>=25.7.0",
-    "PyJWT>=2.15.1",
-    "mypy>=2.4.1",
 ]
 
 [dependency-groups]
@@ -42,21 +46,176 @@ dev = [
     # Dev/CI зависимости
     "ruff>=0.17.0",
     "pytest>=9.1.0",
-    "pytest-qt>=4.4.0",
+    # pytest-qt вернётся в Issue 1.3.1.1 вместе с UI-тестами (offscreen):
+    # с pyside6-essentials (нет PySide6.__version__) плагин падает при старте.
     "pyyaml>=6.0.3",
     "pylint>=4.1.3",
+    "mypy>=2.4.1",
+]
+
+# Группа воркера: только математика, Dask, хранилище и контракты — без Qt, UI и MLflow
+worker = [
+    "numpy>=2.5.0",
+    "scipy>=1.18.1",
+    "numba>=0.67.0",
+    "torch>=2.14.0",
+    "pylops[gpu-cu13]>=2.9.0; sys_platform == 'linux' or sys_platform == 'win32'",
+    "pylops>=2.9.0; sys_platform == 'darwin'",
+    "dask>=2026.8.0",
+    "distributed>=2026.8.0",
+    "multidimio>=1.2.3",
+    "icechunk>=2.3.1",
+    "pydantic>=2.14.0",
 ]
 
 [project.optional-dependencies]
-full = [
-    # БД
-    "psycopg>=3.3.6",
-    "alembic>=1.20.0",
-
-    #HTTP
+cloud = [
+    "boto3>=1.43.114",
     "fsspec>=2026.9.0",
     "aiohttp>=3.14.5",
-
-    #S3-соединение
-    "boto3>=1.43.114",  
+    "prometheus-client>=0.23.0",
 ]
+corp = [
+    "psycopg>=3.3.6",
+    "PyJWT>=2.15.1",
+    "cryptography>=45.0.0",
+    "prometheus-client>=0.23.0",
+]
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
+
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cu130", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers --import-mode=importlib"
+markers = [
+    "unit: изолированные функции и валидаторы без внешних сервисов",
+    "contract: round-trip моделей, схемы, лимиты, отказы unknown enum/type",
+    "integration: реальные сервисы на временных ресурсах",
+    "faults: внедрение сбоев на границах commit/publish/ack",
+    "ui: виджеты и доки в offscreen",
+    "perf: бюджеты производительности",
+    "gpu: вычисления на GPU-устройстве",
+]
+
+[tool.mypy]
+python_version = "3.14"
+mypy_path = "."
+explicit_package_bases = true
+plugins = ["pydantic.mypy"]
+warn_redundant_casts = true
+files = [
+    "core",
+    "manager",
+    "work",
+    "proc",
+    "storage",
+    "viewer",
+    "monitoring",
+    "ui",
+    "ai",
+    "system",
+    "lang",
+    "install_app",
+    "tests",
+    "main.py",
+]
+exclude = [
+    "^ui/NodeGraphQt/",
+    "^dist/",
+    "^docs/",
+    "^develop/",
+    "^\\.venv/",
+]
+
+[[tool.mypy.overrides]]
+module = "ui.NodeGraphQt"
+follow_imports = "skip"
+ignore_errors = true
+
+[[tool.mypy.overrides]]
+module = "ui.NodeGraphQt.*"
+follow_imports = "skip"
+ignore_errors = true
+
+[[tool.mypy.overrides]]
+module = "PySide6"
+follow_untyped_imports = true
+
+[[tool.mypy.overrides]]
+module = "PySide6.*"
+follow_untyped_imports = true
+
+[[tool.mypy.overrides]]
+module = "PySide6QtAds"
+ignore_missing_imports = true
+follow_untyped_imports = true
+
+[[tool.mypy.overrides]]
+module = "PySide6QtAds.*"
+ignore_missing_imports = true
+follow_untyped_imports = true
+
+[[tool.mypy.overrides]]
+module = "core.contracts"
+disallow_any_generics = true
+disallow_subclassing_any = true
+disallow_untyped_calls = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+disallow_untyped_decorators = true
+warn_return_any = true
+implicit_optional = false
+strict_equality = true
+strict_concatenate = true
+warn_unused_ignores = true
+implicit_reexport = false
+
+[[tool.mypy.overrides]]
+module = "core.contracts.*"
+disallow_any_generics = true
+disallow_subclassing_any = true
+disallow_untyped_calls = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+disallow_untyped_decorators = true
+warn_return_any = true
+implicit_optional = false
+strict_equality = true
+strict_concatenate = true
+warn_unused_ignores = true
+implicit_reexport = false
+
+[[tool.mypy.overrides]]
+module = "proc.*.descriptor"
+disallow_any_generics = true
+disallow_subclassing_any = true
+disallow_untyped_calls = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+disallow_untyped_decorators = true
+warn_return_any = true
+implicit_optional = false
+strict_equality = true
+strict_concatenate = true
+warn_unused_ignores = true
+implicit_reexport = false
+
+[tool.ruff]
+target-version = "py314"
+line-length = 88
+src = ["."]
+extend-exclude = ["ui/NodeGraphQt", "dist", "docs", "develop"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

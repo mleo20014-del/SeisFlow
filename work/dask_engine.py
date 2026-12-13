@@ -61,7 +61,8 @@ def chunked_process(
     Returns:
         Новый ленивый dask-массив; материализация — через ``.compute()`` снаружи.
     """
-    return data.map_blocks(
+    return da.map_blocks(
         lambda chunk: apply_chunk(engine, block, chunk),
+        data,
         dtype=data.dtype,
     )

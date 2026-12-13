@@ -11,9 +11,9 @@ from __future__ import annotations
 from pathlib import Path
 
 from mdio import segy_to_mdio
-from mdio.builder.schemas.v1.units import TimeUnitModel
+from mdio.builder.schemas.v1.units import TimeUnitEnum, TimeUnitModel
 from mdio.builder.template_registry import get_template
-from segy.schema import HeaderField
+from segy.schema import HeaderField, ScalarType
 from segy.standards import get_segy_standard
 
 # logger = logging.getLogger(__name__)
@@ -41,8 +41,8 @@ INPUT_PATH = Path("/home/matvey/Seismic_processing/users/data/raw_data/F1000R1.S
 OUTPUT_PATH = Path("/home/matvey/Seismic_processing/users/data/data.mdio")
 
 shot_trace_headers = [
-    HeaderField(name="shot_point", byte=9, format="int32"),
-    HeaderField(name="channel", byte=13, format="int32"),
+    HeaderField(name="shot_point", byte=9, format=ScalarType.INT32),
+    HeaderField(name="channel", byte=13, format=ScalarType.INT32),
 ]
 
 rev1_segy_spec = get_segy_standard(1.0)
@@ -50,7 +50,7 @@ segy_spec = rev1_segy_spec.customize(trace_header_fields=shot_trace_headers)
 
 mdio_template = get_template("StreamerShotGathers2D")
 
-unit_ms = TimeUnitModel(time="ms")
+unit_ms = TimeUnitModel.model_validate({"time": TimeUnitEnum.MILLISECOND})
 mdio_template.add_units({"time": unit_ms})
 
 

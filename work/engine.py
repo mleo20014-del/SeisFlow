@@ -79,7 +79,7 @@ class CpuEngine(ComputeEngine):
 class GpuEngine(ComputeEngine):
     """Вычислительный бэкенд на GPU с использованием PyTorch или Cupy.
 
-    Устройство задаётся строкой ``cuda`` (для NVIDIA видеокарт с CUDA ядрами), ``mps`` (Apple Silicon)
+    Устройство задаётся строкой ``cuda`` (NVIDIA с CUDA ядрами), ``mps`` (Apple Silicon)
     либо ``cpu`` (fallback).
     """
 

@@ -6,9 +6,9 @@ scripts/update_translations.py — обновление и компиляция 
 Шаг 2 (lrelease): компилирует .ts → .qm (бинарный формат, используется runtime).
 
 Использование:
-    uv run python scripts/update_translations.py           # lupdate + lrelease
-    uv run python scripts/update_translations.py --release # только lrelease (compile only)
-    uv run python scripts/update_translations.py --check   # проверить, что .qm актуальны
+    uv run python scripts/update_translations.py            # lupdate + lrelease
+    uv run python scripts/update_translations.py --release  # только lrelease
+    uv run python scripts/update_translations.py --check    # проверить актуальность .qm
 
 Правила (D004/D011, AGENTS.md):
     - Язык по умолчанию: RU. EN — в настройках приложения.
@@ -77,7 +77,9 @@ def run_lupdate(lupdate_bin: str, ts_file: Path, verbose: bool) -> bool:
     return True
 
 
-def run_lrelease(lrelease_bin: str, ts_file: Path, qm_file: Path, verbose: bool) -> bool:
+def run_lrelease(
+    lrelease_bin: str, ts_file: Path, qm_file: Path, verbose: bool
+) -> bool:
     """Компилирует .ts → .qm."""
     cmd = [lrelease_bin, str(ts_file), "-qm", str(qm_file)]
     if verbose:
@@ -93,7 +95,9 @@ def run_lrelease(lrelease_bin: str, ts_file: Path, qm_file: Path, verbose: bool)
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Обновление и компиляция переводов Qt Linguist")
+    parser = argparse.ArgumentParser(
+        description="Обновление и компиляция переводов Qt Linguist"
+    )
     parser.add_argument(
         "--release",
         action="store_true",
@@ -121,7 +125,10 @@ def main() -> int:
 
     lrelease_bin = find_tool("lrelease")
     if lrelease_bin is None:
-        print("[ERROR] lrelease не найден. Убедитесь, что PySide6 установлен.", file=sys.stderr)
+        print(
+            "[ERROR] lrelease не найден. Убедитесь, что PySide6 установлен.",
+            file=sys.stderr,
+        )
         return 1
 
     errors = 0
@@ -129,7 +136,10 @@ def main() -> int:
     if not args.release:
         lupdate_bin = find_tool("lupdate")
         if lupdate_bin is None:
-            print("[ERROR] lupdate не найден. Убедитесь, что PySide6 установлен.", file=sys.stderr)
+            print(
+                "[ERROR] lupdate не найден. Убедитесь, что PySide6 установлен.",
+                file=sys.stderr,
+            )
             return 1
         print("=== lupdate: обновление .ts из исходников ===")
         for ts_file, _ in TRANSLATIONS:
