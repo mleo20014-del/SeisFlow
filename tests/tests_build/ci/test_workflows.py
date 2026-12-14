@@ -51,7 +51,7 @@ def test_ci_triggers_match_plan() -> None:
     triggers = _triggers(_load(CI))
     assert triggers["push"]["branches"] == ["dev"]
     assert triggers["pull_request"]["branches"] == ["main"]
-    assert triggers["schedule"]
+    assert "schedule" not in triggers
     assert "workflow_dispatch" in triggers
 
 
@@ -72,7 +72,6 @@ def test_ci_full_matrix_has_five_targets() -> None:
     matrix_job = document["jobs"]["checks-matrix"]
     expected = (
         "github.event_name == 'pull_request' || "
-        "github.event_name == 'schedule' || "
         "(github.event_name == 'workflow_dispatch' && inputs.full-matrix)"
     )
     assert matrix_job["if"] == expected

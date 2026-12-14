@@ -7,12 +7,10 @@ on:
   pull_request:
     branches:
       - main
-  schedule:
-    - cron: "17 3 * * *"
   workflow_dispatch:
     inputs:
       full-matrix:
-        description: "Запустить матрицу пяти таргетов на текущем SHA"
+        description: "Запустить на матрице на текущем SHA"
         type: boolean
         default: false
 
@@ -24,7 +22,7 @@ env:
 
 jobs:
   checks:
-    name: checks (linux-x86_64)
+    name: check on linux-x86_64
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -45,7 +43,7 @@ jobs:
         with:
           enable-cache: true
 
-      - name: Install locked environment
+      - name: Установить env зависимости
         run: uv sync --locked
 
       - name: Фактическая платформа
@@ -72,7 +70,6 @@ jobs:
     name: checks (${{ matrix.os }})
     if: >-
       github.event_name == 'pull_request' ||
-      github.event_name == 'schedule' ||
       (github.event_name == 'workflow_dispatch' && inputs.full-matrix)
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
@@ -102,7 +99,7 @@ jobs:
         with:
           enable-cache: true
 
-      - name: Install locked environment
+      - name: Установить env зависимости
         run: uv sync --locked
 
       - name: Фактическая платформа
