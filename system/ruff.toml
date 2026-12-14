@@ -1,7 +1,7 @@
 # Строгая зона ARCHITECT.md §3: system импортирует только stdlib,
 # pydantic и platformdirs. TID251 — быстрый слой поверх полного запрета;
 # источник истины для «всего остального» — AST-тест test_import_boundaries.
-extend = "../pyproject.toml"
+extend = "../ruff.toml"
 
 [lint.flake8-tidy-imports.banned-api]
 # Сторонние пакеты (всё, кроме pydantic и platformdirs)

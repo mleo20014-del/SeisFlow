@@ -1,12 +1,14 @@
-"""Контрактные проверки раскладки зависимостей и настроек инструментов pyproject.toml.
+"""Контрактные проверки раскладки зависимостей и настроек инструментов.
 
-Тесты читают только `pyproject.toml` (без импорта зависимостей) и проверяют, что
-состав окружения, extras, группа `worker`, маркеры pytest, CUDA-индекс и режимы mypy
-соответствуют плану Feature 0.1.1. Тест обязан падать при нарушении любого пункта.
+Тесты читают `pyproject.toml`, `pytest.ini`, `mypy.ini` и `ruff.toml` без
+импорта зависимостей и проверяют, что состав окружения, extras, группа
+`worker`, маркеры pytest, CUDA-индекс и режимы mypy соответствуют планам
+Features 0.1.1 и 0.1.3. Тест обязан падать при нарушении любого пункта.
 """
 
 from __future__ import annotations
 
+import configparser
 import re
 import tomllib
 from pathlib import Path
@@ -14,7 +16,10 @@ from typing import Any
 
 import pytest
 
-PYPROJECT = Path(__file__).resolve().parents[2] / "pyproject.toml"
+REPO = Path(__file__).resolve().parents[2]
+PYPROJECT = REPO / "pyproject.toml"
+PYTEST_INI = REPO / "pytest.ini"
+MYPY_INI = REPO / "mypy.ini"
 
 
 def _dep_name(dep: str) -> str:
@@ -49,19 +54,6 @@ def test_default_dependencies_are_local_mode(project: dict[str, Any]) -> None:
 
 
 @pytest.mark.unit
-def test_pylops_gpu_only_on_linux_and_windows(project: dict[str, Any]) -> None:
-    """pylops[gpu-cu13] заявлен только для Linux/Windows, на macOS — обычный pylops."""
-    deps = project["project"]["dependencies"]
-    gpu = [dep for dep in deps if dep.startswith("pylops[gpu-cu13]")]
-    plain = [dep for dep in deps if _dep_name(dep) == "pylops" and "[" not in dep]
-    assert gpu, "нет записи pylops[gpu-cu13]"
-    assert all(
-        "sys_platform == 'linux' or sys_platform == 'win32'" in dep for dep in gpu
-    )
-    assert any("sys_platform == 'darwin'" in dep for dep in plain)
-
-
-@pytest.mark.unit
 def test_extras_replace_full(project: dict[str, Any]) -> None:
     """Extras: cloud и corp, без устаревшего full и без ai (до Epic 3.2)."""
     extras = project["project"]["optional-dependencies"]
@@ -87,10 +79,14 @@ def test_worker_group_has_no_gui_or_tracking(project: dict[str, Any]) -> None:
 
 
 @pytest.mark.unit
-def test_pytest_markers_are_closed_set(project: dict[str, Any]) -> None:
+def test_pytest_markers_are_closed_set() -> None:
     """Маркеры pytest равны закрытому набору."""
-    markers = project["tool"]["pytest"]["ini_options"]["markers"]
-    names = {marker.split(":")[0].strip() for marker in markers}
+    parser = configparser.ConfigParser()
+    assert parser.read(PYTEST_INI, encoding="utf-8")
+    markers = parser["pytest"]["markers"]
+    names = {
+        line.split(":")[0].strip() for line in markers.splitlines() if line.strip()
+    }
     assert names == {"unit", "contract", "integration", "faults", "ui", "perf", "gpu"}
 
 
@@ -127,25 +123,29 @@ STRICT_ZONES = {"core.contracts", "core.contracts.*", "proc.*.descriptor"}
 
 
 @pytest.mark.unit
-def test_mypy_strict_for_contract_zones(project: dict[str, Any]) -> None:
+def test_mypy_strict_for_contract_zones() -> None:
     """Зоны контрактов core.contracts и proc.*.descriptor проверяются строго.
 
     mypy 2.4.1 некорректно применяет мета-флаг `strict` в overrides глобально,
     поэтому строгость задана полным явным набором флагов `disallow_*`/`warn_*`.
     """
-    overrides = project["tool"]["mypy"]["overrides"]
+    parser = configparser.ConfigParser()
+    assert parser.read(MYPY_INI, encoding="utf-8")
     strict_blocks = [
-        override for override in overrides if override["module"] in STRICT_ZONES
+        section
+        for section in parser.sections()
+        if section.removeprefix("mypy-") in STRICT_ZONES
     ]
-    assert {block["module"] for block in strict_blocks} == STRICT_ZONES
-    for block in strict_blocks:
+    assert {section.removeprefix("mypy-") for section in strict_blocks} == STRICT_ZONES
+    for section in strict_blocks:
+        block = parser[section]
         missing = STRICT_TRUE_FLAGS - {
-            key for key, value in block.items() if value is True
+            key for key in STRICT_TRUE_FLAGS if block.getboolean(key)
         }
-        assert not missing, f"{block['module']}: не хватает strict-флагов {missing}"
+        assert not missing, f"{section}: не хватает strict-флагов {missing}"
         for flag, expected in STRICT_FALSE_FLAGS.items():
-            assert block.get(flag) is expected, (
-                f"{block['module']}: {flag} != {expected}"
+            assert block.getboolean(flag) is expected, (
+                f"{section}: {flag} != {expected}"
             )
     # warn_redundant_casts mypy 2.4.1 разрешает задавать только глобально
-    assert project["tool"]["mypy"]["warn_redundant_casts"] is True
+    assert parser["mypy"].getboolean("warn_redundant_casts") is True

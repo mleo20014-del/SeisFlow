@@ -9,7 +9,7 @@ from xml.etree import ElementTree
 import pytest
 
 from lang.translator import LANGUAGES
-from lang.update_translations import _qm_is_current, find_tool
+from lang.update_translations import check_translations
 
 pytestmark = pytest.mark.unit
 
@@ -104,12 +104,7 @@ def test_all_source_literals_are_translated() -> None:
 
 
 def test_qm_files_are_current() -> None:
-    lrelease = find_tool("lrelease")
-    assert lrelease is not None
-    for language in LANGUAGES:
-        ts_file = LANG / f"seisflow_{language}.ts"
-        qm_file = LANG / f"seisflow_{language}.qm"
-        assert _qm_is_current(ts_file, qm_file, lrelease)
+    assert check_translations() == 0
 
 
 def test_lang_has_no_qt_imports() -> None:

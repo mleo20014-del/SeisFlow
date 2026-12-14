@@ -1,6 +1,6 @@
 # Границы импортов ARCHITECT.md §3: процедуры без Qt; torch — только внутри
 # блок-функций на воркере (TID253), не на уровне модуля.
-extend = "../pyproject.toml"
+extend = "../ruff.toml"
 
 [lint.flake8-tidy-imports.banned-api]
 "PySide6".msg = "Qt живёт только в /ui и /viewer (ARCHITECT.md §3)"

@@ -1,113 +1,212 @@
-"""install.py — установка всех зависимостей не входящих в python-пакеты
+"""Загрузка, проверка и установка бинарников SeisFlow.
 
-Скрипт:
-  1. Устанавливает nats-server через скрипты .sh или ps1;
-
-Скрипт не вызывает sudo (работает не от лица администратора), ничего не удаляет
-и не запускает приложение. Весь вывод — логирование в консоль. Блокирующих вызовов нет.
+Архив скачивается во временный каталог рядом с целевым, сумма сверяется с
+манифестом до распаковки, извлекается только ожидаемый файл, бинарник
+проверяется запуском и лишь затем атомарно занимает целевой путь.
 """
 
 from __future__ import annotations
 
-import logging
-import platform
+import hashlib
+import hmac
+import shutil
+import stat
 import subprocess
 import sys
-from pathlib import Path
+import tarfile
+import tempfile
+import urllib.error
+import urllib.request
+import zipfile
+from collections.abc import Callable
+from pathlib import Path, PurePosixPath
 
-logger = logging.getLogger(__name__)
+from install_app.errors import (
+    ArchiveError,
+    BinaryInvalidError,
+    ChecksumMismatchError,
+    DownloadError,
+    SyncError,
+)
+from install_app.manifest import AssetSpec, BinariesManifest, PlatformKey, select_asset
+from install_app.settings import InstallSettings
+from system.paths import ensure_dir, install_root
 
-#: Версия nats-server для установки
-NATS_INSTALL = "2.15.1"
+#: Проверка версии бинарника; отдельный тип упрощает изоляцию тестов.
+VersionRunner = Callable[[Path], subprocess.CompletedProcess[bytes]]
 
 
-# ─────────────────────────── Установка nats-server ─────────────────────────
-
-
-def install_nats() -> str | None:
-    """Выполнить скрипт первичной установки nats-server и вернуть его stdout.
-
-    Запускает скрипт для установки nats-server, который лежит в `/install_app`
-    (`nats_download_ps1.ps1` на Windows, `nats_download_bash.sh` — на Linux/macOS).
-
-    Returns:
-        stdout скрипта либо `None` при ошибке запуска или ненулевом коде возврата.
-    """
-
-    script_name = (
-        "nats_download_ps1.ps1" if sys.platform == "win32" else "nats_download_bash.sh"
-    )
-    script = Path(__file__).resolve().parent / script_name
-    if not script.is_file():
-        logger.error("Скрипт установки nats-server не найден: %s", script)
-        return None
-
-    if sys.platform == "win32":
-        cmd = [
-            "powershell",
-            "-NoProfile",
-            "-ExecutionPolicy",
-            "Bypass",
-            "-File",
-            str(script),
-        ]
-    else:
-        cmd = ["bash", str(script)]
-
-    logger.info("$ %s", " ".join(cmd))
+def _run_version(
+    binary: Path, timeout_seconds: int
+) -> subprocess.CompletedProcess[bytes]:
+    """Запускает `<binary> --version`; сбой — типизированная ошибка."""
     try:
-        proc = subprocess.run(
-            cmd,
+        return subprocess.run(
+            [str(binary), "--version"],
             capture_output=True,
-            text=True,
+            timeout=timeout_seconds,
             check=False,
-            timeout=120,
         )
-    except Exception:
-        logger.exception(
-            "Не удалось запустить скрипт установки nats-server: %s", script_name
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise BinaryInvalidError(
+            "Не удалось проверить версию бинарника",
+            binary=str(binary),
+            reason=str(exc),
+        ) from exc
+
+
+def sync_dependencies(
+    settings: InstallSettings, project_root: Path | None = None
+) -> None:
+    """Воспроизводит окружение: `uv sync --locked --no-dev`."""
+    root = project_root if project_root is not None else install_root()
+    uv_path = shutil.which("uv")
+    if uv_path is None:
+        raise SyncError("Не найден внутренний менеджер окружения", project=str(root))
+    try:
+        result = subprocess.run(
+            [uv_path, "sync", "--locked", "--no-dev"],
+            cwd=root,
+            capture_output=True,
+            timeout=settings.sync_timeout_seconds,
+            check=False,
         )
-        return None
-
-    if proc.returncode != 0:
-        logger.error(
-            "Скрипт установки nats-server завершился с кодом %d: %s",
-            proc.returncode,
-            proc.stderr.strip() or proc.stdout.strip(),
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise SyncError(
+            "Не удалось выполнить uv sync",
+            project=str(root),
+            reason=str(exc),
+        ) from exc
+    if result.returncode != 0:
+        output = (result.stderr or result.stdout)[-2000:]
+        raise SyncError(
+            "Не удалось подготовить окружение приложения",
+            project=str(root),
+            code=result.returncode,
+            reason=output.decode("utf-8", errors="replace"),
         )
-        return None
-    return proc.stdout.strip()
 
 
-def describe_platform() -> str:
-    """Краткое текстовое описание ОС."""
+def _download_archive(asset: AssetSpec, work_dir: Path, timeout_seconds: int) -> Path:
+    """Скачивает архив и сверяет SHA-256 с манифестом."""
+    archive_path = work_dir / f"{asset.platform}.{asset.archive}"
+    digest = hashlib.sha256()
+    try:
+        with (
+            urllib.request.urlopen(asset.url, timeout=timeout_seconds) as response,
+            archive_path.open("wb") as target,
+        ):
+            while chunk := response.read(64 * 1024):
+                digest.update(chunk)
+                target.write(chunk)
+    except (urllib.error.URLError, OSError, TimeoutError) as exc:
+        raise DownloadError(
+            "Не удалось скачать архив",
+            url=asset.url,
+            reason=str(exc),
+        ) from exc
+    actual = digest.hexdigest()
+    if not hmac.compare_digest(actual, asset.sha256):
+        raise ChecksumMismatchError(
+            "SHA-256 архива не совпал с манифестом",
+            url=asset.url,
+            expected=asset.sha256,
+            actual=actual,
+        )
+    return archive_path
 
-    return (
-        f"{platform.system()} {platform.machine()} "
-        f"(CPython {platform.python_version()})"
-    )
+
+def _extract_member(asset: AssetSpec, archive_path: Path, work_dir: Path) -> Path:
+    """Извлекает только ожидаемый обычный файл из архива."""
+    extracted = work_dir / PurePosixPath(asset.member).name
+    try:
+        if asset.archive == "tar.gz":
+            with tarfile.open(archive_path, "r:gz") as archive:
+                member = archive.getmember(asset.member)
+                if not member.isfile():
+                    raise ValueError(f"член архива не является файлом: {asset.member}")
+                source = archive.extractfile(member)
+                if source is None:
+                    raise ValueError(f"член архива не читается: {asset.member}")
+                with source, extracted.open("wb") as target:
+                    shutil.copyfileobj(source, target)
+        else:
+            with zipfile.ZipFile(archive_path) as archive:
+                info = archive.getinfo(asset.member)
+                if info.is_dir():
+                    raise ValueError(f"член архива является каталогом: {asset.member}")
+                mode = info.external_attr >> 16
+                if stat.S_ISLNK(mode):
+                    raise ValueError(f"член архива является ссылкой: {asset.member}")
+                source = archive.open(info)
+                with source, extracted.open("wb") as target:
+                    shutil.copyfileobj(source, target)
+    except (tarfile.TarError, zipfile.BadZipFile, KeyError, OSError, ValueError) as exc:
+        raise ArchiveError(
+            "Не удалось извлечь бинарник из архива",
+            archive=str(archive_path),
+            member=asset.member,
+            reason=str(exc),
+        ) from exc
+    try:
+        if sys.platform != "win32":
+            extracted.chmod(0o755)
+    except OSError as exc:
+        raise ArchiveError(
+            "Не удалось выставить права бинарника",
+            archive=str(archive_path),
+            member=asset.member,
+            reason=str(exc),
+        ) from exc
+    return extracted
 
 
-def main() -> int:
-    """Выполнить установку зависимостей
+def install_binary(
+    manifest: BinariesManifest,
+    name: str,
+    platform: PlatformKey,
+    settings: InstallSettings,
+    bin_dir: Path,
+    version_runner: VersionRunner | None = None,
+) -> Path:
+    """Устанавливает бинарник `name` для платформы и возвращает целевой путь."""
+    asset = select_asset(manifest, name, platform)
+    ensure_dir(bin_dir)
 
-    Returns:
-        `0` при успехе.
-    """
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
+    target = bin_dir / PurePosixPath(asset.member).name
+    with tempfile.TemporaryDirectory(dir=bin_dir, prefix="install-") as tmp_name:
+        work_dir = Path(tmp_name)
+        archive_path = _download_archive(
+            asset, work_dir, settings.download_timeout_seconds
+        )
+        extracted = _extract_member(asset, archive_path, work_dir)
 
-    logger.info("Платформа: %s", describe_platform())
-    logger.info("Устанавливаем nats-server. Подожди ...")
-    out = install_nats()
-    if out is None:
-        logger.error("Не удалось установить nats-server %s", NATS_INSTALL)
-        return 1
-
-    logger.info(out)
-    logger.info("Установка nats-server завершена. Запуск приложения: python main.py")
-
-    return 0
+        runner = (
+            version_runner
+            if version_runner is not None
+            else lambda binary: _run_version(
+                binary, settings.version_check_timeout_seconds
+            )
+        )
+        result = runner(extracted)
+        if result.returncode != 0:
+            raise BinaryInvalidError(
+                "Бинарник не прошёл проверку версии",
+                binary=str(target),
+                code=result.returncode,
+            )
+        try:
+            extracted.replace(target)
+        except OSError as exc:
+            raise BinaryInvalidError(
+                "Не удалось заменить бинарник",
+                binary=str(target),
+                reason=str(exc),
+            ) from exc
+    return target
 
 
 if __name__ == "__main__":
+    from install_app.cli import main
+
     sys.exit(main())

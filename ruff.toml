@@ -1,0 +1,13 @@
+# Корневая конфигурация ruff. Зональные запреты импортов — в ruff.toml
+# соответствующих каталогов, каждый расширяет этот файл.
+target-version = "py314"
+line-length = 88
+src = ["."]
+extend-exclude = ["ui/NodeGraphQt", "dist", "docs", "develop"]
+
+[lint]
+select = ["E", "F", "I", "B", "UP", "C90", "TID"]
+
+[lint.mccabe]
+# Порог сложности функции (ARCHITECT §3; ruff C901)
+max-complexity = 10

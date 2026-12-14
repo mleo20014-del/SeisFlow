@@ -1,5 +1,5 @@
 # Границы импортов ARCHITECT.md §3: UI не лезет в доменное ядро и данные.
-extend = "../pyproject.toml"
+extend = "../ruff.toml"
 
 [lint.flake8-tidy-imports.banned-api]
 "core.kernel".msg = "UI обращается к ядру только через core/broker/client.py (ARCHITECT.md §3)"

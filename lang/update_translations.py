@@ -96,7 +96,7 @@ def run_lrelease(lrelease_bin: str, language: str) -> bool:
     return True
 
 
-def _unfinished_messages(ts_file: Path) -> list[str]:
+def unfinished_messages(ts_file: Path) -> list[str]:
     """Источники строк с незавершённым или пустым переводом."""
     root = ElementTree.parse(ts_file).getroot()
     unfinished: list[str] = []
@@ -131,35 +131,45 @@ def _qm_is_current(ts_file: Path, qm_file: Path, lrelease_bin: str) -> bool:
         return qm_file.read_bytes() == tmp_qm.read_bytes()
 
 
+def _language_errors(lang_dir: Path, language: str, lrelease_bin: str) -> list[str]:
+    """Ошибки одной пары `.ts`/`.qm`."""
+    ts_file = lang_dir / f"seisflow_{language}.ts"
+    qm_file = lang_dir / f"seisflow_{language}.qm"
+    if not ts_file.is_file():
+        return [f"отсутствует {ts_file.name}"]
+
+    errors: list[str] = []
+    unfinished = unfinished_messages(ts_file)
+    if unfinished:
+        errors.append(f"{ts_file.name}: незавершённые переводы ({len(unfinished)})")
+    if not qm_file.is_file():
+        errors.append(f"отсутствует {qm_file.name}")
+        return errors
+
+    try:
+        is_current = _qm_is_current(ts_file, qm_file, lrelease_bin)
+    except RuntimeError as exc:
+        return errors + [str(exc)]
+    if not is_current:
+        errors.append(f"{qm_file.name}: устарел относительно {ts_file.name}")
+    return errors
+
+
 def check_translations(
-    lang_dir: Path = LANG_DIR, languages: tuple[str, ...] = LANGUAGES
+    lang_dir: Path = LANG_DIR,
+    languages: tuple[str, ...] = LANGUAGES,
+    lrelease_bin: str | None = None,
 ) -> int:
     """Проверяет `.ts` и `.qm`: без незавершённых строк, `.qm` актуальны."""
-    lrelease_bin = find_tool("lrelease")
+    if lrelease_bin is None:
+        lrelease_bin = find_tool("lrelease")
     if lrelease_bin is None:
         logger.error("lrelease не найден")
         return 1
 
     errors: list[str] = []
     for language in languages:
-        ts_file = lang_dir / f"seisflow_{language}.ts"
-        qm_file = lang_dir / f"seisflow_{language}.qm"
-        if not ts_file.is_file():
-            errors.append(f"отсутствует {ts_file.name}")
-            continue
-        unfinished = _unfinished_messages(ts_file)
-        if unfinished:
-            errors.append(f"{ts_file.name}: незавершённые переводы ({len(unfinished)})")
-        if not qm_file.is_file():
-            errors.append(f"отсутствует {qm_file.name}")
-            continue
-        try:
-            is_current = _qm_is_current(ts_file, qm_file, lrelease_bin)
-        except RuntimeError as exc:
-            errors.append(str(exc))
-            continue
-        if not is_current:
-            errors.append(f"{qm_file.name}: устарел относительно {ts_file.name}")
+        errors.extend(_language_errors(lang_dir, language, lrelease_bin))
 
     if errors:
         for error in errors:

@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import ast
+import json
 import os
 import subprocess
 import sys
+import uuid
 from pathlib import Path
 
 import pytest
@@ -42,9 +44,9 @@ def test_qt_bootstrap_precedes_qapplication() -> None:
 @pytest.mark.skipif(
     sys.platform != "linux", reason="DISPLAY/WAYLAND_DISPLAY — только Linux"
 )
-@pytest.mark.unit
-def test_run_without_display_returns_nonzero() -> None:
-    """Без графической среды QApplication не создаётся, процесс уходит с кодом 1."""
+@pytest.mark.faults
+def test_run_without_display_returns_nonzero(tmp_path: Path) -> None:
+    """Без графической среды процесс уходит с кодом 1 и типизированной ошибкой."""
     env = os.environ.copy()
     for name in (
         "DISPLAY",
@@ -54,6 +56,8 @@ def test_run_without_display_returns_nonzero() -> None:
         "QT_QPA_PLATFORM",
     ):
         env.pop(name, None)
+    data_root = tmp_path / "data"
+    env["SEISFLOW_DATA_ROOT"] = str(data_root)
     result = subprocess.run(
         [sys.executable, "-c", "import sys; from main import run; sys.exit(run())"],
         cwd=REPO,
@@ -63,3 +67,16 @@ def test_run_without_display_returns_nonzero() -> None:
         check=False,
     )
     assert result.returncode == 1, result.stdout + result.stderr
+
+    log_path = data_root / "logs" / "ui" / "seisflow-ui.log"
+    records = [
+        json.loads(line)
+        for line in log_path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    error = next(
+        record for record in records if record["error_code"] == "DISPLAY_UNAVAILABLE"
+    )
+    assert error["level"] == "ERROR"
+    assert error["correlation_id"]
+    uuid.UUID(error["correlation_id"])

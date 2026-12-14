@@ -1,5 +1,5 @@
 # Границы импортов ARCHITECT.md §3: вычислительное ядро без Qt и просмотра.
-extend = "../pyproject.toml"
+extend = "../ruff.toml"
 
 [lint.flake8-tidy-imports.banned-api]
 "PySide6".msg = "Qt живёт только в /ui и /viewer (ARCHITECT.md §3)"

@@ -63,17 +63,17 @@ def _configure_theme(app: QApplication, paths: AppPaths) -> ThemeManager:
 
 def run() -> int:
     """Запускает приложение и возвращает код завершения цикла событий."""
-    try:
-        paths = resolve_paths()
-        ensure_dir(paths.data_root)
-        configure_logging(
-            load_settings("logging", LoggingSettings, paths=paths),
-            part="ui",
-            process="seisflow-ui",
-            logs_root=paths.data_root / "logs",
-        )
+    with bind_context(correlation_id=str(uuid.uuid4())):
+        try:
+            paths = resolve_paths()
+            ensure_dir(paths.data_root)
+            configure_logging(
+                load_settings("logging", LoggingSettings, paths=paths),
+                part="ui",
+                process="seisflow-ui",
+                logs_root=paths.data_root / "logs",
+            )
 
-        with bind_context(correlation_id=str(uuid.uuid4())):
             facts, profile = _prepare_environment(paths)
 
             app = _create_application()
@@ -87,9 +87,12 @@ def run() -> int:
             window = MainWindow(theme)
             window.show()
             return app.exec()
-    except SeisFlowError as exc:
-        logger.error("%s", exc)
-        return 1
+        except SeisFlowError as exc:
+            logger.error("%s", exc, extra={"error_code": exc.error_code})
+            return 1
+        except Exception:
+            logger.exception("Неожиданная ошибка запуска")
+            return 1
 
 
 if __name__ == "__main__":

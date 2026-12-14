@@ -1,5 +1,5 @@
 # Границы импортов ARCHITECT.md §3: kernel не тянет вычислительный стек.
-extend = "../ruff.toml"
+extend = "../../ruff.toml"
 
 [lint.flake8-tidy-imports.banned-api]
 "dask".msg = "Dask живёт в MANAGER и WORK (ARCHITECT.md §3)"

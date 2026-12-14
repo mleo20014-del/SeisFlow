@@ -44,12 +44,9 @@ jobs:
           cd "$DIR/$REPO-$BRANCH"
 
           echo "Устанавливаем необходимые зависимости ..."
-          uv sync
-
-          cd install_app                 
-          uv run install.py
+          uv sync --locked
+          uv run seisflow --install
           echo "Готово. Установили приложение сюда: $(pwd)"
-          cd ..
 
           #Оборачиваем команду в timeout: через 5 с процесс убивается самой
           #обёрткой. Команда uv run main.py остаётся дословно — только в timeout.
@@ -88,12 +85,9 @@ jobs:
           cd "$DIR\$REPO-$BRANCH"
 
           Write-Host "Устанавливаем необходимые зависимости ..."
-          uv sync 
-
-          cd "$DIR\install_app"
-          uv run install.py
+          uv sync --locked
+          uv run seisflow --install
           Write-Host "Готово. Установили приложение сюда: $(Get-Location)"
-          cd ..
 
           #В PowerShell нет аналога timeout для процесса, поэтому окно закрываем сами:
           #поймали процесс, ждали 5 с (Wait-Process -Timeout бросает исключение по

@@ -54,13 +54,15 @@ def _cleanup_logging() -> Iterator[None]:
     shutdown_logging()
 
 
-def _configure(tmp_path: Path, **overrides: object) -> Path:
-    """Настраивает логирование в временный каталог и возвращает путь к файлу."""
+def _configure(
+    tmp_path: Path, part: str = "ui", process: str = "seisflow-ui", **overrides: object
+) -> Path:
+    """Настраивает логирование во временный каталог и возвращает путь к файлу."""
     logs_root = tmp_path / "logs"
     configure_logging(
-        _settings(**overrides), part="ui", process="seisflow-ui", logs_root=logs_root
+        _settings(**overrides), part=part, process=process, logs_root=logs_root
     )
-    return logs_root / "ui" / "seisflow-ui.log"
+    return logs_root / part / f"{process}.log"
 
 
 def _records(log_path: Path) -> list[dict]:
@@ -104,12 +106,22 @@ def test_root_uses_queue_handler(tmp_path: Path) -> None:
 
 
 def test_reconfigure_keeps_single_queue_handler(tmp_path: Path) -> None:
-    _configure(tmp_path)
-    _configure(tmp_path)
+    first_log = _configure(tmp_path, process="seisflow-ui-first")
+    logging.getLogger("probe").info("первая конфигурация")
+    second_log = _configure(tmp_path, process="seisflow-ui-second")
+    logging.getLogger("probe").info("вторая конфигурация")
+
     handlers = logging.getLogger().handlers
     assert len(handlers) == 1
     assert isinstance(handlers[0], logging.handlers.QueueHandler)
     shutdown_logging()
+
+    first_text = first_log.read_text(encoding="utf-8")
+    second_text = second_log.read_text(encoding="utf-8")
+    assert "первая конфигурация" in first_text
+    assert "вторая конфигурация" in second_text
+    assert "вторая конфигурация" not in first_text
+    assert first_text.count("первая конфигурация") == 1
 
 
 def test_configure_logging_raises_on_unwritable_dir(

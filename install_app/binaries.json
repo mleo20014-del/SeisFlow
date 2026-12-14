@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0",
+  "binaries": [
+    {
+      "name": "nats-server",
+      "version": "2.15.1",
+      "assets": [
+        {
+          "platform": "linux-x86_64",
+          "archive": "tar.gz",
+          "url": "https://github.com/nats-io/nats-server/releases/download/v2.15.1/nats-server-v2.15.1-linux-amd64.tar.gz",
+          "sha256": "bf5edc7b1ce98e885c368cb43a886eb148dc5d0551d99f3cf6141fb5e1954c70",
+          "member": "nats-server-v2.15.1-linux-amd64/nats-server"
+        },
+        {
+          "platform": "linux-aarch64",
+          "archive": "tar.gz",
+          "url": "https://github.com/nats-io/nats-server/releases/download/v2.15.1/nats-server-v2.15.1-linux-arm64.tar.gz",
+          "sha256": "e2fbab4cad7d3c76e3052eb959570393c9d73ba756b70bf8e9eea61e9ae6d49c",
+          "member": "nats-server-v2.15.1-linux-arm64/nats-server"
+        },
+        {
+          "platform": "windows-x86_64",
+          "archive": "zip",
+          "url": "https://github.com/nats-io/nats-server/releases/download/v2.15.1/nats-server-v2.15.1-windows-amd64.zip",
+          "sha256": "4f7edfa376750b2720463bd22766ed469a5f13f378a643097866fcd953cbf7e3",
+          "member": "nats-server-v2.15.1-windows-amd64/nats-server.exe"
+        },
+        {
+          "platform": "macos-arm64",
+          "archive": "tar.gz",
+          "url": "https://github.com/nats-io/nats-server/releases/download/v2.15.1/nats-server-v2.15.1-darwin-arm64.tar.gz",
+          "sha256": "ed0fe39222ec2e317c4d0e1a9cdc16c63ec523d94f9355d24a902a4db2655ffd",
+          "member": "nats-server-v2.15.1-darwin-arm64/nats-server"
+        },
+        {
+          "platform": "macos-x86_64",
+          "archive": "tar.gz",
+          "url": "https://github.com/nats-io/nats-server/releases/download/v2.15.1/nats-server-v2.15.1-darwin-amd64.tar.gz",
+          "sha256": "3cba5976a4fbd022669d3401cab4147faeb2b4c079712c882edb9ae4e52feb06",
+          "member": "nats-server-v2.15.1-darwin-amd64/nats-server"
+        }
+      ]
+    }
+  ]
+}

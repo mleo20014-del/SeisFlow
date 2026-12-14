@@ -1,5 +1,5 @@
 # Границы импортов ARCHITECT.md §3: lang — только stdlib, без Qt и зависимостей.
-extend = "../pyproject.toml"
+extend = "../ruff.toml"
 
 [lint.flake8-tidy-imports.banned-api]
 "PySide6".msg = "в lang нет Qt: загрузка QTranslator — в ui/i18n.py (ARCHITECT.md §3)"

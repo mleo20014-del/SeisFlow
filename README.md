@@ -6,9 +6,9 @@
 
 | ОС | Рекомендуемые версии | Рекомендации по комплектации |
 |---|---|---|
-| Windows | 10/11 | с AMD или Intel, наличие видеокарты NVIDIA |
-| Linux | дистрибутивы с glibc 2.34+ | с AMD или Intel, наличие видеокарты NVIDIA |
-| macOS | 14+ | M-серия на Apple Silicon с GPU|
+| Windows | 10/11 x86_64 | с AMD или Intel, наличие видеокарты NVIDIA |
+| Linux | x86_64 — glibc 2.34+; aarch64 — glibc 2.39+ | с AMD или Intel, наличие видеокарты NVIDIA |
+| macOS | 14+ | arm64 (M-серия, MPS) или x86_64 (CPU-only без torch) |
 
 > Конкретные минимальные требования к железу зависят от **бэкенда вычислений и хранения артефактов**. Референс - машина разработки ПО
 
@@ -29,94 +29,22 @@ SSD=512Gb
 ## Требования до установки
 
 * Свободная память на компьютере не менее 10Gb
+* До выпуска V1 установка рассчитана на checkout исходников; wheel и packaged `install_dir` появятся в Issue 2.4.3.1
 
-## Установка
+## Установка и запуск
 
-**Первичную установку можно произвести 2 способами:**
-
-<details>
-   <summary>1. (Автоматическая)- "У вас нет git, python и uv"</summary>
-   <p>1.1. Запустите команду для вашей ОС</p>
-<details>
-   <summary>Bash (Linux / macOS)</summary>
+Команды пользователя:
 
 ```bash
-set -e
-AUTH="mleo20014-del"
-REPO="SeisFlow"
-BRANCH="release"
-DIR="$HOME/SeisFlow_v1.0"
-
-echo -e "\n=== Устанавливаем/проверяем менеджер-установщик uv ==="
-curl -LsSf https://astral.sh/uv/install.sh | sh
-uv --version
-
-echo -e "\n=== Скачиваем и рапаковываем приложение ==="
-curl -LSf -o "$DIR.zip" "https://github.com/$AUTH/$REPO/archive/refs/heads/$BRANCH.zip"
-rm -rf "$DIR" && mkdir -v "$DIR"
-cd "$DIR"
-unzip "$DIR.zip" -d "$DIR"
-cd "$DIR/$REPO-$BRANCH"
-
-echo -e "\n=== Устанавливаем необходимые зависимости ==="
-uv sync     
-
-cd install_app
-uv run install.py
-echo -e "\n=== Готово. Установили приложение сюда: $(pwd)"
-
-echo -e "\n=== Запускаем приложение ==="
-cd ..
-uv run main.py
-
-# или запускаем `GDK_BACKEND=x11 uv run main.py` для нового GNOME 40+
-# Принудительно включаем X11 (XWayland) вместо Wayland
-# Исправим позже в явном виде
-```     
-
-</details>
-<details>
-   <summary> PowerShell (Windows)</summary>
-
-```powershell
-$ErrorActionPreference = "Stop"
-$AUTH="mleo20014-del"
-$REPO="SeisFlow"
-$BRANCH="release"
-$DIR=Join-Path $env:LOCALAPPDATA "Programs\SeisFlow_v1.0"
-
-Write-Host "Устанавливаем/проверяем менеджер-установщик uv ..."
-irm https://astral.sh/uv/install.ps1 | iex
-$env:Path="$env:USERPROFILE\.local\bin;$env:Path"
-uv --version
-
-Write-Host "Скачиваем и рапаковываем приложение ..."
-iwr "https://github.com/$AUTH/$REPO/archive/refs/heads/$BRANCH.zip" -OutFile "$DIR.zip"
-if (Test-Path $DIR) { Remove-Item $DIR -Recurse -Force }; New-Item $DIR -ItemType Directory -Verbose
-Expand-Archive -Path "$DIR.zip" -DestinationPath $DIR
-cd "$DIR\$REPO-$BRANCH"
-
-Write-Host "Устанавливаем необходимые зависимости ..."
-uv sync                 
-
-cd "$DIR\install_app"
-uv run install.py
-Write-Host "Готово. Установили приложение сюда: $(Get-Location)"
-
-Write-Host "Запускаем приложение ..."
-cd ..
-uv run main.py
+seisflow --install   # подготовить окружение приложения и бинарники
+seisflow             # запустить приложение
 ```
-</details>
-</details>
 
+Менеджер окружения вызывается внутри установщика и пользователю не показывается.
 
-## Запуск приложения через терминал
-
-```bash
-cd Seismic_processing   #переход в директорию с приложением
-uv run main.py          #запуск
-```
+В Pre-Flight репозиторий проверяется как checkout исходников; упакованная
+release-сборка, первичная установка команды `seisflow` и обновление
+`seisflow --update` вводятся в Issue 2.4.3.1.
 
 ## Лицензия
 

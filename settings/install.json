@@ -1,0 +1,6 @@
+{
+  "version": "1.0",
+  "sync_timeout_seconds": 900,
+  "download_timeout_seconds": 120,
+  "version_check_timeout_seconds": 30
+}

@@ -673,9 +673,13 @@ MLflow — проекция событий CORE, не источник исти�
 | Платформа | Процессор | Ускоритель | Статус |
 | --- | --- | --- | --- |
 | Linux | x86_64 | CPU, NVIDIA CUDA | Поддерживается, тестируется |
+| Linux | aarch64 | CPU, NVIDIA CUDA (при наличии драйвера) | Поддерживается, тестируется |
 | Windows | x86_64 | CPU, NVIDIA CUDA | Поддерживается, тестируется |
 | macOS | arm64 | CPU, MPS | Поддерживается, тестируется |
-| Прочие (ARM Linux и Windows, macOS Intel, AMD ROCm, TPU) | — | — | Без гарантий; принимаются исправления сообщества |
+| macOS | x86_64 | CPU (torch не устанавливается) | Поддерживается, тестируется |
+| Прочие (Windows ARM64, macOS/Windows 32-bit, ARM Linux 32-bit, AMD ROCm, TPU) | — | — | Без гарантий; принимаются исправления сообщества |
+
+Минимальные среды Pre-Flight: Linux x86_64 — glibc 2.34, Linux aarch64 — glibc 2.39, Windows — 10/11 x86_64, macOS — 14 (обе архитектуры). Границы задают wheels PySide6 6.12 (`manylinux_2_34` / `manylinux_2_39` / `macosx_14_0`). До выпуска V1 команда `seisflow --install` рассчитана на checkout исходников; packaged `install_dir` и wheel-дистрибутив вводятся в Issue 2.4.3.1.
 
 Qt сам выбирает платформенный плагин (`windows`, `cocoa`, `wayland`, `xcb`); переменная `QT_QPA_PLATFORM` по умолчанию не задаётся. На Linux до создания `QApplication` проверяется доступность графической среды (`WAYLAND_DISPLAY`, `DISPLAY` и каталог плагинов); при неработающем Wayland приложение переключается на X11 (`QT_QPA_PLATFORM=xcb`), а без графической среды `QApplication` не создаётся и процесс может работать в режиме CLI или без дисплея.
 

@@ -7,15 +7,15 @@ description: Установка и обновление SeisFlow — Python CLI 
 
 ## CLI установки
 
-Единый кроссплатформенный установщик — Python CLI. Скрипты `.sh` и `.ps1` не используются.
+Единый кроссплатформенный установщик — Python CLI. Скрипты `.sh` и `.ps1` не используются. Пользователь не видит и не вызывает внутренний менеджер окружения: он запускается установщиком сам.
 
 | Команда | Действие |
 |---|---|
-| `seisflow --install` | `uv sync --locked` + загрузка бинарников из манифеста |
-| `seisflow --install --add <extra>` | Докачка extras (`cloud`, `corp`, `ai`) |
-| `seisflow --update` | Обновление кода, бэкап БД, Alembic-миграция |
+| `seisflow` | Запуск приложения |
+| `seisflow --install` | Подготовка окружения приложения + загрузка бинарников из манифеста |
+| `seisflow --update` | Обновление установленной сборки, бэкап БД, Alembic-миграция (Issue 2.4.3.1) |
 
-Установка требует сеть. После установки приложение работает без сети; сеть нужна облаку, установке и обновлению.
+В Pre-Flight реализованы `seisflow` и `seisflow --install`; фиктивная команда `--update` не вводится. Установка требует сеть. После установки приложение работает без сети; сеть нужна облаку, установке и обновлению.
 
 ## Бинарники
 
@@ -26,18 +26,19 @@ description: Установка и обновление SeisFlow — Python CLI 
 ## Зависимости
 
 - Default-установка — локальный режим: контракты, core, storage, work, manager, UI, PyQtGraph, VTK, matplotlib, `pylops`.
-- Default-установка на Linux и Windows включает `pylops[gpu-cu13]` (cupy), на macOS — обычный `pylops`; `torch` на Linux и Windows ставится из CUDA-индекса (`+cu130`), на macOS — CPU/MPS.
+- Поддерживаемые таргеты: Linux x86_64 (glibc 2.34+) и aarch64 (glibc 2.39+), Windows x86_64, macOS arm64 и x86_64 (macOS 14+). `pylops[gpu-cu13]` и `torch` из CUDA-индекса ставятся на Linux x86_64/aarch64 и Windows x86_64; macOS arm64 получает обычный `torch` (CPU/MPS), macOS x86_64 — CPU-only без torch.
 - Extras докачиваются командой `--add`: `[cloud]` (облачные клиенты S3, Prometheus, exporter), `[corp]` (PostgreSQL, OIDC, PyJWT, TLS). Extra `[ai]` (MCP, Optuna, sqlite-vec) добавляется в Epic 3.2.
 - Группа `worker` (`--only-group worker`) — только математика, Dask, Icechunk, MDIO, `pylops`; без Qt, UI и MLflow. Используется образом воркера и запускается только на облачном сервере или кластере компании.
 - `PySide6-WebEngine` не устанавливается.
 - Версии всех пакетов — из `uv.lock`.
+- Pre-Flight-установка рассчитана на checkout исходников; распространение wheel/образа и packaged `install_dir` вводится в выпуске V1.
 
 ## Первый запуск
 
 - Карточка первого запуска создаёт локальный профиль: `display_name` и выбор `data_root`. Пароль не запрашивается.
 - `data_root` определяется в порядке: переменная `SEISFLOW_DATA_ROOT` → настройка пользователя → `platformdirs.user_data_dir("SeisFlow")`. Раскладка каталогов — ARCHITECT.md §2.
 - `SystemFacts` каждый процесс вычисляет в памяти при старте; файла `system.json` на диске нет.
-- Qt сам выбирает платформенный плагин (`windows`, `cocoa`, `wayland`, `xcb`); переменная `QT_QPA_PLATFORM` не задаётся. При сбое под Wayland процесс повторяет запуск с `xcb` (только Linux).
+- Qt сам выбирает платформенный плагин (`windows`, `cocoa`, `wayland`, `xcb`); переменная `QT_QPA_PLATFORM` по умолчанию не задаётся. До создания `QApplication` проверяется графическая среда: при неработающем Wayland приложение переключается на X11 (`QT_QPA_PLATFORM=xcb`), без графической среды `QApplication` не создаётся.
 
 ## Образ воркера
 

@@ -59,7 +59,7 @@ GPU-тесты (`pytest -m gpu`) запускаются вручную на ма
 
 ## Маркеры pytest
 
-Набор закрыт: `unit`, `contract`, `integration`, `faults`, `ui`, `perf`, `gpu`. Маркеры регистрируются в `pyproject.toml`; тест без маркера не проходит `--strict-markers`.
+Набор закрыт: `unit`, `contract`, `integration`, `faults`, `ui`, `perf`, `gpu`. Маркеры регистрируются в `pytest.ini`; тест без маркера не проходит `--strict-markers`.
 
 - Тесты реального профиля имеют маркер `integration` и пропускаются без переменной `SEISFLOW_REAL_SEGY` (правило — TESTING-expert).
 - Тесты UI запускаются с `QT_QPA_PLATFORM=offscreen`.
