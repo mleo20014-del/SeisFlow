@@ -32,6 +32,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
+      - name: Системные библиотеки Qt
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libegl1 libgl1 libxkbcommon0 libxkbcommon-x11-0 \
+            libdbus-1-3 libfontconfig1 libxcb-cursor0
+
       - name: Setup uv
         uses: astral-sh/setup-uv@v10.4.2
         with:
@@ -80,6 +88,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+
+      - name: Системные библиотеки Qt
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libegl1 libgl1 libxkbcommon0 libxkbcommon-x11-0 \
+            libdbus-1-3 libfontconfig1 libxcb-cursor0
 
       - name: Setup uv
         uses: astral-sh/setup-uv@v10.4.2

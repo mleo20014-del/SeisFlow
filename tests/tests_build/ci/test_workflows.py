@@ -113,6 +113,19 @@ def test_workflows_pin_setup_uv_to_exact_version() -> None:
             assert exact.fullmatch(version), f"{path.name}: setup-uv@{version}"
 
 
+def test_workflows_install_qt_system_libs_on_linux() -> None:
+    """Linux-раннеры доустанавливают системные библиотеки Qt (libEGL и др.).
+
+    Чистый образ Ubuntu не содержит `libEGL.so.1`, и импорт PySide6 падает
+    уже на сборе тестов; шаг установки обязателен для каждого workflow,
+    который импортирует Qt.
+    """
+    for path in (CI, INSTALL):
+        text = path.read_text(encoding="utf-8")
+        assert "libegl1" in text, f"{path.name}: нет установки libegl1"
+        assert "runner.os == 'Linux'" in text, f"{path.name}: apt-шаг без условия Linux"
+
+
 def test_ci_runs_required_checks() -> None:
     """Оба job выполняют обязательный набор проверок."""
     document = _load(CI)
