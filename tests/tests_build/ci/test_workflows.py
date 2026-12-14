@@ -1,0 +1,188 @@
+"""Структурные проверки workflows GitHub Actions."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any, cast
+
+import pytest
+import yaml
+
+REPO = Path(__file__).resolve().parents[3]
+CI = REPO / ".github" / "workflows" / "ci.yml"
+INSTALL = REPO / ".github" / "workflows" / "install.yml"
+
+TARGETS = {
+    "ubuntu-latest",
+    "ubuntu-24.04-arm",
+    "windows-latest",
+    "macos-latest",
+    "macos-15-intel",
+}
+
+pytestmark = pytest.mark.unit
+
+
+def _load(path: Path) -> dict[Any, Any]:
+    """Читает YAML workflow."""
+    return yaml.safe_load(path.read_text(encoding="utf-8"))
+
+
+def _triggers(document: dict[Any, Any]) -> dict[str, Any]:
+    """Триггеры `on`; PyYAML в YAML 1.1 читает ключ как True."""
+    triggers = document.get("on", document.get(True))
+    assert isinstance(triggers, dict)
+    return cast(dict[str, Any], triggers)
+
+
+def _steps(job: dict[str, Any]) -> list[dict[str, Any]]:
+    """Шаги одного job."""
+    return job.get("steps", [])
+
+
+def _all_steps(document: dict[Any, Any]) -> list[dict[str, Any]]:
+    """Шаги всех job workflow."""
+    return [step for job in document["jobs"].values() for step in _steps(job)]
+
+
+def test_ci_triggers_match_plan() -> None:
+    """Триггеры ci.yml соответствуют плану Feature 0.1.3."""
+    triggers = _triggers(_load(CI))
+    assert triggers["push"]["branches"] == ["dev"]
+    assert triggers["pull_request"]["branches"] == ["main"]
+    assert triggers["schedule"]
+    assert "workflow_dispatch" in triggers
+
+
+def test_ci_quick_job_is_linux() -> None:
+    """Быстрый job работает только на push и workflow_dispatch."""
+    document = _load(CI)
+    quick = document["jobs"]["checks"]
+    assert quick["runs-on"] == "ubuntu-latest"
+    assert (
+        quick["if"]
+        == "github.event_name == 'push' || github.event_name == 'workflow_dispatch'"
+    )
+
+
+def test_ci_full_matrix_has_five_targets() -> None:
+    """Полная матрица запускается только на PR и nightly."""
+    document = _load(CI)
+    matrix_job = document["jobs"]["checks-matrix"]
+    assert (
+        matrix_job["if"]
+        == "github.event_name == 'pull_request' || github.event_name == 'schedule'"
+    )
+    assert set(matrix_job["strategy"]["matrix"]["os"]) == TARGETS
+
+
+def test_ci_runs_required_checks() -> None:
+    """Оба job выполняют обязательный набор проверок."""
+    document = _load(CI)
+    for job_name in ("checks", "checks-matrix"):
+        runs = "\n".join(
+            str(step.get("run", "")) for step in _steps(document["jobs"][job_name])
+        )
+        for command in (
+            "uv sync --locked",
+            "uv run ruff format --check",
+            "uv run ruff check",
+            "uv run mypy",
+            "uv run python lang/update_translations.py --check",
+            "uv run pytest --strict-markers",
+        ):
+            assert command in runs, f"{job_name}: нет {command}"
+
+
+def test_ci_reports_actual_platform() -> None:
+    """Каждый job печатает фактическую ОС и архитектуру."""
+    document = _load(CI)
+    for job_name in ("checks", "checks-matrix"):
+        names = [step.get("name", "") for step in _steps(document["jobs"][job_name])]
+        assert "Фактическая платформа" in names, job_name
+
+
+def test_ci_has_read_permissions_and_offscreen() -> None:
+    """ci.yml ограничен в правах и запускает Qt в offscreen."""
+    document = _load(CI)
+    assert document["permissions"]["contents"] == "read"
+    assert document["env"]["QT_QPA_PLATFORM"] == "offscreen"
+
+
+def test_install_triggers_are_dispatch_and_release() -> None:
+    """install.yml не запускается на push и не скачивает ветку."""
+    triggers = _triggers(_load(INSTALL))
+    assert set(triggers) == {"workflow_dispatch", "release"}
+    assert triggers["release"]["types"] == ["published"]
+
+
+def test_install_matrix_has_five_targets() -> None:
+    """Установочный workflow покрывает все поддерживаемые таргеты."""
+    document = _load(INSTALL)
+    job = document["jobs"]["install-and-smoke"]
+    assert set(job["strategy"]["matrix"]["os"]) == TARGETS
+
+
+def test_install_verifies_github_sha() -> None:
+    """Workflow проверяет, что checkout соответствует github.sha."""
+    document = _load(INSTALL)
+    runs = "\n".join(str(step.get("run", "")) for step in _all_steps(document))
+    assert "git rev-parse HEAD" in runs
+    assert "${GITHUB_SHA}" in runs
+
+
+def test_install_runs_locked_installer_and_smoke() -> None:
+    """Установка и smoke выполняются только в заблокированном окружении."""
+    document = _load(INSTALL)
+    runs = "\n".join(str(step.get("run", "")) for step in _all_steps(document))
+    assert "uv run --locked seisflow --install" in runs
+    assert "uv run --locked python main.py --smoke" in runs
+    assert document["env"]["QT_QPA_PLATFORM"] == "offscreen"
+
+
+def test_install_checks_nats_binary() -> None:
+    """Workflow проверяет установленный бинарник NATS."""
+    document = _load(INSTALL)
+    runs = "\n".join(str(step.get("run", "")) for step in _all_steps(document))
+    assert "bin/nats-server" in runs
+    assert "--version" in runs
+
+
+def test_install_uploads_logs_on_failure() -> None:
+    """Логи установки и smoke лежат в одном каталоге и выгружаются при падении."""
+    document = _load(INSTALL)
+    steps = _all_steps(document)
+    install = next(step for step in steps if step.get("name") == "Установка")
+    expected_root = "${{ runner.temp }}/seisflow-smoke-data"
+    assert install["env"]["SEISFLOW_DATA_ROOT"] == expected_root
+
+    upload = next(
+        step
+        for step in steps
+        if str(step.get("uses", "")).startswith("actions/upload-artifact")
+    )
+    assert upload["if"] == "failure()"
+    assert str(upload["with"]["path"]) == f"{expected_root}/logs"
+
+
+def test_workflows_have_no_dishonest_constructs() -> None:
+    """В workflows нет подавления падений и ложных успешных проверок."""
+    for path in (CI, INSTALL):
+        text = path.read_text(encoding="utf-8")
+        for banned in (
+            "continue-on-error",
+            "archive/refs/heads",
+            "rm -rf",
+            "Remove-Item",
+            "Stop-Process",
+            "timeout --kill-after",
+            "nats_download",
+            "install.py",
+            "curl ",
+            "iwr ",
+            "core.contracts.export",
+        ):
+            assert banned not in text, f"{path.name}: {banned}"
+        for line in text.splitlines():
+            if "uv sync" in line:
+                assert "--locked" in line, f"{path.name}: незаблокированный uv sync"

@@ -73,7 +73,7 @@ def build_parser() -> argparse.ArgumentParser:
     """Аргументы CLI установки."""
     parser = argparse.ArgumentParser(
         prog="seisflow",
-        description="Установка и обновление SeisFlow",
+        description="Установщик SeisFlow",
     )
     parser.add_argument(
         "--install",

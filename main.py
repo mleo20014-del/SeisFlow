@@ -6,11 +6,13 @@ HiDPI → QApplication → экраны → переводы → тема → г
 
 from __future__ import annotations
 
+import argparse
 import logging
 import sys
 import uuid
 from dataclasses import replace
 
+from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication
 
 from system.errors import SeisFlowError
@@ -61,8 +63,12 @@ def _configure_theme(app: QApplication, paths: AppPaths) -> ThemeManager:
     return theme
 
 
-def run() -> int:
-    """Запускает приложение и возвращает код завершения цикла событий."""
+def run(smoke: bool = False) -> int:
+    """Запускает приложение и возвращает код завершения цикла событий.
+
+    `smoke=True` используется установочным CI: после показа главного окна
+    event loop завершается успешно, вместо выживания по таймауту.
+    """
     with bind_context(correlation_id=str(uuid.uuid4())):
         try:
             paths = resolve_paths()
@@ -86,6 +92,10 @@ def run() -> int:
             theme = _configure_theme(app, paths)
             window = MainWindow(theme)
             window.show()
+            if smoke:
+                if not window.isVisible():
+                    raise RuntimeError("Главное окно не показано")
+                QTimer.singleShot(0, app.quit)
             return app.exec()
         except SeisFlowError as exc:
             logger.error("%s", exc, extra={"error_code": exc.error_code})
@@ -95,5 +105,17 @@ def run() -> int:
             return 1
 
 
+def entrypoint() -> int:
+    """Разбирает аргументы запуска и вызывает приложение."""
+    parser = argparse.ArgumentParser(prog="main.py", description="SeisFlow")
+    parser.add_argument(
+        "--smoke",
+        action="store_true",
+        help="запустить приложение и выйти после показа главного окна",
+    )
+    args = parser.parse_args()
+    return run(smoke=args.smoke)
+
+
 if __name__ == "__main__":
-    sys.exit(run())
+    sys.exit(entrypoint())

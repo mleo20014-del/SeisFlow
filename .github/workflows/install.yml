@@ -1,107 +1,79 @@
 name: install
 
 on:
-  push:
-    branches: 
-      - dev
-      - main
-  workflow_dispatch: 
+  workflow_dispatch:
+  release:
+    types:
+      - published
+
+permissions:
+  contents: read
 
 env:
   QT_QPA_PLATFORM: offscreen
 
 jobs:
-  install-and-launch:
+  install-and-smoke:
     name: install (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-
+        os:
+          - ubuntu-latest
+          - ubuntu-24.04-arm
+          - windows-latest
+          - macos-latest
+          - macos-15-intel
     steps:
+      - name: Checkout
+        uses: actions/checkout@v5
 
-      - name: bash_script
-        if: runner.os != 'Windows'
+      - name: Проверка коммита
         shell: bash
         run: |
-          set -e
-          AUTH="mleo20014-del"
-          REPO="SeisFlow"
-          BRANCH="main"
-          DIR="$HOME/SeisFlow"
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
+          echo "checked commit: ${GITHUB_SHA}"
 
-          echo "Устанавливаем/проверяем менеджер-установщик uv ..."
-          curl -LsSf https://astral.sh/uv/install.sh | sh
-          export PATH="$HOME/.local/bin:$PATH" # uv ставится в ~/.local/bin
-          uv --version
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
 
-          echo "Скачиваем и рапаковываем приложение ..."
-          curl -LSf -o "$DIR.zip" "https://github.com/$AUTH/$REPO/archive/refs/heads/$BRANCH.zip"
-          rm -rf "$DIR" && mkdir -v "$DIR"
-          cd "$DIR"
-          unzip "$DIR.zip" -d "$DIR"
-          cd "$DIR/$REPO-$BRANCH"
+      - name: Установка
+        run: uv run --locked seisflow --install
+        env:
+          SEISFLOW_DATA_ROOT: ${{ runner.temp }}/seisflow-smoke-data
 
-          echo "Устанавливаем необходимые зависимости ..."
-          uv sync --locked
-          uv run seisflow --install
-          echo "Готово. Установили приложение сюда: $(pwd)"
-
-          #Оборачиваем команду в timeout: через 5 с процесс убивается самой
-          #обёрткой. Команда uv run main.py остаётся дословно — только в timeout.
-          #Код возврата 124 = "дожил до таймаута" = окно открылось = успех.
-          echo "Запускаем приложение (остановка через 5 с) ..."
-          CODE=0
-          timeout --kill-after=2 5 uv run main.py || CODE=$?
-
-          if [ "$CODE" -eq 124 ] || [ "$CODE" -eq 137 ]; then
-            echo "[OK] Окно открылось и дожило 5 с."
-            exit 0
-          else
-            echo "[FAIL] Приложение завершилось раньше 5 с, код=$CODE"
-            exit 1
-          fi
-
-      - name: powershell_script
-        if: runner.os == 'Windows'
-        shell: pwsh
+      - name: Фактическая платформа
         run: |
-          $ErrorActionPreference = "Stop"
-          $AUTH="mleo20014-del"
-          $REPO="SeisFlow"
-          $BRANCH="main"
-          $DIR=Join-Path $env:LOCALAPPDATA "Programs\SeisFlow"
+          echo "runner: ${RUNNER_OS} ${RUNNER_ARCH}"
+          uv run python -c "import platform; print('python:', platform.system(), platform.machine())"
 
-          Write-Host "Устанавливаем/проверяем менеджер-установщик uv ..."
-          irm https://astral.sh/uv/install.ps1 | iex
-          $env:Path="$env:USERPROFILE\.local\bin;$env:Path"
-          uv --version
+      - name: Проверка NATS
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${RUNNER_OS}" == "Windows" ]]; then
+            binary="bin/nats-server.exe"
+          else
+            binary="bin/nats-server"
+          fi
+          test -f "${binary}"
+          "${binary}" --version
 
-          Write-Host "Скачиваем и рапаковываем приложение ..."
-          iwr "https://github.com/$AUTH/$REPO/archive/refs/heads/$BRANCH.zip" -OutFile "$DIR.zip"
-          if (Test-Path $DIR) { Remove-Item $DIR -Recurse -Force }; New-Item $DIR -ItemType Directory -Verbose
-          Expand-Archive -Path "$DIR.zip" -DestinationPath $DIR
-          cd "$DIR\$REPO-$BRANCH"
+      - name: Qt-smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          export SEISFLOW_DATA_ROOT="${RUNNER_TEMP}/seisflow-smoke-data"
+          uv run --locked python main.py --smoke
 
-          Write-Host "Устанавливаем необходимые зависимости ..."
-          uv sync --locked
-          uv run seisflow --install
-          Write-Host "Готово. Установили приложение сюда: $(Get-Location)"
-
-          #В PowerShell нет аналога timeout для процесса, поэтому окно закрываем сами:
-          #поймали процесс, ждали 5 с (Wait-Process -Timeout бросает исключение по
-          #истечении = дожил 5 с = успех), затем сняли процесс.
-          Write-Host "Запускаем приложение (остановка через 5 с) ..."
-          $proc = Start-Process -FilePath "uv" -ArgumentList "run","main.py" -PassThru -NoNewWindow
-          $alive = $true
-          try { Wait-Process -Id $proc.Id -Timeout 5 -ErrorAction Stop; $alive = $false } catch {}
-
-          if ($alive) {
-            Write-Host "[OK] Окно открылось и дожило 5 с."
-            Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
-            exit 0
-          } else {
-            Write-Host "[FAIL] Приложение завершилось раньше 5 с, код=$($proc.ExitCode)"
-            exit 1
-          }
+      - name: Логи при падении
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: install-logs-${{ matrix.os }}
+          path: ${{ runner.temp }}/seisflow-smoke-data/logs
+          if-no-files-found: ignore
