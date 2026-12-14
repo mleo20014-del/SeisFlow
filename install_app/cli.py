@@ -123,7 +123,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     console: logging.StreamHandler | None = None
     try:
         with bind_context(correlation_id=str(uuid.uuid4())):
-            console = _setup_logging()
+            # JSON-лог может быть ещё не настроен: сбой его настройки
+            # обрабатывается отдельно, и сообщение с кодом уходит пользователю
+            # в stderr напрямую (известное ограничение, ADR_MVP, решение 5).
+            try:
+                console = _setup_logging()
+            except SeisFlowError as exc:
+                print(f"{exc}", file=sys.stderr)
+                return 1
             try:
                 settings = load_settings("install", InstallSettings)
                 run_install(settings)

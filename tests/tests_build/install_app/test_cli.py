@@ -15,7 +15,7 @@ from install_app.errors import SyncError
 from install_app.install import VersionRunner
 from install_app.manifest import SUPPORTED_PLATFORMS, BinariesManifest
 from install_app.settings import InstallSettings
-from system.paths import AppPaths
+from system.paths import AppPaths, resolve_paths
 from system.settings import load_settings
 
 _SETTINGS = InstallSettings(
@@ -160,3 +160,31 @@ def test_sync_failure_console_hides_env_manager(
     captured = capsys.readouterr()
     assert "INSTALL_SYNC_FAILED" in captured.err
     assert "uv" not in captured.err
+
+
+@pytest.mark.faults
+def test_install_reports_typed_settings_failure(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Битый `logging.json` даёт сообщение с кодом и код 1, а не traceback."""
+    monkeypatch.setenv("SEISFLOW_DATA_ROOT", str(tmp_path))
+    paths = resolve_paths()
+    settings_dir = paths.user_settings_dir
+    settings_dir.mkdir(parents=True, exist_ok=True)
+    (settings_dir / "logging.json").write_text("{ битый json", encoding="utf-8")
+
+    calls: list[InstallSettings] = []
+    monkeypatch.setattr(
+        "install_app.cli.run_install",
+        lambda settings: calls.append(settings),
+    )
+
+    assert main(["--install"]) == 1
+
+    # JSON-лог ещё не настроен: сообщение с кодом уходит в stderr без стека.
+    captured = capsys.readouterr()
+    assert "SETTINGS_INVALID" in captured.err
+    assert "Traceback" not in captured.err
+    assert calls == []
