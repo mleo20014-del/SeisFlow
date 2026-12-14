@@ -55,7 +55,7 @@
   - [x] `Issue 0.1.2.1`: `data_root` / `project_root` (`platformdirs`), `SystemFacts` (`dataclass(frozen=True, slots=True)`, удаление `config/sys/system.json` из git) и безопасный Qt platform bootstrap. (#5)
   - [x] `Issue 0.1.2.2`: Единый загрузчик настроек (`system.settings`: pydantic, глубокое слияние, `% от максимума`); удаление дубликатов ридеров. (#6)
   - [x] `Issue 0.1.2.3`: Неблокирующее JSON-логирование (`QueueHandler`, `ContextVar("correlation_id")`, `SecretMaskingFilter`) и рабочий конвейер i18n (`lang/translator.py`, `update_translations.py`, `seisflow_ru` / `seisflow_en`). (#7)
-- [ ] **Feature 0.1.3: Честный CI и кроссплатформенный установщик бинарников**
+- [x] **Feature 0.1.3: Честный CI и кроссплатформенный установщик бинарников**
   - [x] `Issue 0.1.3.1`: Замена `.sh` / `.ps1` на Python CLI `seisflow --install` (`install_app/binaries.json` с SHA-256 для `nats-server`). (#8)
   - [x] `Issue 0.1.3.2`: Рабочие workflows `ci.yml` (push в `dev` → Linux: `ruff`, `mypy`, `pytest --strict-markers`; PR в `main` и nightly → матрица пяти таргетов) и `install.yml` на `github.sha`. (#9)
 
