@@ -66,14 +66,32 @@ def test_ci_quick_job_is_linux() -> None:
 
 
 def test_ci_full_matrix_has_five_targets() -> None:
-    """Полная матрица запускается только на PR и nightly."""
+    """Полная матрица запускается на PR, nightly и по ручному запросу."""
     document = _load(CI)
     matrix_job = document["jobs"]["checks-matrix"]
-    assert (
-        matrix_job["if"]
-        == "github.event_name == 'pull_request' || github.event_name == 'schedule'"
+    expected = (
+        "github.event_name == 'pull_request' || "
+        "github.event_name == 'schedule' || "
+        "(github.event_name == 'workflow_dispatch' && inputs.full-matrix)"
     )
+    assert matrix_job["if"] == expected
     assert set(matrix_job["strategy"]["matrix"]["os"]) == TARGETS
+
+
+def test_ci_manual_dispatch_can_run_matrix() -> None:
+    """Ручной запуск ci.yml позволяет прогнать матрицу на текущем SHA."""
+    document = _load(CI)
+    dispatch = _triggers(document)["workflow_dispatch"]
+    assert dispatch["inputs"]["full-matrix"]["type"] == "boolean"
+    assert dispatch["inputs"]["full-matrix"]["default"] is False
+
+
+def test_workflows_limit_job_time() -> None:
+    """Каждый job обоих workflows ограничен по времени."""
+    for path in (CI, INSTALL):
+        document = _load(path)
+        for job_name, job in document["jobs"].items():
+            assert "timeout-minutes" in job, f"{path.name}:{job_name}"
 
 
 def test_ci_runs_required_checks() -> None:
