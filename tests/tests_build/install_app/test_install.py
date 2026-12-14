@@ -128,6 +128,12 @@ def test_checksum_mismatch_rejects_install(tmp_path: Path) -> None:
     _make_archive(archive_path, "dir/nats-server", b"binary")
     manifest = _manifest(_asset(archive_path, "dir/nats-server", "0" * 64))
 
+    executed: list[Path] = []
+
+    def spy_version(binary: Path) -> subprocess.CompletedProcess[bytes]:
+        executed.append(binary)
+        return _ok_version(binary)
+
     with pytest.raises(ChecksumMismatchError) as exc_info:
         install_binary(
             manifest,
@@ -135,10 +141,15 @@ def test_checksum_mismatch_rejects_install(tmp_path: Path) -> None:
             "linux-x86_64",
             _SETTINGS,
             tmp_path / "bin",
-            version_runner=_ok_version,
+            version_runner=spy_version,
         )
     assert exc_info.value.error_code == "INSTALL_CHECKSUM_MISMATCH"
-    assert not (tmp_path / "bin" / "nats-server").exists()
+    # Бинарник не запускается до сверки суммы: проверка версии идёт после неё.
+    assert executed == []
+    # В целевом каталоге не остаётся ни бинарника, ни извлечённых файлов.
+    bin_dir = tmp_path / "bin"
+    assert not (bin_dir / "nats-server").exists()
+    assert list(bin_dir.iterdir()) == []
 
 
 @pytest.mark.faults
