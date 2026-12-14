@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any, cast
 
@@ -92,6 +93,24 @@ def test_workflows_limit_job_time() -> None:
         document = _load(path)
         for job_name, job in document["jobs"].items():
             assert "timeout-minutes" in job, f"{path.name}:{job_name}"
+
+
+def test_workflows_pin_setup_uv_to_exact_version() -> None:
+    """`setup-uv` закреплён точной версией: плавающего тега `vN` у action нет.
+
+    Первый реальный run ci на GitHub упал на шаге `Set up job` именно из-за
+    несуществующего ref `v10`; проверка отсекает этот класс ошибок без сети.
+    """
+    exact = re.compile(r"v\d+\.\d+\.\d+")
+    for path in (CI, INSTALL):
+        versions = [
+            line.strip().split("@", 1)[1]
+            for line in path.read_text(encoding="utf-8").splitlines()
+            if "astral-sh/setup-uv@" in line
+        ]
+        assert versions, f"{path.name}: нет шага setup-uv"
+        for version in versions:
+            assert exact.fullmatch(version), f"{path.name}: setup-uv@{version}"
 
 
 def test_ci_runs_required_checks() -> None:
