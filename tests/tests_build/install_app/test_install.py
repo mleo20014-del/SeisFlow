@@ -120,6 +120,33 @@ def test_uv_sync_failure_rejects_install(
     with pytest.raises(SyncError) as exc_info:
         sync_dependencies(_SETTINGS, project_root=tmp_path)
     assert exc_info.value.error_code == "INSTALL_SYNC_FAILED"
+    assert "uv" not in str(exc_info.value)
+
+
+@pytest.mark.faults
+def test_sync_failure_hides_env_manager(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`OSError` и `TimeoutExpired` не раскрывают менеджер окружения.
+
+    Ни сообщение ошибки, ни её параметры не содержат команду или путь
+    внутреннего менеджера (ADR_MVP, ограничение 4).
+    """
+    monkeypatch.setattr("install_app.install.shutil.which", lambda _name: "/fake/uv")
+
+    def raise_os_error(*args: object, **kwargs: object) -> None:
+        raise FileNotFoundError(2, "No such file or directory", "/fake/uv")
+
+    def raise_timeout(*args: object, **kwargs: object) -> None:
+        raise subprocess.TimeoutExpired(["/fake/uv", "sync"], 60)
+
+    for fake_run in (raise_os_error, raise_timeout):
+        monkeypatch.setattr("install_app.install.subprocess.run", fake_run)
+        with pytest.raises(SyncError) as exc_info:
+            sync_dependencies(_SETTINGS, project_root=tmp_path)
+        # str(exc) уходит в консоль CLI; params — в диагностику.
+        assert "uv" not in str(exc_info.value)
+        assert "uv" not in str(exc_info.value.params["reason"])
 
 
 @pytest.mark.faults

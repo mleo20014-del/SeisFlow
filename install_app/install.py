@@ -55,10 +55,22 @@ def _run_version(
         ) from exc
 
 
+def _sync_failure_reason(exc: OSError | subprocess.TimeoutExpired) -> str:
+    """Описание сбоя без команды и пути внутреннего менеджера окружения.
+
+    `str(exc)` для `TimeoutExpired` содержит команду, а для `OSError` —
+    путь к бинарнику менеджера, поэтому описание строится из класса и
+    `strerror`.
+    """
+    if isinstance(exc, subprocess.TimeoutExpired):
+        return f"превышено время ожидания {exc.timeout} с"
+    return f"{exc.__class__.__name__}: {exc.strerror or 'сбой операционной системы'}"
+
+
 def sync_dependencies(
     settings: InstallSettings, project_root: Path | None = None
 ) -> None:
-    """Воспроизводит окружение: `uv sync --locked --no-dev`."""
+    """Воспроизводит окружение установки (ADR_MVP, ограничение 4)."""
     root = project_root if project_root is not None else install_root()
     uv_path = shutil.which("uv")
     if uv_path is None:
@@ -73,9 +85,9 @@ def sync_dependencies(
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise SyncError(
-            "Не удалось выполнить uv sync",
+            "Не удалось синхронизировать окружение приложения",
             project=str(root),
-            reason=str(exc),
+            reason=_sync_failure_reason(exc),
         ) from exc
     if result.returncode != 0:
         output = (result.stderr or result.stdout)[-2000:]

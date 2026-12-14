@@ -137,3 +137,26 @@ def test_install_reports_typed_sync_failure(
     error = next(record for record in records if record["error_code"])
     assert error["error_code"] == "INSTALL_SYNC_FAILED"
     assert error["correlation_id"]
+
+
+@pytest.mark.faults
+def test_sync_failure_console_hides_env_manager(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Консольный вывод при сбое подготовки окружения не содержит менеджера."""
+
+    def _fail(settings: InstallSettings, project_root: Path | None = None) -> None:
+        raise SyncError(
+            "Не удалось синхронизировать окружение приложения",
+            reason="превышено время ожидания 60 с",
+        )
+
+    monkeypatch.setenv("SEISFLOW_DATA_ROOT", str(tmp_path))
+    monkeypatch.setattr("install_app.cli.run_install", _fail)
+    assert main(["--install"]) == 1
+
+    captured = capsys.readouterr()
+    assert "INSTALL_SYNC_FAILED" in captured.err
+    assert "uv" not in captured.err
