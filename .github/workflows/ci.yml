@@ -25,15 +25,15 @@ jobs:
     name: check on linux-x86_64
     if: >-
       github.event_name == 'push' ||
-      (github.event_name == 'workflow_dispatch' && !inputs.full-matrix)
-    runs-on: ubuntu-latest
+      (github.event_name == 'workflow_dispatch' && !(inputs.full-matrix == true || inputs.full-matrix == 'true'))
+    runs-on: ${{ github.event_name == 'push' && 'self-hosted' || 'ubuntu-latest' }}
     timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v5
 
       - name: Системные библиотеки Qt
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && github.event_name != 'push'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
@@ -67,7 +67,7 @@ jobs:
 
       - name: pytest
         run: uv run pytest --strict-markers
-        
+
   checks-matrix:
     name: checks (${{ matrix.os }})
     if: >-

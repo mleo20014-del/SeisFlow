@@ -55,27 +55,41 @@ def test_ci_triggers_match_plan() -> None:
     assert "workflow_dispatch" in triggers
 
 
-def test_ci_quick_job_is_linux() -> None:
-    """Быстрый job работает только на push и workflow_dispatch."""
+def test_ci_quick_job_runner_and_condition() -> None:
+    """Быстрый job: push → self-hosted, ручной запуск без матрицы → ubuntu-latest."""
     document = _load(CI)
     quick = document["jobs"]["checks"]
-    assert quick["runs-on"] == "ubuntu-latest"
-    assert (
-        quick["if"]
-        == "github.event_name == 'push' || github.event_name == 'workflow_dispatch'"
+    assert quick["runs-on"] == (
+        "${{ github.event_name == 'push' && 'self-hosted' || 'ubuntu-latest' }}"
+    )
+    assert quick["if"] == (
+        "github.event_name == 'push' || "
+        "(github.event_name == 'workflow_dispatch' && "
+        "!(inputs.full-matrix == true || inputs.full-matrix == 'true'))"
     )
 
 
 def test_ci_full_matrix_has_five_targets() -> None:
-    """Полная матрица запускается на PR, nightly и по ручному запросу."""
+    """Полная матрица запускается на PR и по ручному запросу."""
     document = _load(CI)
     matrix_job = document["jobs"]["checks-matrix"]
     expected = (
         "github.event_name == 'pull_request' || "
-        "(github.event_name == 'workflow_dispatch' && inputs.full-matrix)"
+        "(github.event_name == 'workflow_dispatch' && "
+        "(inputs.full-matrix == true || inputs.full-matrix == 'true'))"
     )
     assert matrix_job["if"] == expected
     assert set(matrix_job["strategy"]["matrix"]["os"]) == TARGETS
+
+
+def test_ci_qt_libs_skipped_on_self_hosted_push() -> None:
+    """На push (self-hosted) системные библиотеки Qt не доустанавливаются."""
+    document = _load(CI)
+    quick = document["jobs"]["checks"]
+    qt_step = next(
+        step for step in quick["steps"] if step.get("name") == "Системные библиотеки Qt"
+    )
+    assert "github.event_name != 'push'" in qt_step["if"]
 
 
 def test_ci_manual_dispatch_can_run_matrix() -> None:
