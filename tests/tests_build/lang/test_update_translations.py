@@ -8,7 +8,12 @@ from pathlib import Path
 
 import pytest
 
-from lang.update_translations import check_translations, find_tool, unfinished_messages
+from lang.update_translations import (
+    check_sources_current,
+    check_translations,
+    find_tool,
+    unfinished_messages,
+)
 
 pytestmark = pytest.mark.unit
 
@@ -89,3 +94,9 @@ def test_check_translations_reports_broken_tool(tmp_path: Path) -> None:
         )
         == 1
     )
+
+
+def test_check_sources_detects_stale_ts(tmp_path: Path) -> None:
+    """Минимальный `.ts` без сообщений из исходников — заведомо устаревший."""
+    _write(tmp_path / "seisflow_en.ts", _ts())
+    assert check_sources_current(lang_dir=tmp_path, languages=("en",)) == 1

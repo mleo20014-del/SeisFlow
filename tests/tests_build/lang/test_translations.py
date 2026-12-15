@@ -9,7 +9,7 @@ from xml.etree import ElementTree
 import pytest
 
 from lang.translator import LANGUAGES
-from lang.update_translations import check_translations
+from lang.update_translations import check_sources_current, check_translations
 
 pytestmark = pytest.mark.unit
 
@@ -105,6 +105,11 @@ def test_all_source_literals_are_translated() -> None:
 
 def test_qm_files_are_current() -> None:
     assert check_translations() == 0
+
+
+def test_ts_files_are_current() -> None:
+    """`.ts` соответствует исходникам: вывод `lupdate` не содержит diff."""
+    assert check_sources_current() == 0
 
 
 def test_lang_has_no_qt_imports() -> None:

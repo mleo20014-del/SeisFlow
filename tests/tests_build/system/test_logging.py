@@ -206,3 +206,72 @@ def test_secret_masking_filter_masks_record() -> None:
     )
     filter_.filter(record)
     assert record.msg == "password=[MASKED]"
+
+
+def test_nested_bind_context_preserves_outer_keys(tmp_path: Path) -> None:
+    log_path = _configure(tmp_path)
+    with bind_context(correlation_id="outer-c", job_id="outer-j"):
+        with bind_context(correlation_id="inner-c"):
+            logging.getLogger("probe").info("вложенный")
+    shutdown_logging()
+    record = _records(log_path)[-1]
+    assert record["correlation_id"] == "inner-c"
+    assert record["job_id"] == "outer-j"
+    assert record["node_id"] is None
+
+
+def test_context_filter_preserves_extra(tmp_path: Path) -> None:
+    log_path = _configure(tmp_path)
+    logging.getLogger("probe").info(
+        "сообщение", extra={"correlation_id": "extra-c", "job_id": "extra-j"}
+    )
+    shutdown_logging()
+    record = _records(log_path)[-1]
+    assert record["correlation_id"] == "extra-c"
+    assert record["job_id"] == "extra-j"
+
+
+def test_mask_secrets_extended_patterns() -> None:
+    """Ключи с префиксами через `_`/`-` и URL любых схем маскируются."""
+    assert mask_secrets("DB_PASSWORD=hunter2") == "DB_PASSWORD=[MASKED]"
+    assert (
+        mask_secrets("AWS_SECRET_ACCESS_KEY=also-secret")
+        == "AWS_SECRET_ACCESS_KEY=[MASKED]"
+    )
+    assert mask_secrets("X-Amz-Signature=deadbeef") == "X-Amz-Signature=[MASKED]"
+    assert (
+        mask_secrets("nats://user:pass@localhost") == "nats://user:[MASKED]@localhost"
+    )
+    assert mask_secrets("postgresql://user:pass@db") == "postgresql://user:[MASKED]@db"
+
+
+def test_secret_masking_filter_masks_dict_arg() -> None:
+    filter_ = SecretMaskingFilter()
+    record = logging.LogRecord(
+        "probe",
+        logging.INFO,
+        "f.py",
+        1,
+        "payload=%s",
+        ({"token": "dict-secret"},),
+        None,
+    )
+    filter_.filter(record)
+    # LogRecord разворачивает одноэлементный кортеж со словарём в сам словарь.
+    assert record.args == {"token": MASK}
+
+
+def test_structured_secrets_never_reach_log(tmp_path: Path) -> None:
+    """Вложенные словари, ключи с `_` и JSON-экранирование не пропускают секрет."""
+    log_path = _configure(tmp_path)
+    probe = logging.getLogger("probe")
+    probe.info("payload=%s", {"token": "dict-secret-123"})
+    probe.info("DB_PASSWORD=%s", "underscore-secret-123")
+    probe.info('payload {"token": "%s"}', "json-secret-123")
+    shutdown_logging()
+
+    text = log_path.read_text(encoding="utf-8")
+    assert "dict-secret-123" not in text
+    assert "underscore-secret-123" not in text
+    assert "json-secret-123" not in text
+    assert MASK in text

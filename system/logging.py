@@ -20,7 +20,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -51,37 +51,61 @@ class LoggingSettings(BaseModel):
     backup_count: int = Field(ge=0)
 
 
+#: Сторож, отличающий «аргумент не передан» от «явно установить None»: не
+#: переданный ключ сохраняет значение внешнего блока `bind_context`, тогда как
+#: явный `None` сбрасывает его.
+_UNSET: object = object()
+
+
 @contextmanager
 def bind_context(
-    correlation_id: str | None = None,
-    job_id: str | None = None,
-    node_id: str | None = None,
+    correlation_id: object = _UNSET,
+    job_id: object = _UNSET,
+    node_id: object = _UNSET,
 ) -> Iterator[None]:
-    """Устанавливает контекст корреляции на время блока и восстанавливает его."""
-    tokens = (
-        _correlation_id.set(correlation_id),
-        _job_id.set(job_id),
-        _node_id.set(node_id),
-    )
+    """Устанавливает контекст корреляции на время блока и восстанавливает его.
+
+    Ключ, не переданный во вложенный вызов, наследует значение внешнего блока:
+    процесс может задать `correlation_id`, а вложенный блок задания — только
+    `job_id`, не затирая сквозной идентификатор.
+    """
+    tokens: list[tuple[contextvars.ContextVar, contextvars.Token]] = []
+    if correlation_id is not _UNSET:
+        tokens.append(
+            (_correlation_id, _correlation_id.set(cast("str | None", correlation_id)))
+        )
+    if job_id is not _UNSET:
+        tokens.append((_job_id, _job_id.set(cast("str | None", job_id))))
+    if node_id is not _UNSET:
+        tokens.append((_node_id, _node_id.set(cast("str | None", node_id))))
     try:
         yield
     finally:
-        _correlation_id.reset(tokens[0])
-        _job_id.reset(tokens[1])
-        _node_id.reset(tokens[2])
+        for var, token in reversed(tokens):
+            var.reset(token)
 
 
 class ContextFilter(logging.Filter):
-    """Добавляет значения контекста корреляции в каждую запись."""
+    """Добавляет значения контекста корреляции в запись, не затирая `extra`.
+
+    Значения из `extra={"correlation_id": ...}` сохраняются; контекстные
+    переменные заполняют только поля, которых в записи ещё нет.
+    """
 
     def filter(self, record: logging.LogRecord) -> bool:
-        record.correlation_id = _correlation_id.get()
-        record.job_id = _job_id.get()
-        record.node_id = _node_id.get()
+        if "correlation_id" not in record.__dict__:
+            record.correlation_id = _correlation_id.get()
+        if "job_id" not in record.__dict__:
+            record.job_id = _job_id.get()
+        if "node_id" not in record.__dict__:
+            record.node_id = _node_id.get()
         return True
 
 
-_SECRET_KEYS = "|".join(
+#: Известные слова секретных ключей. Ключ может иметь префикс из `_`/`-`
+#: (`DB_PASSWORD`, `AWS_SECRET_ACCESS_KEY`, `X-Amz-Signature`), поэтому границы
+#: ключа — не-алфавитно-цифровые символы с `_`, а не `\b`.
+_SECRET_WORDS = "|".join(
     (
         "password",
         "passwd",
@@ -103,15 +127,22 @@ _SECRET_KEYS = "|".join(
 
 _SECRET_PATTERNS: tuple[re.Pattern[str], ...] = (
     # key=value и key: value
-    re.compile(rf'(?i)(\b(?:{_SECRET_KEYS})\b\s*[:=]\s*)([^\s,"\'=]+)'),
-    # "key": "value"
-    re.compile(rf'(?i)("(?:{_SECRET_KEYS})"\s*[:=]\s*")([^"]*)(")'),
+    re.compile(
+        rf"(?i)((?<![A-Za-z0-9_])(?:[A-Za-z0-9_-]*?(?:{_SECRET_WORDS}))"
+        rf'(?![A-Za-z0-9_])\s*[:=]\s*)([^\s,"\'=]+)'
+    ),
+    # "key": "value" — устойчиво к JSON-экранированию \"key\": \"value\"
+    re.compile(
+        rf'(?i)(\\?"[A-Za-z0-9_-]*?(?:{_SECRET_WORDS})\\?"\s*[:=]\s*\\?")([^"\\]*)(\\?")'
+    ),
+    # 'key': 'value' — repr словаря Python с одинарными кавычками
+    re.compile(rf"(?i)('[A-Za-z0-9_-]*?(?:{_SECRET_WORDS})'\s*[:=]\s*')([^']*)(')"),
     # Authorization: Bearer|Basic <токен> и authorization=токен
     re.compile(r'(?i)(\bauthorization\b\s*[:=]\s*(?:bearer|basic)?\s*)([^\s,"\']+)'),
     # presigned-параметр sig=...
     re.compile(r'(?i)(\bsig\b\s*=\s*)([^\s&"\']+)'),
-    # user:pass@ в URL
-    re.compile(r"(https?://[^/\s:@]+:)([^@\s]+)(@)"),
+    # user:pass@ в URL любой схемы
+    re.compile(r"([a-z][a-z0-9+.-]*://[^/\s:@]+:)([^@\s]+)(@)"),
     # PEM-блок приватного ключа
     re.compile(
         r"(-----BEGIN [^-]*PRIVATE KEY-----)(.*?)(-----END [^-]*PRIVATE KEY-----)",
@@ -135,9 +166,28 @@ def mask_secrets(text: str) -> str:
     return text
 
 
+_SECRET_KEY_PATTERN = re.compile(rf"(?i)(?:{_SECRET_WORDS})$")
+
+
+def _is_secret_key(key: Any) -> bool:
+    """True, если ключ словаря оканчивается на известное секретное слово."""
+    return isinstance(key, str) and _SECRET_KEY_PATTERN.search(key) is not None
+
+
 def _mask_value(value: Any) -> Any:
-    """Маскирует строковое значение, если в нём есть секрет."""
-    return mask_secrets(value) if isinstance(value, str) else value
+    """Рекурсивно маскирует секреты в значении аргумента лога."""
+    if isinstance(value, str):
+        return mask_secrets(value)
+    if isinstance(value, dict):
+        return {
+            key: MASK if _is_secret_key(key) else _mask_value(item)
+            for key, item in value.items()
+        }
+    if isinstance(value, list):
+        return [_mask_value(item) for item in value]
+    if isinstance(value, tuple):
+        return tuple(_mask_value(item) for item in value)
+    return value
 
 
 class SecretMaskingFilter(logging.Filter):
@@ -145,14 +195,9 @@ class SecretMaskingFilter(logging.Filter):
 
     def filter(self, record: logging.LogRecord) -> bool:
         if record.args:
-            if isinstance(record.args, tuple):
-                record.args = tuple(_mask_value(arg) for arg in record.args)
-            elif isinstance(record.args, dict):
-                record.args = {
-                    key: _mask_value(value) for key, value in record.args.items()
-                }
-            elif isinstance(record.args, str):
-                record.args = mask_secrets(record.args)
+            # При непустых args сообщение содержит %-плейсхолдеры и не трогается:
+            # итоговую строку маскирует JsonFormatter после подстановки.
+            record.args = _mask_value(record.args)
         elif isinstance(record.msg, str):
             record.msg = mask_secrets(record.msg)
         return True

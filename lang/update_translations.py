@@ -59,9 +59,13 @@ def find_tool(name: str) -> str | None:
     return shutil.which(f"pyside6-{name}")
 
 
-def run_lupdate(lupdate_bin: str, language: str) -> bool:
-    """Обновляет `.ts` для языка из исходников."""
-    ts_file = LANG_DIR / f"seisflow_{language}.ts"
+def render_ts(lupdate_bin: str, language: str, ts_file: Path) -> bool:
+    """Обновляет `.ts` в указанном файле из исходников через `lupdate`.
+
+    Если файл уже содержит переводы, `lupdate` сохраняет их и лишь дописывает
+    новые/убирает устаревшие сообщения; для свежего файла все переводы будут
+    пустыми (`unfinished`).
+    """
     cmd = [
         lupdate_bin,
         "-extensions",
@@ -82,6 +86,12 @@ def run_lupdate(lupdate_bin: str, language: str) -> bool:
         logger.error("lupdate не выполнился для %s: %s", language, result.stderr)
         return False
     return True
+
+
+def run_lupdate(lupdate_bin: str, language: str) -> bool:
+    """Обновляет `.ts` для языка из исходников."""
+    ts_file = LANG_DIR / f"seisflow_{language}.ts"
+    return render_ts(lupdate_bin, language, ts_file)
 
 
 def run_lrelease(lrelease_bin: str, language: str) -> bool:
@@ -181,6 +191,70 @@ def check_translations(
     return 0
 
 
+def _ts_content(ts_file: Path) -> list[tuple[str, str, str | None, bool]]:
+    """Семантический слепок `.ts`: контекст, источник, перевод, незавершённость.
+
+    `<location>` не входит: это навигационные метаданные, зависящие от пути
+    вывода `lupdate`, а не от содержания перевода.
+    """
+    root = ElementTree.parse(ts_file).getroot()
+    items: list[tuple[str, str, str | None, bool]] = []
+    for context in root.iter("context"):
+        ctx = context.findtext("name") or ""
+        for message in context.iter("message"):
+            source = message.findtext("source") or ""
+            translation = message.find("translation")
+            if translation is None:
+                items.append((ctx, source, None, False))
+                continue
+            text = translation.text or ""
+            unfinished = translation.get("type") == "unfinished"
+            items.append((ctx, source, text, unfinished))
+    return sorted(items)
+
+
+def _ts_current_errors(lang_dir: Path, language: str, lupdate_bin: str) -> list[str]:
+    """Ошибки свежести `.ts` относительно исходников."""
+    ts_file = lang_dir / f"seisflow_{language}.ts"
+    if not ts_file.is_file():
+        return [f"отсутствует {ts_file.name}"]
+
+    with tempfile.TemporaryDirectory() as tmp:
+        rendered = Path(tmp) / ts_file.name
+        # Копия с переводами нужна: lupdate сохраняет существующие переводы и
+        # дописывает новые/убирает устаревшие, а свежий файл был бы пустым.
+        shutil.copyfile(ts_file, rendered)
+        if not render_ts(lupdate_bin, language, rendered):
+            return [f"{ts_file.name}: lupdate не выполнился"]
+        if _ts_content(ts_file) != _ts_content(rendered):
+            return [f"{ts_file.name}: устарел относительно исходников"]
+    return []
+
+
+def check_sources_current(
+    lang_dir: Path = LANG_DIR,
+    languages: tuple[str, ...] = LANGUAGES,
+    lupdate_bin: str | None = None,
+) -> int:
+    """Проверяет, что `.ts` соответствуют исходникам (вывод `lupdate` без diff)."""
+    if lupdate_bin is None:
+        lupdate_bin = find_tool("lupdate")
+    if lupdate_bin is None:
+        logger.error("lupdate не найден")
+        return 1
+
+    errors: list[str] = []
+    for language in languages:
+        errors.extend(_ts_current_errors(lang_dir, language, lupdate_bin))
+
+    if errors:
+        for error in errors:
+            logger.error("%s", error)
+        return 1
+    logger.info("Файлы .ts актуальны: %s", ", ".join(languages))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Аргументы CLI скрипта обновления переводов."""
     parser = argparse.ArgumentParser(
@@ -201,7 +275,9 @@ def main() -> int:
     args = build_parser().parse_args()
 
     if args.check:
-        return check_translations()
+        qm_code = check_translations()
+        ts_code = check_sources_current()
+        return 1 if qm_code or ts_code else 0
 
     errors = 0
     if not args.release:
