@@ -93,6 +93,7 @@ class ContextFilter(logging.Filter):
     """
 
     def filter(self, record: logging.LogRecord) -> bool:
+        """Заполняет контекстные поля записи, не перезаписывая `extra`."""
         if "correlation_id" not in record.__dict__:
             record.correlation_id = _correlation_id.get()
         if "job_id" not in record.__dict__:
@@ -194,6 +195,7 @@ class SecretMaskingFilter(logging.Filter):
     """Маскирует секреты в сообщении и аргументах до форматирования."""
 
     def filter(self, record: logging.LogRecord) -> bool:
+        """Маскирует секреты в аргументах и, при их отсутствии, в сообщении."""
         if record.args:
             # При непустых args сообщение содержит %-плейсхолдеры и не трогается:
             # итоговую строку маскирует JsonFormatter после подстановки.
@@ -217,10 +219,12 @@ class JsonFormatter(logging.Formatter):
     """Форматирует запись одной JSON-строкой с полями по LOGGING-expert."""
 
     def __init__(self, process: str) -> None:
+        """Форматтер с фиксированным именем процесса."""
         super().__init__()
         self._process = process
 
     def format(self, record: logging.LogRecord) -> str:
+        """Форматирует запись одной JSON-строкой и маскирует секреты."""
         payload: dict[str, Any] = {
             "ts": datetime.fromtimestamp(record.created, tz=UTC).isoformat(
                 timespec="milliseconds"
@@ -248,6 +252,7 @@ class _QueueHandler(logging.handlers.QueueHandler):
     """QueueHandler, применяющий фильтры перед постановкой в очередь."""
 
     def emit(self, record: logging.LogRecord) -> None:
+        """Применяет фильтры и ставит запись в очередь; сбой не роняет поток."""
         try:
             if not self.filter(record):
                 return
