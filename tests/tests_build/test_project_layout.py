@@ -119,7 +119,12 @@ STRICT_TRUE_FLAGS = {
     "warn_unused_ignores",
 }
 STRICT_FALSE_FLAGS = {"implicit_optional": False, "implicit_reexport": False}
-STRICT_ZONES = {"core.contracts", "core.contracts.*", "proc.*.descriptor"}
+STRICT_ZONES = {
+    "core.contracts",
+    "core.contracts.*",
+    "proc.*.descriptor",
+    "system.facts",
+}
 
 
 @pytest.mark.unit
