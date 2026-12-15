@@ -23,7 +23,9 @@ env:
 jobs:
   checks:
     name: check on linux-x86_64
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    if: >-
+      github.event_name == 'push' ||
+      (github.event_name == 'workflow_dispatch' && !inputs.full-matrix)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -65,12 +67,12 @@ jobs:
 
       - name: pytest
         run: uv run pytest --strict-markers
-
+        
   checks-matrix:
     name: checks (${{ matrix.os }})
     if: >-
       github.event_name == 'pull_request' ||
-      (github.event_name == 'workflow_dispatch' && inputs.full-matrix)
+      (github.event_name == 'workflow_dispatch' && (inputs.full-matrix == true || inputs.full-matrix == 'true'))
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     strategy:
