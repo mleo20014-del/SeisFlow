@@ -55,49 +55,12 @@ def test_ci_triggers_match_plan() -> None:
     assert "workflow_dispatch" in triggers
 
 
-def test_ci_quick_job_runner_and_condition() -> None:
-    """Быстрый job: push → self-hosted, ручной запуск без матрицы → ubuntu-latest."""
+def test_ci_matrix_has_five_targets() -> None:
+    """Единственный job ci.yml — полная матрица пяти таргетов без отдельных быстрых."""
     document = _load(CI)
-    quick = document["jobs"]["checks"]
-    assert quick["runs-on"] == (
-        "${{ github.event_name == 'push' && 'self-hosted' || 'ubuntu-latest' }}"
-    )
-    assert quick["if"] == (
-        "github.event_name == 'push' || "
-        "(github.event_name == 'workflow_dispatch' && "
-        "!(inputs.full-matrix == true || inputs.full-matrix == 'true'))"
-    )
-
-
-def test_ci_full_matrix_has_five_targets() -> None:
-    """Полная матрица запускается на PR и по ручному запросу."""
-    document = _load(CI)
-    matrix_job = document["jobs"]["checks-matrix"]
-    expected = (
-        "github.event_name == 'pull_request' || "
-        "(github.event_name == 'workflow_dispatch' && "
-        "(inputs.full-matrix == true || inputs.full-matrix == 'true'))"
-    )
-    assert matrix_job["if"] == expected
-    assert set(matrix_job["strategy"]["matrix"]["os"]) == TARGETS
-
-
-def test_ci_qt_libs_skipped_on_self_hosted_push() -> None:
-    """На push (self-hosted) системные библиотеки Qt не доустанавливаются."""
-    document = _load(CI)
-    quick = document["jobs"]["checks"]
-    qt_step = next(
-        step for step in quick["steps"] if step.get("name") == "Системные библиотеки Qt"
-    )
-    assert "github.event_name != 'push'" in qt_step["if"]
-
-
-def test_ci_manual_dispatch_can_run_matrix() -> None:
-    """Ручной запуск ci.yml позволяет прогнать матрицу на текущем SHA."""
-    document = _load(CI)
-    dispatch = _triggers(document)["workflow_dispatch"]
-    assert dispatch["inputs"]["full-matrix"]["type"] == "boolean"
-    assert dispatch["inputs"]["full-matrix"]["default"] is False
+    checks = document["jobs"]["checks"]
+    assert checks["runs-on"] == "${{ matrix.os }}"
+    assert set(checks["strategy"]["matrix"]["os"]) == TARGETS
 
 
 def test_workflows_limit_job_time() -> None:
@@ -140,9 +103,9 @@ def test_workflows_install_qt_system_libs_on_linux() -> None:
 
 
 def test_ci_runs_required_checks() -> None:
-    """Оба job выполняют обязательный набор проверок."""
+    """Job ci выполняет обязательный набор проверок."""
     document = _load(CI)
-    for job_name in ("checks", "checks-matrix"):
+    for job_name in ("checks",):
         runs = "\n".join(
             str(step.get("run", "")) for step in _steps(document["jobs"][job_name])
         )
@@ -158,9 +121,9 @@ def test_ci_runs_required_checks() -> None:
 
 
 def test_ci_reports_actual_platform() -> None:
-    """Каждый job печатает фактическую ОС и архитектуру."""
+    """Job ci печатает фактическую ОС и архитектуру."""
     document = _load(CI)
-    for job_name in ("checks", "checks-matrix"):
+    for job_name in ("checks",):
         names = [step.get("name", "") for step in _steps(document["jobs"][job_name])]
         assert "Фактическая платформа" in names, job_name
 
@@ -172,10 +135,12 @@ def test_ci_has_read_permissions_and_offscreen() -> None:
     assert document["env"]["QT_QPA_PLATFORM"] == "offscreen"
 
 
-def test_install_triggers_are_dispatch_and_release() -> None:
-    """install.yml не запускается на push и не скачивает ветку."""
+def test_install_triggers_include_push_pr_dispatch_release() -> None:
+    """install.yml запускается на push dev, PR, вручную и на release."""
     triggers = _triggers(_load(INSTALL))
-    assert set(triggers) == {"workflow_dispatch", "release"}
+    assert set(triggers) == {"push", "pull_request", "workflow_dispatch", "release"}
+    assert triggers["push"]["branches"] == ["dev"]
+    assert triggers["pull_request"]["branches"] == ["main"]
     assert triggers["release"]["types"] == ["published"]
 
 

@@ -8,11 +8,6 @@ on:
     branches:
       - main
   workflow_dispatch:
-    inputs:
-      full-matrix:
-        description: "Запустить на матрице на текущем SHA"
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -22,57 +17,7 @@ env:
 
 jobs:
   checks:
-    name: check on linux-x86_64
-    if: >-
-      github.event_name == 'push' ||
-      (github.event_name == 'workflow_dispatch' && !(inputs.full-matrix == true || inputs.full-matrix == 'true'))
-    runs-on: ${{ github.event_name == 'push' && 'self-hosted' || 'ubuntu-latest' }}
-    timeout-minutes: 30
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v5
-
-      - name: Системные библиотеки Qt
-        if: runner.os == 'Linux' && github.event_name != 'push'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            libegl1 libgl1 libxkbcommon0 libxkbcommon-x11-0 \
-            libdbus-1-3 libfontconfig1 libxcb-cursor0
-
-      - name: Setup uv
-        uses: astral-sh/setup-uv@v10.4.2
-        with:
-          enable-cache: true
-
-      - name: Установить env зависимости
-        run: uv sync --locked
-
-      - name: Фактическая платформа
-        run: |
-          echo "runner: ${RUNNER_OS} ${RUNNER_ARCH}"
-          uv run python -c "import platform; print('python:', platform.system(), platform.machine())"
-
-      - name: Ruff format
-        run: uv run ruff format --check
-
-      - name: Ruff check
-        run: uv run ruff check
-
-      - name: mypy
-        run: uv run mypy
-
-      - name: Переводы
-        run: uv run python lang/update_translations.py --check
-
-      - name: pytest
-        run: uv run pytest --strict-markers
-
-  checks-matrix:
     name: checks (${{ matrix.os }})
-    if: >-
-      github.event_name == 'pull_request' ||
-      (github.event_name == 'workflow_dispatch' && (inputs.full-matrix == true || inputs.full-matrix == 'true'))
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     strategy:

@@ -23,12 +23,12 @@ description: CI SeisFlow на GitHub Actions — uv и lockfile, workflows ci.ym
 
 | Триггер | ОС | Содержимое |
 |---|---|---|
-| push в `dev` | self-hosted (Linux, машина владельца) | `ruff format --check`, `ruff check`, `mypy`, `pytest --strict-markers` |
-| PR в `main`, ручной запуск с `full-matrix: true` | Linux, Windows, macOS | Тот же набор плюс `contracts.export --check` (с Initiative 1), `integration`, `faults`, `ui`, `perf` по расписанию Epic |
-| `workflow_dispatch` (без `full-matrix`) | GitHub-hosted Linux | Ручной прогон быстрого набора |
+| push в `dev` | Linux, Windows, macOS | `ruff format --check`, `ruff check`, `mypy`, `pytest --strict-markers` |
+| PR в `main` | Linux, Windows, macOS | Тот же набор; с Initiative 1 добавляется `contracts.export --check` |
+| `workflow_dispatch` | Linux, Windows, macOS | Ручной прогон полной матрицы |
 | release | по тегу | Установка и smoke из `install.yml` |
 
-Быстрый прогон на `push` выполняется на self-hosted runner'е владельца (label `self-hosted`): окружение уже содержит зависимости и Qt-библиотеки, поэтому шаг установки системных библиотек пропускается (`if: runner.os == 'Linux' && github.event_name != 'push'`). Ручной запуск и полная матрица используют GitHub-hosted runner'ы.
+Отдельного быстрого Linux-job нет: каждый запуск прогоняет полную матрицу пяти таргетов на GitHub-hosted runner'ах. `install.yml` запускается на тех же событиях (`push dev`, PR, ручной запуск) и на `release: published`.
 
 GPU-тесты (`pytest -m gpu`) запускаются вручную на машине с GPU; результат прикладывается к приёмке. Self-hosted GPU-раннер — к облаку (Initiative 2).
 
