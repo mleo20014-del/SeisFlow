@@ -41,7 +41,7 @@ def _wayland_socket() -> Iterator[Path]:
     """Создаёт сокет Wayland в коротком каталоге и убирает его после."""
     directory = Path(tempfile.mkdtemp(prefix="sf-sock-", dir="/tmp"))
     path = directory / "w0"
-    sock = socket.socket(socket.AF_UNIX)
+    sock = socket.socket(socket.AF_UNIX)  # type: ignore[attr-defined]
     sock.bind(str(path))
     try:
         yield path
