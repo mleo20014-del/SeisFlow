@@ -28,11 +28,19 @@ review, accept и субагентов) изменена и утверждена
 1. **`ci.yml`** — один job-матрица пяти таргетов на GitHub-hosted runner'ах,
    триггеры `push dev`, `pull_request` в `main` и `workflow_dispatch`.
    Отдельного быстрого Linux-job и входа `full-matrix` нет.
+   На macOS-раннерах перед `uv sync --locked` добавляется шаг
+   `brew install llvm` с экспортом `LLVM_DIR` и `CMAKE_PREFIX_PATH`, чтобы
+   `llvmlite 0.50.0` (зависимость `numba`) собирался из исходников при
+   отсутствии пресборденного wheel под Python 3.14.
 2. **`install.yml`** — та же матрица пяти таргетов, триггеры `push dev`,
    `pull_request` в `main`, `workflow_dispatch` и `release: published`.
-3. **Self-hosted runner** откладывается до V2 (облачный/GPU-контур,
+   Аналогично шаг `brew install llvm` только для macOS.
+3. **`mypy.ini`** — комментарии переведены на ASCII. На Windows `configparser`
+   читает `.ini` в системной кодировке (cp1252); кириллические комментарии
+   вызывали `UnicodeDecodeError` при запуске `mypy`.
+4. **Self-hosted runner** откладывается до V2 (облачный/GPU-контур,
    Initiative 2); в Pre-Flight все прогоны идут на GitHub-hosted.
-4. **Команда разработки** — конфигурация `.opencode/` (права агентов)
+5. **Команда разработки** — конфигурация `.opencode/` (права агентов)
    принимается как есть; `build` её не изменяет.
 
 ## Следствия
