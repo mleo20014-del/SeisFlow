@@ -30,7 +30,7 @@
    - `uv run python -m core.contracts.export --check` (начиная с Initiative 1)
    - `uv run pytest --strict-markers -m "<маркеры Epic>"`
    - с Initiative 2 дополнительно `uv run pylint` не ниже 8/10
-   - маркеры `pytest` регистрируются в `pytest.ini` (Issue 0.1.1.1; вынесены из `pyproject.toml` в Issue 0.1.3.1) и ограничены набором `unit`, `contract`, `integration`, `faults`, `ui`, `perf`, `gpu`; тест без маркера не проходит `--strict-markers`
+   - маркеры `pytest` регистрируются в `pytest.ini` (Issue 0.1.1.1; вынесены из `pyproject.toml` в Issue 0.1.3.1) и ограничены набором `unit`, `contract`, `integration`, `faults`, `ui`, `perf`, `gpu`; тест без маркера отклоняется на этапе сбора hook'ом в `tests/conftest.py`
 2. **Доказательства функционала и цифр:** артефакты и числовые пороги, перечисленные в Epic. Каждая цифра подтверждается файлом или выводом команды.
 3. **Негативный и fault-тест-лист:** сценарии, которые обязаны завершаться заданным `error_code`. Отсутствие теста из списка — `FAIL`.
 4. **Архитектурный аудит:** нет обходов `ARCHITECT.md` и границ импортов; нет заглушек и пропущенных тестов без маркировки; соблюдены SOLID, KISS, DRY; `MVP_decision.md` актуален. В Initiative 2 незакрытых пунктов в нём 0.
@@ -57,7 +57,7 @@
   - [x] `Issue 0.1.2.3`: Неблокирующее JSON-логирование (`QueueHandler`, `ContextVar("correlation_id")`, `SecretMaskingFilter`) и рабочий конвейер i18n (`lang/translator.py`, `update_translations.py`, `seisflow_ru` / `seisflow_en`). (#7)
 - [x] **Feature 0.1.3: Честный CI и кроссплатформенный установщик бинарников**
   - [x] `Issue 0.1.3.1`: Замена `.sh` / `.ps1` на Python CLI `seisflow --install` (`install_app/binaries.json` с SHA-256 для `nats-server`). (#8) (#10) (#11) (#12)
-  - [x] `Issue 0.1.3.2`: Рабочие workflows `ci.yml` (push в `dev` → Linux: `ruff`, `mypy`, `pytest --strict-markers`; PR в `main` и nightly → матрица пяти таргетов) и `install.yml` на `github.sha`. (#9) (#16)
+  - [x] `Issue 0.1.3.2`: Рабочие workflows `ci.yml` (push в `dev` → Linux: `ruff`, `mypy`, `pytest --strict-markers`; PR в `main` и ручной запуск `workflow_dispatch` → матрица пяти таргетов) и `install.yml` на `github.sha`. (#9) (#16)
 
 ### Epic 0.2: Проверка стыков технологий
 

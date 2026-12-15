@@ -24,8 +24,8 @@ description: CI SeisFlow на GitHub Actions — uv и lockfile, workflows ci.ym
 | Триггер | ОС | Содержимое |
 |---|---|---|
 | push в `dev` | Linux | `ruff format --check`, `ruff check`, `mypy`, `pytest --strict-markers` |
-| PR в `main`, nightly | Linux, Windows, macOS | Тот же набор плюс `contracts.export --check` (с Initiative 1), `integration`, `faults`, `ui`, `perf` по расписанию Epic |
-| `workflow_dispatch` | Linux | Ручной прогон любого набора |
+| PR в `main`, ручной запуск с `full-matrix: true` | Linux, Windows, macOS | Тот же набор плюс `contracts.export --check` (с Initiative 1), `integration`, `faults`, `ui`, `perf` по расписанию Epic |
+| `workflow_dispatch` | Linux | Ручной прогон быстрого набора |
 | release | по тегу | Установка и smoke из `install.yml` |
 
 GPU-тесты (`pytest -m gpu`) запускаются вручную на машине с GPU; результат прикладывается к приёмке. Self-hosted GPU-раннер — к облаку (Initiative 2).

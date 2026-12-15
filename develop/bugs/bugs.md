@@ -174,3 +174,14 @@ QWidget::~QWidget()
 - **Проявление:** переопределение `createDockAreaTitleBar` в подклассе `CDockComponentsFactory` приводит к немедленному падению: `QLayout: Cannot add a null widget to QBoxLayout/` и SIGSEGV внутри `PySide6QtAds.so`. Переопределённый метод при этом не вызывается — виртуальная диспетчеризация в биндингах не работает. Простой подкласс без переопределений работает.
 - **Решение:** фабрика компонентов не переопределяется. Кнопка «+» добавляется в готовый `CDockAreaTitleBar` через его layout (`insertWidget`), новые области обрабатываются сигналом `CDockManager.dockAreasAdded`.
 - **Разбор:** `develop/SIGSEGV.md`, раздел 4.
+
+---
+
+## Регрессии, выявленные при приёмке Epic 0.1 (переносятся в Epic 1.3/2.2)
+
+Текущая оболочка `ui/shapes/*` — минимальный прототип, подготовленный к сквозному сценарию. Найденные при приёмке Epic 0.1 расхождения с решениями из этого журнала зафиксированы здесь и закрываются при полноценном UI (Epic 1.3/2.2), а не расширяют Pre-Flight.
+
+1. **Кнопка «+» невидима.** `ui/shapes/plus_button.py:27-34` создаёт `QToolButton` без родителя и не вставляет его в layout заголовка (`CDockAreaTitleBar.insertWidget`, как в решении BUG-011). Проверка в offscreen даёт `parent=None`, `visible=False`; `plusClicked` недостижим.
+2. **Дубликаты `Flow 1`.** `PanelManager` пересоздаётся на каждый вызов (`ui/shapes/main_window.py:186,254,273`), а `_flow_counter` сбрасывается (`ui/shapes/panels.py:57`). Два создания Flow дают два дока с `objectName="dock.flow.1"` — нарушается стабильность `saveState`/`restoreState` (`panels.py:32-33`).
+3. **`DockWidgetDeleteOnClose` возвращён вопреки BUG-001.** `ui/shapes/panels.py:127` включает `DockWidgetDeleteOnClose=True` для Flow-холста, хотя BUG-001 (пул/парк доков) требует не использовать этот флаг из-за SIGSEGV на финализации.
+4. **Меню «Панели» не использует существующие доки.** `ui/shapes/main_window.py:251-260` при каждом `aboutToShow` создаёт новые доки, не добавляя их в `dock_manager`; `toggleViewAction` переключает «призрачный» виджет.
