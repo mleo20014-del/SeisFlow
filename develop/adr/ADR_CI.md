@@ -31,10 +31,10 @@ review, accept и субагентов) изменена и утверждена
    На macOS-раннерах перед `uv sync --locked` добавляется шаг
    `brew install llvm` с экспортом `LLVM_DIR` и `CMAKE_PREFIX_PATH`, чтобы
    `llvmlite 0.50.0` (зависимость `numba`) собирался из исходников при
-   отсутствии пресборденного wheel под Python 3.14.
+   отсутствии пресборденного wheel под Python 3.14. macos 15 - intel исключён из проверки на данном этапе разработки
 2. **`install.yml`** — та же матрица пяти таргетов, триггеры `push dev`,
    `pull_request` в `main`, `workflow_dispatch` и `release: published`.
-   Аналогично шаг `brew install llvm` только для macOS.
+   Аналогично шаг `brew install llvm` только для macOS. macos 15 - intel исключён из проверки на данном этапе разработки
 3. **`mypy.ini`** — комментарии переведены на ASCII. На Windows `configparser`
    читает `.ini` в системной кодировке (cp1252); кириллические комментарии
    вызывали `UnicodeDecodeError` при запуске `mypy`.
