@@ -99,9 +99,13 @@ def run(smoke: bool = False) -> int:
             return app.exec()
         except SeisFlowError as exc:
             logger.error("%s", exc, extra={"error_code": exc.error_code})
+            # JSON-лог пишется только в файл; сообщение с кодом дублируется в
+            # stderr, чтобы отказ запуска не оставался невидимым в терминале.
+            print(f"{exc}", file=sys.stderr)
             return 1
         except Exception:
             logger.exception("Неожиданная ошибка запуска")
+            print("Неожиданная ошибка запуска", file=sys.stderr)
             return 1
 
 

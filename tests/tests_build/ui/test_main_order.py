@@ -9,6 +9,7 @@ import subprocess
 import sys
 import uuid
 from pathlib import Path
+from textwrap import dedent
 
 import pytest
 
@@ -67,6 +68,8 @@ def test_run_without_display_returns_nonzero(tmp_path: Path) -> None:
         check=False,
     )
     assert result.returncode == 1, result.stdout + result.stderr
+    # Отказ запуска не должен быть «тихим»: код ошибки виден в stderr.
+    assert "DISPLAY_UNAVAILABLE" in result.stderr, result.stdout + result.stderr
 
     log_path = data_root / "logs" / "ui" / "seisflow-ui.log"
     records = [
@@ -80,3 +83,49 @@ def test_run_without_display_returns_nonzero(tmp_path: Path) -> None:
     assert error["level"] == "ERROR"
     assert error["correlation_id"]
     uuid.UUID(error["correlation_id"])
+
+
+@pytest.mark.ui
+def test_prepare_runs_before_qapplication(tmp_path: Path) -> None:
+    """Среда Qt и HiDPI готовится до создания QApplication в фактическом порядке.
+
+    Лексическая проверка номеров строк не ловит перестановку вызовов внутри
+    `run()`; здесь проверяется реальная последовательность выполнения в
+    отдельном процессе (QApplication в процессе единственный).
+    """
+    script = dedent(
+        """
+        from PySide6.QtWidgets import QApplication as RealQApplication
+
+        import main as main_module
+        from system.facts import collect_system_facts
+
+        order = []
+
+        def fake_prepare(paths):
+            order.append("prepare")
+            return collect_system_facts(), None
+
+        def fake_create():
+            order.append("qapp")
+            return RealQApplication([])
+
+        main_module._prepare_environment = fake_prepare
+        main_module._create_application = fake_create
+        code = main_module.run(smoke=True)
+        print(f"ORDER={','.join(order)} CODE={code}")
+        """
+    )
+    env = os.environ.copy()
+    env["QT_QPA_PLATFORM"] = "offscreen"
+    env["SEISFLOW_DATA_ROOT"] = str(tmp_path)
+    result = subprocess.run(
+        [sys.executable, "-c", script],
+        cwd=REPO,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "ORDER=prepare,qapp CODE=0" in result.stdout, result.stdout + result.stderr
