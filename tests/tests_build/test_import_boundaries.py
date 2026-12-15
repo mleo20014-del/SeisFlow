@@ -111,6 +111,25 @@ def test_banned_import_in_ui_fails_tid251() -> None:
 
 
 @pytest.mark.unit
+def test_banned_storage_import_in_ui_fails_tid251() -> None:
+    """UI не пишет в хранилища: icechunk/zarr/multidimio/storage запрещены."""
+    with _probe(
+        REPO / "ui",
+        "_probe_storage.py",
+        '''
+        """Проба: UI обращается к хранилищу напрямую."""
+
+        import icechunk
+
+        _ = icechunk
+        ''',
+    ) as probe:
+        result = _run_ruff(probe)
+    assert result.returncode != 0
+    assert "TID251" in result.stdout
+
+
+@pytest.mark.unit
 def test_complex_function_fails_c901() -> None:
     """Функция выше порога сложности падает с C901."""
     lines = ['"""Проба: сложная функция."""', "", "def too_complex(x: int) -> int:"]
@@ -242,7 +261,13 @@ def test_proc_descriptors_are_strict_zone() -> None:
 # --- запрет записи Icechunk в VIEWER (TID251 не различает чтение и запись) -----
 
 
-ICECHUNK_WRITE_CALLS = {"commit", "to_icechunk", "store_dask"}
+ICECHUNK_WRITE_CALLS = {
+    "commit",
+    "to_icechunk",
+    "store_dask",
+    "to_zarr",
+    "reset_branch",
+}
 
 
 def _icechunk_write_calls(source: str) -> list[str]:
@@ -268,6 +293,8 @@ def test_icechunk_checker_catches_violation() -> None:
     """Негативный контроль: чекер ловит запись в Icechunk."""
     assert _icechunk_write_calls("session.commit()") == ["commit"]
     assert _icechunk_write_calls("to_icechunk(ds)") == ["to_icechunk"]
+    assert _icechunk_write_calls("to_zarr(ds)") == ["to_zarr"]
+    assert _icechunk_write_calls("branch.reset_branch(...)") == ["reset_branch"]
     assert _icechunk_write_calls("readonly.read()") == []
 
 
