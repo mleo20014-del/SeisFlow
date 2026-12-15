@@ -18,7 +18,6 @@ TARGETS = {
     "ubuntu-24.04-arm",
     "windows-latest",
     "macos-latest",
-    "macos-15-intel",
 }
 
 pytestmark = pytest.mark.unit
@@ -56,7 +55,7 @@ def test_ci_triggers_match_plan() -> None:
 
 
 def test_ci_matrix_has_five_targets() -> None:
-    """Единственный job ci.yml — полная матрица пяти таргетов без отдельных быстрых."""
+    """Единственный job ci.yml — полная матрица четырёх таргетов"""
     document = _load(CI)
     checks = document["jobs"]["checks"]
     assert checks["runs-on"] == "${{ matrix.os }}"
