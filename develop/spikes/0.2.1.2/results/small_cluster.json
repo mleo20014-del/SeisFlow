@@ -1,0 +1,56 @@
+{
+  "snapshot_id": "7SSCRVJR4BA5FDA3G3N0",
+  "cluster": true,
+  "memory_limit": "2GiB",
+  "export": {
+    "window": {
+      "shot_point": [
+        0,
+        120
+      ],
+      "channel": [
+        0,
+        96
+      ]
+    },
+    "new_chunks": {
+      "shot_point": [
+        120
+      ],
+      "channel": [
+        96
+      ],
+      "time": 2000
+    },
+    "blocks_seconds": 0.37,
+    "parts": 1,
+    "lazy": {
+      "samples_is_dask": true,
+      "headers_is_dask": true,
+      "tasks": 57,
+      "chunk_bytes": 92160000
+    }
+  },
+  "seconds": 0.49,
+  "peaks_mb": {
+    "rss_total": 1605,
+    "rss_max_child": 800,
+    "parts_dir": 86,
+    "spill_dir": 0,
+    "other_dirs": 0,
+    "output_file": 86,
+    "disk_total": 156,
+    "samples": 10
+  },
+  "worker_memory_events": {
+    "tcp://127.0.0.1:35343": {
+      "memory_limit_mb": 2048
+    },
+    "tcp://127.0.0.1:43087": {
+      "memory_limit_mb": 2048
+    }
+  },
+  "output_bytes": 90223360,
+  "staging_found_after": [],
+  "leftover_parts_files": 0
+}

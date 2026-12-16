@@ -1,0 +1,18 @@
+{
+  "source_traces": 10949,
+  "exported_traces": 10949,
+  "nt_source": 2000,
+  "nt_exported": 2000,
+  "text_header_equal": true,
+  "binary_header_equal": true,
+  "binary_header_diff_bytes": [],
+  "export_order_sorted": true,
+  "dead_traces_dropped": 0,
+  "dead_traces_note": "экспорт содержит только живые трассы; отсутствующие в исходнике не восстанавливаются",
+  "trace_header_bad_traces": 0,
+  "trace_header_bad_byte_ranges": [],
+  "sample_bytes_bad_traces": 0,
+  "sample_decoded_bad_traces": 0,
+  "sample_max_relative_diff_in_mismatched": 0.0,
+  "identical": true
+}
