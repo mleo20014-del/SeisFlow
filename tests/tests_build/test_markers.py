@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -67,7 +68,7 @@ def test_collection_rejects_markerless_test(tmp_path: Path) -> None:
             def pytest_collection_modifyitems(config, items):
                 missing = missing_marker_ids(items)
                 if missing:
-                    raise pytest.UsageError("тесты без маркера: " + ", ".join(missing))
+                    raise pytest.UsageError("MISSING_MARKER: " + ", ".join(missing))
             """
         ),
         encoding="utf-8",
@@ -77,10 +78,15 @@ def test_collection_rejects_markerless_test(tmp_path: Path) -> None:
     )
 
     result = subprocess.run(
-        [sys.executable, "-m", "pytest", "-q", str(tmp_path)],
+        [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", str(tmp_path)],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
+        env={**os.environ, "PYTHONUTF8": "1"},
         check=False,
     )
     assert result.returncode != 0, result.stdout + result.stderr
-    assert "без маркера" in result.stderr, result.stderr
+    assert "MISSING_MARKER" in result.stdout + result.stderr, (
+        result.stdout + result.stderr
+    )

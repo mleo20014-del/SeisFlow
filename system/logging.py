@@ -322,6 +322,10 @@ def shutdown_logging() -> None:
     global _listener
     if _listener is not None:
         _listener.stop()
+        # QueueListener.stop не закрывает обработчики: открытый файл лога на
+        # Windows блокирует удаление и ротацию каталога.
+        for handler in _listener.handlers:
+            handler.close()
         _listener = None
     root = logging.getLogger()
     for handler in list(root.handlers):

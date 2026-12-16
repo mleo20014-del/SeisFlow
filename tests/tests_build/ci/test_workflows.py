@@ -54,8 +54,8 @@ def test_ci_triggers_match_plan() -> None:
     assert "workflow_dispatch" in triggers
 
 
-def test_ci_matrix_has_five_targets() -> None:
-    """Единственный job ci.yml — полная матрица четырёх таргетов"""
+def test_ci_matrix_has_all_targets() -> None:
+    """Единственный job ci.yml — полная матрица таргетов `TARGETS`."""
     document = _load(CI)
     checks = document["jobs"]["checks"]
     assert checks["runs-on"] == "${{ matrix.os }}"
@@ -143,7 +143,7 @@ def test_install_triggers_include_push_pr_dispatch_release() -> None:
     assert triggers["release"]["types"] == ["published"]
 
 
-def test_install_matrix_has_five_targets() -> None:
+def test_install_matrix_has_all_targets() -> None:
     """Установочный workflow покрывает все поддерживаемые таргеты."""
     document = _load(INSTALL)
     job = document["jobs"]["install-and-smoke"]

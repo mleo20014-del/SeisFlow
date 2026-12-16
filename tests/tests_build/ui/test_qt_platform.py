@@ -1,13 +1,15 @@
-"""Проверки выбора платформы Qt до создания QApplication."""
+"""Проверки выбора платформы Qt до создания QApplication.
+
+`check_display` — чистая функция от имени ОС, окружения и каталогов плагинов,
+поэтому матрица решений Linux проверяется на любой ОС CI. Наличие сокета
+Wayland подменяется через `Path.is_socket`: реальный `AF_UNIX`-сокет на
+Windows недоступен, а логика зависит только от ответа этой проверки.
+"""
 
 from __future__ import annotations
 
 import os
-import socket
-import sys
-import tempfile
 from collections.abc import Iterator
-from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -16,10 +18,6 @@ from system.facts import SystemFacts
 from ui.qt_platform import _plugin_dirs, check_display, ensure_qt_platform
 
 pytestmark = pytest.mark.unit
-
-_LINUX_ONLY = pytest.mark.skipif(
-    sys.platform != "linux", reason="проверка Wayland/xcb — только Linux"
-)
 
 
 def _facts(os_name: str = "linux", session: str = "wayland") -> SystemFacts:
@@ -36,19 +34,17 @@ def _plugins(tmp_path: Path, *, wayland: bool = True, xcb: bool = True) -> list[
     return [directory]
 
 
-@contextmanager
-def _wayland_socket() -> Iterator[Path]:
-    """Создаёт сокет Wayland в коротком каталоге и убирает его после."""
-    directory = Path(tempfile.mkdtemp(prefix="sf-sock-", dir="/tmp"))
-    path = directory / "w0"
-    sock = socket.socket(socket.AF_UNIX)  # type: ignore[attr-defined]
-    sock.bind(str(path))
-    try:
-        yield path
-    finally:
-        sock.close()
-        path.unlink(missing_ok=True)
-        directory.rmdir()
+@pytest.fixture
+def wayland_socket(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
+    """Путь, который `check_display` считает существующим сокетом Wayland."""
+    path = tmp_path / "runtime" / "w0"
+    real_is_socket = Path.is_socket
+
+    def fake_is_socket(self: Path) -> bool:
+        return self == path or real_is_socket(self)
+
+    monkeypatch.setattr(Path, "is_socket", fake_is_socket)
+    yield path
 
 
 def test_user_env_is_respected(tmp_path: Path) -> None:
@@ -59,21 +55,19 @@ def test_user_env_is_respected(tmp_path: Path) -> None:
     assert result.forced_platform is None
 
 
-@_LINUX_ONLY
-def test_wayland_available(tmp_path: Path) -> None:
-    with _wayland_socket() as sock:
-        result = check_display(
-            "linux", {"WAYLAND_DISPLAY": str(sock)}, _plugins(tmp_path)
-        )
+def test_wayland_available(tmp_path: Path, wayland_socket: Path) -> None:
+    result = check_display(
+        "linux", {"WAYLAND_DISPLAY": str(wayland_socket)}, _plugins(tmp_path)
+    )
     assert result.available is True
     assert result.forced_platform is None
 
 
-@_LINUX_ONLY
-def test_wayland_relative_socket_with_runtime_dir(tmp_path: Path) -> None:
-    with _wayland_socket() as sock:
-        env = {"WAYLAND_DISPLAY": "w0", "XDG_RUNTIME_DIR": str(sock.parent)}
-        result = check_display("linux", env, _plugins(tmp_path))
+def test_wayland_relative_socket_with_runtime_dir(
+    tmp_path: Path, wayland_socket: Path
+) -> None:
+    env = {"WAYLAND_DISPLAY": "w0", "XDG_RUNTIME_DIR": str(wayland_socket.parent)}
+    result = check_display("linux", env, _plugins(tmp_path))
     assert result.available is True
     assert result.forced_platform is None
 
@@ -85,11 +79,11 @@ def test_wayland_without_socket_falls_back_to_x11(tmp_path: Path) -> None:
     assert result.forced_platform == "xcb"
 
 
-@_LINUX_ONLY
-def test_wayland_without_plugin_falls_back_to_x11(tmp_path: Path) -> None:
-    with _wayland_socket() as sock:
-        env = {"WAYLAND_DISPLAY": str(sock), "DISPLAY": ":0"}
-        result = check_display("linux", env, _plugins(tmp_path, wayland=False))
+def test_wayland_without_plugin_falls_back_to_x11(
+    tmp_path: Path, wayland_socket: Path
+) -> None:
+    env = {"WAYLAND_DISPLAY": str(wayland_socket), "DISPLAY": ":0"}
+    result = check_display("linux", env, _plugins(tmp_path, wayland=False))
     assert result.available is True
     assert result.forced_platform == "xcb"
 
@@ -137,10 +131,17 @@ def test_ensure_qt_platform_respects_user_value(
     assert os.environ["QT_QPA_PLATFORM"] == "offscreen"
 
 
-@_LINUX_ONLY
 def test_ensure_qt_platform_forces_xcb_on_wayland_failure(
-    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """Решение применяется к окружению; плагины — детерминированный каталог.
+
+    Реальный каталог PySide6 на Windows/macOS не содержит `libq*.so`, поэтому
+    стандартные каталоги подменяются, а не берутся из установки.
+    """
+    plugins = _plugins(tmp_path)
+    monkeypatch.setattr("ui.qt_platform._default_plugin_dirs", lambda: plugins)
+    monkeypatch.delenv("QT_QPA_PLATFORM_PLUGIN_PATH", raising=False)
     monkeypatch.delenv("QT_QPA_PLATFORM", raising=False)
     monkeypatch.delenv("XDG_RUNTIME_DIR", raising=False)
     monkeypatch.setenv("WAYLAND_DISPLAY", "w0")

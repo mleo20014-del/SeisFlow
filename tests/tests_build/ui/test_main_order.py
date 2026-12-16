@@ -42,13 +42,29 @@ def test_qt_bootstrap_precedes_qapplication() -> None:
     assert hidpi[0] < qapp[0]
 
 
-@pytest.mark.skipif(
-    sys.platform != "linux", reason="DISPLAY/WAYLAND_DISPLAY — только Linux"
+#: Отказ графической среды воспроизводится на любой ОС: дочерний процесс
+#: считает себя Linux без дисплея (`platform.system` и `check_display` видят
+#: одно и то же окружение), и весь путь `run()` до `DISPLAY_UNAVAILABLE`
+#: выполняется по-настоящему, без подмены самой обработки ошибки.
+_NO_DISPLAY_SCRIPT = dedent(
+    """
+    import platform
+    import sys
+
+    platform.system = lambda: "Linux"
+    from main import run
+
+    sys.exit(run())
+    """
 )
+
+
 @pytest.mark.faults
 def test_run_without_display_returns_nonzero(tmp_path: Path) -> None:
     """Без графической среды процесс уходит с кодом 1 и типизированной ошибкой."""
     env = os.environ.copy()
+    # Дочерний Python пишет stdout/stderr в UTF-8 на любой ОС (Windows: cp1252).
+    env["PYTHONUTF8"] = "1"
     for name in (
         "DISPLAY",
         "WAYLAND_DISPLAY",
@@ -60,11 +76,13 @@ def test_run_without_display_returns_nonzero(tmp_path: Path) -> None:
     data_root = tmp_path / "data"
     env["SEISFLOW_DATA_ROOT"] = str(data_root)
     result = subprocess.run(
-        [sys.executable, "-c", "import sys; from main import run; sys.exit(run())"],
+        [sys.executable, "-c", _NO_DISPLAY_SCRIPT],
         cwd=REPO,
         env=env,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         check=False,
     )
     assert result.returncode == 1, result.stdout + result.stderr
@@ -117,6 +135,8 @@ def test_prepare_runs_before_qapplication(tmp_path: Path) -> None:
         """
     )
     env = os.environ.copy()
+    # Дочерний Python пишет stdout/stderr в UTF-8 на любой ОС (Windows: cp1252).
+    env["PYTHONUTF8"] = "1"
     env["QT_QPA_PLATFORM"] = "offscreen"
     env["SEISFLOW_DATA_ROOT"] = str(tmp_path)
     result = subprocess.run(
@@ -125,6 +145,8 @@ def test_prepare_runs_before_qapplication(tmp_path: Path) -> None:
         env=env,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         check=False,
     )
     assert result.returncode == 0, result.stdout + result.stderr

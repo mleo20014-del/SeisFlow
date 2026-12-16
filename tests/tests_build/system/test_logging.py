@@ -124,6 +124,25 @@ def test_reconfigure_keeps_single_queue_handler(tmp_path: Path) -> None:
     assert first_text.count("первая конфигурация") == 1
 
 
+def test_shutdown_closes_file_handler(tmp_path: Path) -> None:
+    """После остановки файл лога закрыт (на Windows открытый файл не удалить)."""
+    import system.logging as system_logging
+
+    _configure(tmp_path)
+    logging.getLogger("probe").info("сообщение")
+    listener = system_logging._listener
+    assert listener is not None
+    handlers = list(listener.handlers)
+    shutdown_logging()
+    file_handlers = [
+        handler
+        for handler in handlers
+        if isinstance(handler, logging.handlers.RotatingFileHandler)
+    ]
+    assert file_handlers
+    assert all(handler.stream is None for handler in file_handlers)
+
+
 def test_configure_logging_raises_on_unwritable_dir(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -22,6 +22,8 @@ def _run_smoke(env: dict[str, str]) -> subprocess.CompletedProcess[str]:
         env=env,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         timeout=60,
         check=False,
     )
@@ -31,6 +33,8 @@ def _run_smoke(env: dict[str, str]) -> subprocess.CompletedProcess[str]:
 def test_smoke_exits_zero_after_window_shown(tmp_path: Path) -> None:
     """Успешный smoke завершается сам и пишет лог запуска."""
     env = os.environ.copy()
+    # Дочерний Python пишет stdout/stderr в UTF-8 на любой ОС (Windows: cp1252).
+    env["PYTHONUTF8"] = "1"
     env["QT_QPA_PLATFORM"] = "offscreen"
     env["SEISFLOW_DATA_ROOT"] = str(tmp_path / "data")
 
@@ -57,6 +61,8 @@ def test_smoke_fails_on_invalid_settings(tmp_path: Path) -> None:
     (settings_dir / "logging.json").write_text("{ битый json", encoding="utf-8")
 
     env = os.environ.copy()
+    # Дочерний Python пишет stdout/stderr в UTF-8 на любой ОС (Windows: cp1252).
+    env["PYTHONUTF8"] = "1"
     env["QT_QPA_PLATFORM"] = "offscreen"
     env["SEISFLOW_DATA_ROOT"] = str(data_root)
 

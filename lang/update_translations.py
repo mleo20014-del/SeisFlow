@@ -81,7 +81,14 @@ def render_ts(lupdate_bin: str, language: str, ts_file: Path) -> bool:
         "-ts",
         str(ts_file),
     ]
-    result = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    result = subprocess.run(
+        cmd,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
     if result.returncode != 0:
         logger.error("lupdate не выполнился для %s: %s", language, result.stderr)
         return False
@@ -99,7 +106,14 @@ def run_lrelease(lrelease_bin: str, language: str) -> bool:
     ts_file = LANG_DIR / f"seisflow_{language}.ts"
     qm_file = LANG_DIR / f"seisflow_{language}.qm"
     cmd = [lrelease_bin, "-fail-on-unfinished", str(ts_file), "-qm", str(qm_file)]
-    result = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    result = subprocess.run(
+        cmd,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
     if result.returncode != 0:
         logger.error("lrelease не выполнился для %s: %s", language, result.stderr)
         return False
@@ -133,7 +147,14 @@ def _qm_is_current(ts_file: Path, qm_file: Path, lrelease_bin: str) -> bool:
     with tempfile.TemporaryDirectory() as tmp:
         tmp_qm = Path(tmp) / qm_file.name
         cmd = [lrelease_bin, "-fail-on-unfinished", str(ts_file), "-qm", str(tmp_qm)]
-        result = subprocess.run(cmd, capture_output=True, text=True, check=False)
+        result = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
         if result.returncode != 0:
             raise RuntimeError(
                 f"lrelease не выполнился для {ts_file.name}: {result.stderr.strip()}"

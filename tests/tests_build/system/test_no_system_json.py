@@ -16,6 +16,8 @@ def _git_ls_files(relative_path: str) -> str:
         ["git", "ls-files", "--", relative_path],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         cwd=REPO,
         check=False,
     )
