@@ -1,0 +1,19 @@
+# Границы импортов ARCHITECT.md §3: lang — только stdlib, без Qt и зависимостей.
+extend = "../ruff.toml"
+
+[lint.flake8-tidy-imports.banned-api]
+"PySide6".msg = "в lang нет Qt: загрузка QTranslator — в ui/i18n.py (ARCHITECT.md §3)"
+"pyqtgraph".msg = "в lang нет Qt"
+"vtkmodules".msg = "в lang нет Qt"
+"matplotlib".msg = "в lang нет Qt"
+"core".msg = "lang не зависит от модулей проекта"
+"manager".msg = "lang не зависит от модулей проекта"
+"work".msg = "lang не зависит от модулей проекта"
+"proc".msg = "lang не зависит от модулей проекта"
+"storage".msg = "lang не зависит от модулей проекта"
+"ui".msg = "lang не импортирует ui: направление обратное (ui.i18n импортирует lang)"
+"viewer".msg = "lang не импортирует viewer"
+"monitoring".msg = "lang не зависит от модулей проекта"
+"ai".msg = "lang не зависит от модулей проекта"
+"system".msg = "lang не импортирует system"
+"install_app".msg = "lang не зависит от модулей проекта"

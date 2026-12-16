@@ -3091,3 +3091,41 @@ class SubGraph(NodeGraph):
         for n in func_type.get(port.type_(), []):
             if port == n.parent_port:
                 return n
+
+
+def apply_theme_to_graph(
+    graph: NodeGraph,
+    editor_background: tuple[int, int, int] = (30, 30, 30),
+    grid_border: tuple[int, int, int] = (69, 69, 69),
+    panel: tuple[int, int, int] = (37, 37, 38),
+    text: tuple[int, int, int] = (204, 204, 204),
+    accent: tuple[int, int, int] = (0, 122, 204),
+) -> None:
+    """Перекрашивает граф токенами активной темы.
+
+    Цвета передаются в виде кортежей (R, G, B). Альфа-канал добавляется
+    внутри функции. Не зависит от ThemeManager — вызывающий код сам
+    подставляет цвета из активной темы.
+
+    Args:
+        graph: Экземпляр NodeGraph.
+        editor_background: Цвет фона полотна.
+        grid_border: Цвет сетки/границ.
+        panel: Цвет узлов.
+        text: Цвет текста узлов и границ.
+        accent: Акцентный цвет труб (pipes).
+    """
+    graph.set_background_color(*editor_background)
+    graph.set_grid_color(*grid_border)
+
+    for node in graph.all_nodes():
+        node.set_color(*panel)
+        if hasattr(node.view, "text_color"):
+            node.view.text_color = (*text, 255)
+        if hasattr(node.view, "border_color"):
+            node.view.border_color = (*grid_border, 255)
+
+    viewer = graph.viewer()
+    if viewer is not None:
+        for pipe in viewer.all_pipes():
+            pipe.set_pipe_styling((*accent, 255), width=2, style=0)

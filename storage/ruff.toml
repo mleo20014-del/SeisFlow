@@ -1,0 +1,12 @@
+# Границы импортов ARCHITECT.md §3: вычислительное ядро без Qt и просмотра.
+extend = "../ruff.toml"
+
+[lint.flake8-tidy-imports.banned-api]
+"PySide6".msg = "Qt живёт только в /ui и /viewer (ARCHITECT.md §3)"
+"PySide6QtAds".msg = "QtAds живёт только в /ui (ARCHITECT.md §3)"
+"vtk".msg = "VTK живёт только в /viewer (ARCHITECT.md §3)"
+"vtkmodules".msg = "VTK живёт только в /viewer (ARCHITECT.md §3)"
+"pyqtgraph".msg = "PyQtGraph живёт только в /ui и /viewer (ARCHITECT.md §3)"
+"matplotlib".msg = "matplotlib живёт только в /ui и /viewer (ARCHITECT.md §3)"
+"ui".msg = "ядро не импортирует UI (ARCHITECT.md §3)"
+"viewer".msg = "ядро не импортирует VIEWER (ARCHITECT.md §3)"

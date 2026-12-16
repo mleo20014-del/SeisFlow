@@ -1,0 +1,40 @@
+{
+  "unknown_snapshot": {
+    "status": "PASS",
+    "error_code": "SNAPSHOT_NOT_FOUND",
+    "message": "SnapshotNotFoundError: snapshot id not found `AAAAAAAAAAAAAAAAAAA0`\n\ncontext:\n   0: icechunk::repository::resolve_ref_version_v2\n           with version=SnapshotId(AAAAAAAAAAAAAAAAAAA0)\n             at icechunk/src/repository.rs:1459\n   1: icechunk::repository::resolve_version_v2\n           with version=SnapshotId(AAAAAAAAAAAAAAAAAAA0)\n             at icechunk/src/repository.rs:1541\n   2: icechunk::repository::readonly_session\n           with version=SnapshotId(AAAAAAAAAAAAAAAAAAA0)\n             at icechunk/src/repository.rs:1694"
+  },
+  "missing_repo": {
+    "status": "PASS",
+    "error_code": "SNAPSHOT_NOT_FOUND",
+    "message": "RepositoryNotFoundError: the repository doesn't exist\n\ncontext:\n   0: icechunk::repository::builder::open\n             at icechunk/src/repository/builder.rs:455"
+  },
+  "no_file_header": {
+    "status": "PASS",
+    "error_code": "SEGY_HEADER_MISSING",
+    "message": "В наборе нет segy_file_header: импорт выполнен без MDIO__IMPORT__SAVE_SEGY_FILE_HEADER"
+  },
+  "empty_mask": {
+    "status": "PASS",
+    "error_code": "EMPTY_TRACE_MASK",
+    "message": "No traces will be written out. Live mask is empty.",
+    "snapshot_id": "Q5A7EJCNHMNSW3SCDBW0",
+    "spec_ok": true
+  },
+  "compare_detects_corruption": {
+    "status": "PASS",
+    "trace_header_bad_traces": 1,
+    "sample_bytes_bad_traces": 1
+  },
+  "staging_detector": {
+    "status": "PASS",
+    "found": [
+      "fake_staging.mdio",
+      "fake_staging.mdio/x"
+    ]
+  },
+  "memory_limit_control": {
+    "status": "PASS",
+    "note": "воркер остановлен по лимиту памяти: нет завершения за 90 с (процесс убит по таймауту)"
+  }
+}

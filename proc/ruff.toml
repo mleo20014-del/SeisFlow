@@ -1,0 +1,17 @@
+# Границы импортов ARCHITECT.md §3: процедуры без Qt; torch — только внутри
+# блок-функций на воркере (TID253), не на уровне модуля.
+extend = "../ruff.toml"
+
+[lint.flake8-tidy-imports.banned-api]
+"PySide6".msg = "Qt живёт только в /ui и /viewer (ARCHITECT.md §3)"
+"PySide6QtAds".msg = "QtAds живёт только в /ui (ARCHITECT.md §3)"
+"vtk".msg = "VTK живёт только в /viewer (ARCHITECT.md §3)"
+"vtkmodules".msg = "VTK живёт только в /viewer (ARCHITECT.md §3)"
+"pyqtgraph".msg = "PyQtGraph живёт только в /ui и /viewer (ARCHITECT.md §3)"
+"matplotlib".msg = "matplotlib живёт только в /ui и /viewer (ARCHITECT.md §3)"
+"ui".msg = "процедуры не импортируют UI (ARCHITECT.md §3)"
+"viewer".msg = "процедуры не импортируют VIEWER (ARCHITECT.md §3)"
+
+[lint.flake8-tidy-imports]
+# torch создаёт CUDA-контекст только в процессе воркера (ARCHITECT.md §3)
+banned-module-level-imports = ["torch"]

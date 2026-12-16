@@ -1,0 +1,100 @@
+name: install
+
+on:
+  push:
+    branches:
+      - dev
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+  release:
+    types:
+      - published
+
+permissions:
+  contents: read
+
+env:
+  QT_QPA_PLATFORM: offscreen
+
+jobs:
+  install-and-smoke:
+    name: install (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - ubuntu-24.04-arm
+          - windows-latest
+          - macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Системные библиотеки Qt
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libegl1 libgl1 libxkbcommon0 libxkbcommon-x11-0 \
+            libdbus-1-3 libfontconfig1 libxcb-cursor0
+
+      - name: Проверка коммита
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
+          echo "checked commit: ${GITHUB_SHA}"
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Установить LLVM (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          brew install llvm
+          echo "LLVM_DIR=$(brew --prefix llvm)" >> $GITHUB_ENV
+          echo "CMAKE_PREFIX_PATH=$(brew --prefix llvm)" >> $GITHUB_ENV
+
+      - name: Установка
+        run: uv run --locked seisflow --install
+        env:
+          SEISFLOW_DATA_ROOT: ${{ runner.temp }}/seisflow-smoke-data
+
+      - name: Фактическая платформа
+        run: |
+          echo "runner: ${RUNNER_OS} ${RUNNER_ARCH}"
+          uv run python -c "import platform; print('python:', platform.system(), platform.machine())"
+
+      - name: Проверка NATS
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${RUNNER_OS}" == "Windows" ]]; then
+            binary="bin/nats-server.exe"
+          else
+            binary="bin/nats-server"
+          fi
+          test -f "${binary}"
+          "${binary}" --version
+
+      - name: Qt-smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          export SEISFLOW_DATA_ROOT="${RUNNER_TEMP}/seisflow-smoke-data"
+          uv run --locked python main.py --smoke
+
+      - name: Логи при падении
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: install-logs-${{ matrix.os }}
+          path: ${{ runner.temp }}/seisflow-smoke-data/logs
+          if-no-files-found: ignore

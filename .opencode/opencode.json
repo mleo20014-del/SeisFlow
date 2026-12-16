@@ -1,0 +1,235 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "instructions": [
+    "AGENTS.md",
+    "ROADMAP.md",
+    "ARCHITECT.md"
+  ],
+  "default_agent": "plan-basic",
+  "share": "disabled",
+  "agent": {
+    "plan-basic": {
+      "mode": "primary",
+      "model": "opencode-go/minimax-m4",
+      "description": "Планировщик Feature стандартных зон и зон без отдельного план-агента",
+      "permission": {
+        "edit": "ask"
+      }
+    },
+    "plan-critical": {
+      "mode": "primary",
+      "model": "opencode-go/kimi-k3.1-pro",
+      "description": "Планировщик Feature критических зон",
+      "permission": {
+        "edit": "ask"
+      }
+    },
+    "github": {
+      "mode": "subagent",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "description": "Открывает Issues на GitHub",
+      "permission": {
+        "edit": "ask",
+        "bash": {
+          "*": "ask",
+          "gh issue*": "allow",
+          "git status*": "allow",
+          "git log*": "allow"
+        }
+      }
+    },
+    "build-basic": {
+      "mode": "primary",
+      "model": "opencode-go/deepseek-v4-pro",
+      "description": "Основной разработчик",
+      "permission": {
+        "edit": "allow",
+        "bash": {
+          "*": "ask",
+          "uv run pytest*": "allow",
+          "uv run ruff*": "allow",
+          "uv run mypy*": "allow",
+          "uv run pylint*": "allow",
+          "uv run python -m core.contracts.export*": "allow",
+          "uv run python lang/update_translations.py*": "allow",
+          "git status*": "allow",
+          "git diff*": "allow",
+          "git log*": "allow",
+          "git add*": "allow",
+          "git commit*": "allow"
+        }
+      }
+    },
+    "build-critical": {
+      "mode": "primary",
+      "model": "opencode-go/glm-5.3",
+      "description": "Разработчик критических зон",
+      "permission": {
+        "edit": "allow",
+        "bash": {
+          "*": "ask",
+          "uv run pytest*": "allow",
+          "uv run ruff*": "allow",
+          "uv run mypy*": "allow",
+          "uv run pylint*": "allow",
+          "uv run python -m core.contracts.export*": "allow",
+          "uv run python lang/update_translations.py*": "allow",
+          "git status*": "allow",
+          "git diff*": "allow",
+          "git log*": "allow",
+          "git add*": "allow",
+          "git commit*": "allow"
+        }
+      }
+    },
+    "review-basic": {
+      "mode": "subagent",
+      "model": "opencode-go/claude-haiku-5-5#high",
+      "description": "Основной ревьюер",
+      "permission": {
+        "edit": "deny",
+        "bash": {
+          "*": "deny",
+          "git status*": "allow",
+          "git diff*": "allow",
+          "git log*": "allow",
+          "git show*": "allow"
+        }
+      }
+    },
+    "review-critical": {
+      "mode": "subagent",
+      "model": "opencode-go/gpt-6-luna",
+      "description": "Ревьюер критических зон",
+      "permission": {
+        "edit": "deny",
+        "bash": {
+          "*": "deny",
+          "git status*": "allow",
+          "git diff*": "allow",
+          "git log*": "allow",
+          "git show*": "allow"
+        }
+      }
+    },
+    "doc": {
+      "mode": "subagent",
+      "model": "opencode-go/minimax-m3",
+      "description": "Пишет документацию",
+      "permission": {
+        "bash": {
+          "*": "deny",
+          "git status*": "allow",
+          "git log*": "allow",
+          "git diff*": "allow",
+          "git show*": "allow"
+        }
+      }
+    },
+    "accept": {
+      "mode": "subagent",
+      "model": "provod/claude-opus-5.5#high",
+      "description": "Независимая приёмка работы",
+      "permission": {
+        "edit": "allow",
+        "webfetch": "ask",
+        "bash": {
+          "*": "allow",
+          "git push*": "ask",
+          "git push origin dev": "allow",
+          "git -C * push origin dev": "allow",
+          "git checkout -- *": "ask",
+          "git checkout .*": "ask",
+          "git checkout -f*": "ask",
+          "git restore*": "ask",
+          "git switch*--discard-changes*": "ask",
+          "git switch -f*": "ask",
+          "git worktree remove*": "ask",
+          "uv lock --check*": "allow",
+          "uv cache clean*": "ask",
+          "rm -f*": "ask",
+          "pkill*": "ask",
+          "killall*": "ask",
+          "gh api*": "ask"
+        }
+      }
+    }
+  },
+  "mcp": {
+    "github": {
+      "type": "local",
+      "enabled": true,
+      "command": [
+        "/usr/bin/docker",
+        "run",
+        "-i",
+        "--rm",
+        "-e",
+        "GITHUB_PERSONAL_ACCESS_TOKEN={env:GITHUB_TOKEN}",
+        "ghcr.io/github/github-mcp-server"
+      ]
+    }
+  },
+  "permission": {
+    "bash": {
+      "git push*--force*": "deny",
+      "git push* -f*": "deny",
+      "git push* +*": "deny",
+      "git push*--mirror*": "deny",
+      "git push*--delete*": "deny",
+      "git push* -d *": "deny",
+      "git push* :*": "deny",
+      "git push* main*": "deny",
+      "git push*:main*": "deny",
+      "* git push*--force*": "deny",
+      "* git push* main*": "deny",
+      "git reset --hard*": "deny",
+      "git clean*": "deny",
+      "* git reset --hard*": "deny",
+      "* git clean*": "deny",
+      "git stash drop*": "deny",
+      "git stash clear*": "deny",
+      "git branch -D*": "deny",
+      "git tag -d*": "deny",
+      "git update-ref -d*": "deny",
+      "git reflog expire*": "deny",
+      "git prune*": "deny",
+      "git filter-branch*": "deny",
+      "git filter-repo*": "deny",
+      "rm -r*": "deny",
+      "rm -R*": "deny",
+      "rm --recursive*": "deny",
+      "rm * -r*": "deny",
+      "rm * -R*": "deny",
+      "* rm -r*": "deny",
+      "* rm -R*": "deny",
+      "find * -delete*": "deny",
+      "find * -exec rm*": "deny",
+      "shred*": "deny",
+      "dd *": "deny",
+      "mkfs*": "deny",
+      "wipefs*": "deny",
+      "truncate*": "deny",
+      "chmod -R*": "deny",
+      "chown -R*": "deny",
+      "sudo*": "deny",
+      "* sudo *": "deny",
+      "su *": "deny",
+      "doas*": "deny",
+      "shutdown*": "deny",
+      "reboot*": "deny",
+      "poweroff*": "deny",
+      "docker rm*": "deny",
+      "docker rmi*": "deny",
+      "docker system prune*": "deny",
+      "docker volume*": "deny",
+      "docker image prune*": "deny",
+      "gh repo delete*": "deny",
+      "gh repo archive*": "deny",
+      "gh release delete*": "deny",
+      "gh issue delete*": "deny",
+      "curl*| *sh*": "deny",
+      "wget*| *sh*": "deny"
+    }
+  }
+}
