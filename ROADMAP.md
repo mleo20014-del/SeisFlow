@@ -57,7 +57,7 @@
   - [x] `Issue 0.1.2.3`: Неблокирующее JSON-логирование (`QueueHandler`, `ContextVar("correlation_id")`, `SecretMaskingFilter`) и рабочий конвейер i18n (`lang/translator.py`, `update_translations.py`, `seisflow_ru` / `seisflow_en`). (#7)
 - [x] **Feature 0.1.3: Честный CI и кроссплатформенный установщик бинарников**
   - [x] `Issue 0.1.3.1`: Замена `.sh` / `.ps1` на Python CLI `seisflow --install` (`install_app/binaries.json` с SHA-256 для `nats-server`). (#8) (#10) (#11) (#12)
-  - [x] `Issue 0.1.3.2`: Рабочие workflows `ci.yml` и `install.yml` — полная матрица пяти таргетов на GitHub-hosted runner'ах при `push dev`, PR в `main` и ручном запуске `workflow_dispatch`; `install.yml` дополнительно на `release: published`. (#9) (#16)
+  - [x] `Issue 0.1.3.2`: Рабочие workflows `ci.yml` и `install.yml` — полная матрица на GitHub-hosted runner'ах (четыре таргета; macOS x86_64 временно вне CI — `ADR_CI.md`) при `push dev`, PR в `main` и ручном запуске `workflow_dispatch`; `install.yml` дополнительно на `release: published`. (#9) (#16)
 
 ### Epic 0.2: Проверка стыков технологий
 

@@ -28,7 +28,7 @@ description: CI SeisFlow на GitHub Actions — uv и lockfile, workflows ci.ym
 | `workflow_dispatch` | Linux, Windows, macOS | Ручной прогон полной матрицы |
 | release | по тегу | Установка и smoke из `install.yml` |
 
-Отдельного быстрого Linux-job нет: каждый запуск прогоняет полную матрицу пяти таргетов на GitHub-hosted runner'ах. `install.yml` запускается на тех же событиях (`push dev`, PR, ручной запуск) и на `release: published`.
+Отдельного быстрого Linux-job нет: каждый запуск прогоняет полную матрицу четырёх таргетов (`ubuntu-latest`, `ubuntu-24.04-arm`, `windows-latest`, `macos-latest`) на GitHub-hosted runner'ах; `macos-15-intel` временно исключён (`ADR_CI.md`). Тесты одинаковы на всех ОС: пропуск по ОС не используется, вывод подпроцессов декодируется явно (`encoding="utf-8"`). `install.yml` запускается на тех же событиях (`push dev`, PR, ручной запуск) и на `release: published`.
 
 GPU-тесты (`pytest -m gpu`) запускаются вручную на машине с GPU; результат прикладывается к приёмке. Self-hosted GPU-раннер — к облаку (Initiative 2).
 
