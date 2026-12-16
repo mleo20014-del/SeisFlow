@@ -1,0 +1,10 @@
+A     SKIP   DLPack torch <-> CuPy
+B     INFO   pylops FFT @ torch.Tensor
+B     INFO   pylops MatrixMult @ torch.Tensor
+B     INFO   pylops Convolve1D @ torch.Tensor
+C     SKIP   pylops на CuPy
+D     SKIP   torch -> pylops(CuPy) -> torch
+E     PASS   gpu запрошен, CUDA нет (имитация), strict=False
+E     PASS   gpu запрошен, CUDA нет (имитация), strict=True
+E     PASS   gpu запрошен, реальное окружение, strict=False
+E     PASS   gpu запрошен, реальное окружение, strict=True

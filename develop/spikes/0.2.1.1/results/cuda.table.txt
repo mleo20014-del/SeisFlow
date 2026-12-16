@@ -1,0 +1,21 @@
+A     PASS   DLPack float32_contiguous
+A     PASS   DLPack float32_stride2
+A     PASS   DLPack float32_transposed
+A     PASS   DLPack complex64_contiguous
+A     PASS   DLPack torch(stream) -> CuPy
+A     PASS   DLPack CuPy(stream) -> torch
+A     INFO   Контроль без рукопожатия DLPack
+B     INFO   pylops FFT @ torch.Tensor
+B     INFO   pylops MatrixMult @ torch.Tensor
+B     INFO   pylops Convolve1D @ torch.Tensor
+C     PASS   FFT 1D (rfft)
+C     PASS   FFT2D
+C     PASS   Convolve1D (hann 11)
+C     PASS   MatrixMult
+C     PASS   BPFILTER 20-60 Гц (FFT.H @ Diag @ FFT)
+D     PASS   torch -> pylops(CuPy) -> torch, блок 64 МБ
+D     PASS   torch -> pylops(CuPy) -> torch, блок 128 МБ
+E     PASS   gpu запрошен, CUDA нет (имитация), strict=False
+E     PASS   gpu запрошен, CUDA нет (имитация), strict=True
+E     PASS   gpu запрошен, реальное окружение, strict=False
+E     PASS   gpu запрошен, реальное окружение, strict=True
