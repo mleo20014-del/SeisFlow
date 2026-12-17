@@ -55,7 +55,7 @@ jobs:
       - name: Установить env зависимости
         run: uv sync --locked
 
-      - name: Фактическая платформа ОС
+      - name: Фактическая платформа
         run: |
           echo "runner: ${RUNNER_OS} ${RUNNER_ARCH}"
           uv run python -c "import platform; print('python:', platform.system(), platform.machine())"

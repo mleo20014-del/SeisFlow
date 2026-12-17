@@ -2,7 +2,7 @@
   "name": "seisflow-team",
   "displayName": "SeisFlow Dev Team",
   "version": "1.0.0",
-  "description": "Команда разработки SeisFlow по FDD (plan, build, review, github, doc, accept) с защитными хуками и Docker GitHub MCP.",
+  "description": "Команда разработки SeisFlow по FDD (plan, build, review, github, doc, accept) с защитными хуками и интеграцией с github-mcp-server.",
   "suggestedPrompts": [
     "Спланируй следующую Feature из ROADMAP.md (роль plan)",
     "Реализуй следующий Issue текущей Feature по плану (роль build)",

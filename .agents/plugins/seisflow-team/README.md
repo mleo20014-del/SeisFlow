@@ -13,13 +13,9 @@
 | `doc` | Субагент `doc` | Gemini 4 Hydrogen (`flash`) | Документация Epic в `/develop/docs/<epic-id>.md` и ADR |
 | `accept` | Субагент `accept` | Gemini 4 Neon (High) (`pro`) | Независимая приёмка Epic, тесты `/tests/tests_accept/`, `git push origin dev` после `ACCEPTED` |
 
-## Настройка Docker GitHub MCP
+## Подключение GitHub MCP
 
-Сервер `seisflow-github` в `mcp_config.json` объявляет переменную `GITHUB_TOKEN` (секрет не хранится в git):
-
-1. Откройте страницу плагина `seisflow-team` в **Skills & Customizations** Antigravity.
-2. Заполните поле **GitHub Personal Access Token** (`GITHUB_TOKEN`).
-3. Включите плагин переключателем (плагины с переменными стартуют выключенными до заполнения токена).
+Субагент `github` использует глобально подключённый в Antigravity сервер `github-mcp-server` (`~/.gemini/config/mcp_config.json`, образ `ghcr.io/github/github-mcp-server`). Дублирующий `mcp_config.json` внутри плагина не используется, чтобы плагин `seisflow-team` был включён автоматически при открытии репозитория.
 
 ## Защитные хуки (`hooks.json`)
 

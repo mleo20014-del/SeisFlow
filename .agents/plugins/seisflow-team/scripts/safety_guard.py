@@ -124,11 +124,11 @@ def _evaluate(payload: dict[str, Any]) -> dict[str, str]:
     """Оценивает вызов инструмента и возвращает решение для PreToolUse."""
     tool_call = payload.get("toolCall")
     if not isinstance(tool_call, dict):
-        return {}
+        return {"decision": "allow"}
     name = str(tool_call.get("name", ""))
     args = tool_call.get("args")
     if not isinstance(args, dict):
-        return {}
+        return {"decision": "allow"}
     roots = _workspace_roots(payload)
 
     if name in FILE_TOOLS:
@@ -141,19 +141,19 @@ def _evaluate(payload: dict[str, Any]) -> dict[str, str]:
                     "(личные материалы владельца)."
                 ),
             }
-        return {}
+        return {"decision": "allow"}
 
     if name == "run_command":
         cmd = args.get("CommandLine")
         if not isinstance(cmd, str):
-            return {}
+            return {"decision": "allow"}
         docs_err = _check_shell_docs(cmd, roots)
         if docs_err:
             return {"decision": "deny", "reason": docs_err}
         for pattern, reason in FORBIDDEN_COMMAND_PATTERNS:
             if pattern.search(cmd):
                 return {"decision": "deny", "reason": reason}
-    return {}
+    return {"decision": "allow"}
 
 
 def main() -> int:
@@ -162,7 +162,7 @@ def main() -> int:
         raw = sys.stdin.read()
         payload = json.loads(raw) if raw.strip() else {}
     except Exception:
-        print("{}")
+        print('{"decision": "allow"}')
         return 0
     result = _evaluate(payload if isinstance(payload, dict) else {})
     print(json.dumps(result, ensure_ascii=False))
