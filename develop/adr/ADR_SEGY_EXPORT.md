@@ -271,5 +271,4 @@ No-go нет. Расхождений, блокирующих Issue 1.2.2.2, не
 
 - `ARCHITECT.md` менять не требуется: все утверждения §9–10 подтверждены (с двумя
   уточнениями: требование `SAVE_SEGY_FILE_HEADER` на импорте и запас `memory_limit`).
-- ADR остаётся `proposed` до вердикта `ACCEPTED` приёмки Initiative 0; `doc` переводит
-  его в `accepted` после вердикта.
+- Переведён в статус `accepted` после вердикта `ACCEPTED` приёмки Epic 0.2 (`develop/accept/0.2.md`).

@@ -171,4 +171,4 @@ No-go нет. Расхождений, блокирующих Issue 1.2.2.1 и 1.
 ## Следствия
 
 - `pyproject.toml` и `uv.lock` содержат границу `cuda-bindings>=13.5.0`; `ci.yml` и `install.yml` проверяют её сборкой окружения на четырёх таргетах.
-- ADR остаётся `proposed` до вердикта `ACCEPTED` приёмки Initiative 0.
+- Переведён в статус `accepted` после вердикта `ACCEPTED` приёмки Epic 0.2 (`develop/accept/0.2.md`).
