@@ -1,0 +1,25 @@
+{
+  "mcpServers": {
+    "seisflow-github": {
+      "command": "docker",
+      "args": [
+        "run",
+        "-i",
+        "--rm",
+        "-e",
+        "GITHUB_PERSONAL_ACCESS_TOKEN",
+        "ghcr.io/github/github-mcp-server"
+      ],
+      "env": {
+        "GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_TOKEN}"
+      },
+      "variables": [
+        {
+          "name": "GITHUB_TOKEN",
+          "title": "GitHub Personal Access Token",
+          "description": "Токен GitHub с правами на Issues/репозиторий для работы субагента github через Docker MCP."
+        }
+      ]
+    }
+  }
+}

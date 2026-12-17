@@ -1,6 +1,6 @@
 # ADR: экспорт SEG-Y из Icechunk без промежуточной копии MDIO
 
-- **Статус:** proposed
+- **Статус:** accepted
 - **Дата:** 2026-12-16
 - **Принятие:** переводится в `accepted` агентом `doc` после вердикта `ACCEPTED` приёмки Initiative 0
 - **Решение:** результат спайка Issue 0.2.1.2; вывод go/no-go ниже
@@ -205,7 +205,7 @@ IBM-float реального профиля прошёл `IBM -> float32 -> IBM`
 | Случай | Источник | Текст / тип | Предлагаемый `error_code` |
 | --- | --- | --- | --- |
 | Неизвестный `snapshot_id` | `icechunk` `repo.readonly_session` | `SnapshotNotFoundError: snapshot id not found` (в сообщении id нормализуется: последний символ `0`; далее контекст Rust) | `SNAPSHOT_NOT_FOUND` |
-| Репозиторий отсутствует | `icechunk` `Repository.open` | `RepositoryNotFoundError: the repository doesn't exist` | `SNAPSHOT_NOT_FOUND` (или отдельный `REPOSITORY_NOT_FOUND`) |
+| Репозиторий отсутствует | `icechunk` `Repository.open` | `RepositoryNotFoundError: the repository doesn't exist` | `REPOSITORY_NOT_FOUND` |
 | Нет `segy_file_header` | `mdio` (или прототип до вызова mdio) | `mdio`: `MDIOMissingVariableError: MDIO does not contain SEG-Y file headers to write to output. Call mdio.update_segy_file_headers(...) to add textHeader and binaryHeader.` (текст по исходникам `mdio.segy.creation.mdio_spec_to_segy`, проверить в Issue 1.2.2.2); прототип: `SEGY_HEADER_MISSING` | `SEGY_HEADER_MISSING` |
 | Пустая `trace_mask` | `mdio.mdio_to_segy` (строка 112) | `ValueError: No traces will be written out. Live mask is empty.`; прототип поднимает то же сообщение до вызова `to_segy` | `EMPTY_TRACE_MASK` |
 

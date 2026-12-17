@@ -63,9 +63,9 @@
 
 Epic закрывает проверки, на которые ссылается `ARCHITECT.md`. Результаты нужны Issue 1.2.2.2 и 1.2.2.3.
 
-- [ ] **Feature 0.2.1: Spikes на критичных стыках**
-  - [ ] `Issue 0.2.1.1`: Проверка передачи данных CuPy ↔ torch без копирования через DLPack. Оператор `pylops` не принимает тензоры `torch`, результат умножения оператора на тензор — массив NumPy. Фиксируется поведение на CUDA и `DEVICE_FALLBACK` на macOS и AMD (процедуры на `pylops` идут на CPU). Ссылка из `ARCHITECT.md`, раздел «Процедуры, pylops и устройства».
-  - [ ] `Issue 0.2.1.2`: Проверка экспорта SEG-Y без промежуточной копии MDIO: `readonly_session(snapshot_id).store` → `xr.open_zarr` → `mdio.segy.blocked_io.to_segy` на ленивых массивах, склейка `mdio.segy.creation.concat_files`. Фиксируется RSS и отсутствие staging на диске. Ссылка из `ARCHITECT.md`, описание `EXPORT_SGY`.
+- [x] **Feature 0.2.1: Spikes на критичных стыках**
+  - [x] `Issue 0.2.1.1`: Проверка передачи данных CuPy ↔ torch без копирования через DLPack. Оператор `pylops` не принимает тензоры `torch`, результат умножения оператора на тензор — массив NumPy. Фиксируется поведение на CUDA и `DEVICE_FALLBACK` на macOS и AMD (процедуры на `pylops` идут на CPU). Ссылка из `ARCHITECT.md`, раздел «Процедуры, pylops и устройства».
+  - [x] `Issue 0.2.1.2`: Проверка экспорта SEG-Y без промежуточной копии MDIO: `readonly_session(snapshot_id).store` → `xr.open_zarr` → `mdio.segy.blocked_io.to_segy` на ленивых массивах, склейка `mdio.segy.creation.concat_files`. Фиксируется RSS и отсутствие staging на диске. Ссылка из `ARCHITECT.md`, описание `EXPORT_SGY`.
 
 ### ПРИЁМКА Initiative 0
 
