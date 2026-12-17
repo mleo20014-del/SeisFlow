@@ -1,0 +1,131 @@
+{
+  "$defs": {
+    "Actor": {
+      "additionalProperties": false,
+      "description": "Субъект, инициирующий команду или предложение.",
+      "properties": {
+        "id": {
+          "description": "Unique identifier of the authenticated actor.",
+          "minLength": 1,
+          "title": "Actor ID",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/ActorKind",
+          "description": "Actor category: human, agent, or system.",
+          "title": "Actor Kind"
+        }
+      },
+      "required": [
+        "id",
+        "kind"
+      ],
+      "title": "Actor",
+      "type": "object"
+    },
+    "ActorKind": {
+      "description": "Категория субъекта действия.",
+      "enum": [
+        "human",
+        "agent",
+        "system"
+      ],
+      "title": "ActorKind",
+      "type": "string"
+    },
+    "BranchBase": {
+      "additionalProperties": false,
+      "description": "Точка ответвления от родительской ветки.",
+      "properties": {
+        "branch_id": {
+          "description": "Parent branch identifier.",
+          "minLength": 1,
+          "title": "Base Branch ID",
+          "type": "string"
+        },
+        "revision": {
+          "description": "Parent branch revision at fork time.",
+          "minimum": 0,
+          "title": "Base Revision",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "branch_id",
+        "revision"
+      ],
+      "title": "BranchBase",
+      "type": "object"
+    },
+    "BranchKind": {
+      "description": "Вид ветки, определяющий политику доступа и слияния.",
+      "enum": [
+        "main",
+        "user",
+        "ai_assist"
+      ],
+      "title": "BranchKind",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Ветка версионирования графов, таблиц и наборов данных проекта.",
+  "properties": {
+    "archived": {
+      "default": false,
+      "description": "Whether the branch is archived (read-only).",
+      "title": "Archived",
+      "type": "boolean"
+    },
+    "base": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/BranchBase"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Fork origin (branch_id, revision) or null for root branch.",
+      "title": "Base"
+    },
+    "branch_id": {
+      "description": "Unique branch identifier within the project.",
+      "minLength": 1,
+      "title": "Branch ID",
+      "type": "string"
+    },
+    "kind": {
+      "$ref": "#/$defs/BranchKind",
+      "description": "Branch kind: main, user, or ai_assist.",
+      "title": "Branch Kind"
+    },
+    "owner_actor": {
+      "$ref": "#/$defs/Actor",
+      "description": "Actor owning this branch.",
+      "title": "Owner Actor"
+    },
+    "project_id": {
+      "description": "Owning project identifier.",
+      "minLength": 1,
+      "title": "Project ID",
+      "type": "string"
+    },
+    "schema_version": {
+      "default": "0.1",
+      "description": "Contract schema version in MAJOR.MINOR format.",
+      "pattern": "^\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "branch_id",
+    "project_id",
+    "kind",
+    "owner_actor"
+  ],
+  "title": "Branch",
+  "type": "object"
+}

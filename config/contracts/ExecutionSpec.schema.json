@@ -1,0 +1,845 @@
+{
+  "$defs": {
+    "DatasetRef": {
+      "additionalProperties": false,
+      "description": "Переносимая ссылка на версию набора данных в Icechunk/MDIO без секретов.",
+      "properties": {
+        "access_patterns": {
+          "default": [],
+          "description": "Available optimized access patterns (e.g., fast_inline).",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Access Patterns",
+          "type": "array"
+        },
+        "branch_hint": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional navigation hint; never used as a mutable data version.",
+          "title": "Branch Hint"
+        },
+        "chunks": {
+          "description": "Chunk sizes aligned with shape.",
+          "items": {
+            "exclusiveMinimum": 0,
+            "type": "integer"
+          },
+          "minItems": 1,
+          "title": "Chunks",
+          "type": "array"
+        },
+        "dataset_id": {
+          "description": "Logical dataset identifier within the project.",
+          "minLength": 1,
+          "title": "Dataset ID",
+          "type": "string"
+        },
+        "dtype": {
+          "description": "NumPy/Zarr dtype name of the variable.",
+          "minLength": 1,
+          "title": "Data Type",
+          "type": "string"
+        },
+        "group_path": {
+          "description": "MDIO group path inside the Icechunk repository.",
+          "minLength": 1,
+          "title": "Group Path",
+          "type": "string"
+        },
+        "location": {
+          "description": "Storage profile: local, s3:<profile>, or corp:<profile>.",
+          "pattern": "^(local|(s3|corp):[A-Za-z0-9][A-Za-z0-9._-]*)$",
+          "title": "Storage Location",
+          "type": "string"
+        },
+        "mdio_template": {
+          "description": "MDIO layout template name.",
+          "minLength": 1,
+          "title": "MDIO Template",
+          "type": "string"
+        },
+        "repo_uri": {
+          "description": "Icechunk repository URI without credentials or signed parameters.",
+          "minLength": 1,
+          "title": "Repository URI",
+          "type": "string"
+        },
+        "schema_version": {
+          "default": "0.1",
+          "description": "Contract schema version in MAJOR.MINOR format.",
+          "pattern": "^\\d+\\.\\d+$",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "shape": {
+          "description": "Array dimensions.",
+          "items": {
+            "exclusiveMinimum": 0,
+            "type": "integer"
+          },
+          "minItems": 1,
+          "title": "Shape",
+          "type": "array"
+        },
+        "snapshot_id": {
+          "description": "Pinned immutable Icechunk snapshot identifier (required).",
+          "minLength": 1,
+          "title": "Snapshot ID",
+          "type": "string"
+        },
+        "tag_hint": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional Icechunk tag navigation hint.",
+          "title": "Tag Hint"
+        },
+        "variable": {
+          "description": "Primary array variable name inside the MDIO group.",
+          "minLength": 1,
+          "title": "Variable",
+          "type": "string"
+        }
+      },
+      "required": [
+        "dataset_id",
+        "location",
+        "repo_uri",
+        "snapshot_id",
+        "group_path",
+        "mdio_template",
+        "variable",
+        "shape",
+        "chunks",
+        "dtype"
+      ],
+      "title": "DatasetRef",
+      "type": "object"
+    },
+    "Edge": {
+      "additionalProperties": false,
+      "description": "Направленное ребро между выходным и входным портами одного уровня.",
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/Endpoint",
+          "description": "Output endpoint.",
+          "title": "Source"
+        },
+        "target": {
+          "$ref": "#/$defs/Endpoint",
+          "description": "Input endpoint.",
+          "title": "Target"
+        }
+      },
+      "required": [
+        "source",
+        "target"
+      ],
+      "title": "Edge",
+      "type": "object"
+    },
+    "Endpoint": {
+      "additionalProperties": false,
+      "description": "Конечная точка ребра графа (нода/группа и порт).",
+      "properties": {
+        "node_id": {
+          "description": "Stable UUID of the node or group.",
+          "maxLength": 36,
+          "minLength": 32,
+          "title": "Node ID",
+          "type": "string"
+        },
+        "port_id": {
+          "description": "Stable port identifier.",
+          "minLength": 1,
+          "title": "Port ID",
+          "type": "string"
+        }
+      },
+      "required": [
+        "node_id",
+        "port_id"
+      ],
+      "title": "Endpoint",
+      "type": "object"
+    },
+    "GroupInputExposure": {
+      "additionalProperties": false,
+      "description": "Проброс входного порта группы на внутренние входные порты (fan-out).",
+      "properties": {
+        "group_port_id": {
+          "description": "Exposed input port identifier on the group boundary.",
+          "minLength": 1,
+          "title": "Group Port ID",
+          "type": "string"
+        },
+        "targets": {
+          "description": "Internal leaf input endpoints receiving data from this port.",
+          "items": {
+            "$ref": "#/$defs/Endpoint"
+          },
+          "minItems": 1,
+          "title": "Targets",
+          "type": "array"
+        }
+      },
+      "required": [
+        "group_port_id",
+        "targets"
+      ],
+      "title": "GroupInputExposure",
+      "type": "object"
+    },
+    "GroupOutputExposure": {
+      "additionalProperties": false,
+      "description": "Проброс одного внутреннего выходного порта наружу на границу группы.",
+      "properties": {
+        "group_port_id": {
+          "description": "Exposed output port identifier on the group boundary.",
+          "minLength": 1,
+          "title": "Group Port ID",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/Endpoint",
+          "description": "Single internal leaf output endpoint.",
+          "title": "Source"
+        }
+      },
+      "required": [
+        "group_port_id",
+        "source"
+      ],
+      "title": "GroupOutputExposure",
+      "type": "object"
+    },
+    "GroupSpec": {
+      "additionalProperties": false,
+      "description": "Спецификация группы одного уровня вложенности.",
+      "properties": {
+        "group_id": {
+          "description": "Stable UUID of the group.",
+          "maxLength": 36,
+          "minLength": 32,
+          "title": "Group ID",
+          "type": "string"
+        },
+        "inputs": {
+          "default": [],
+          "description": "Group input ports mapped to internal leaf input endpoints.",
+          "items": {
+            "$ref": "#/$defs/GroupInputExposure"
+          },
+          "title": "Input Exposures",
+          "type": "array"
+        },
+        "outputs": {
+          "default": [],
+          "description": "Group output ports mapped from internal leaf output endpoints.",
+          "items": {
+            "$ref": "#/$defs/GroupOutputExposure"
+          },
+          "title": "Output Exposures",
+          "type": "array"
+        },
+        "subgraph": {
+          "$ref": "#/$defs/SubGraph",
+          "description": "Leaf-only subgraph encapsulated by this group."
+        },
+        "title": {
+          "default": "",
+          "description": "Semantic group label stored in revision, excluded from hashes.",
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "group_id"
+      ],
+      "title": "GroupSpec",
+      "type": "object"
+    },
+    "ImplementationDigestRef": {
+      "additionalProperties": false,
+      "description": "Зафиксированный digest реализации конкретного типа ноды.",
+      "properties": {
+        "implementation_digest": {
+          "description": "SHA-256 digest of node implementation and numeric_deps.",
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Implementation Digest",
+          "type": "string"
+        },
+        "implementation_version": {
+          "description": "Semantic version of node implementation.",
+          "minLength": 1,
+          "title": "Implementation Version",
+          "type": "string"
+        },
+        "node_schema_version": {
+          "description": "Parameter schema version.",
+          "pattern": "^\\d+\\.\\d+$",
+          "title": "Node Schema Version",
+          "type": "string"
+        },
+        "node_type": {
+          "description": "Registered leaf node type identifier.",
+          "minLength": 1,
+          "title": "Node Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "node_type",
+        "node_schema_version",
+        "implementation_version",
+        "implementation_digest"
+      ],
+      "title": "ImplementationDigestRef",
+      "type": "object"
+    },
+    "JobClass": {
+      "description": "Класс задания (RUN — основной расчёт, PREVIEW — интерактивный предпросмотр).",
+      "enum": [
+        "RUN",
+        "PREVIEW"
+      ],
+      "title": "JobClass",
+      "type": "string"
+    },
+    "ManagerConfigSnapshot": {
+      "additionalProperties": false,
+      "description": "Зафиксированная конфигурация MANAGER на момент запуска задания.",
+      "properties": {
+        "limits": {
+          "$ref": "#/$defs/ManagerLimits",
+          "description": "Resolved absolute worker resource limits.",
+          "title": "Limits"
+        },
+        "parallelism": {
+          "$ref": "#/$defs/ManagerParallelism",
+          "description": "Concurrency limits for jobs and segments.",
+          "title": "Parallelism"
+        },
+        "placement_default": {
+          "$ref": "#/$defs/PlacementHint",
+          "description": "Default cluster and storage location placement.",
+          "title": "Default Placement"
+        },
+        "retries": {
+          "default": 0,
+          "description": "Internal Dask task retries within the same attempt.",
+          "minimum": 0,
+          "title": "Retries",
+          "type": "integer"
+        },
+        "service_class": {
+          "$ref": "#/$defs/ServiceClass",
+          "default": "high",
+          "description": "Queue priority class: high or low.",
+          "title": "Service Class"
+        },
+        "survey_order": {
+          "default": [],
+          "description": "Optional ordering of survey profiles.",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Survey Order",
+          "type": "array"
+        }
+      },
+      "required": [
+        "limits",
+        "parallelism"
+      ],
+      "title": "ManagerConfigSnapshot",
+      "type": "object"
+    },
+    "ManagerLimits": {
+      "additionalProperties": false,
+      "description": "Абсолютные лимиты ресурсов, вычисленные MANAGER из процентов настроек.",
+      "properties": {
+        "gpu_workers": {
+          "default": 0,
+          "description": "Number of GPU workers allocated for the job.",
+          "minimum": 0,
+          "title": "GPU Workers",
+          "type": "integer"
+        },
+        "memory_per_worker_bytes": {
+          "description": "Absolute per-worker memory limit in bytes.",
+          "exclusiveMinimum": 0,
+          "title": "Memory Per Worker (bytes)",
+          "type": "integer"
+        },
+        "n_workers": {
+          "description": "Number of local/cluster CPU workers.",
+          "minimum": 1,
+          "title": "CPU Workers",
+          "type": "integer"
+        },
+        "wall_time_s": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional job wall-clock limit in seconds.",
+          "title": "Wall Time (s)"
+        }
+      },
+      "required": [
+        "memory_per_worker_bytes",
+        "n_workers"
+      ],
+      "title": "ManagerLimits",
+      "type": "object"
+    },
+    "ManagerParallelism": {
+      "additionalProperties": false,
+      "description": "Лимиты параллелизма заданий и сегментов в MANAGER.",
+      "properties": {
+        "max_concurrent_jobs": {
+          "description": "Maximum number of concurrently executing jobs.",
+          "minimum": 1,
+          "title": "Max Concurrent Jobs",
+          "type": "integer"
+        },
+        "max_concurrent_segments": {
+          "description": "Maximum number of concurrently executing DAG segments.",
+          "minimum": 1,
+          "title": "Max Concurrent Segments",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "max_concurrent_segments",
+        "max_concurrent_jobs"
+      ],
+      "title": "ManagerParallelism",
+      "type": "object"
+    },
+    "NodeInstance": {
+      "additionalProperties": false,
+      "description": "Экземпляр листовой ноды в графе или подграфе.",
+      "properties": {
+        "node_id": {
+          "description": "Stable UUID unique across the entire WorkGraph.",
+          "maxLength": 36,
+          "minLength": 32,
+          "title": "Node ID",
+          "type": "string"
+        },
+        "node_schema_version": {
+          "description": "Parameter schema version in MAJOR.MINOR format.",
+          "pattern": "^\\d+\\.\\d+$",
+          "title": "Node Schema Version",
+          "type": "string"
+        },
+        "node_type": {
+          "description": "Registered leaf node type identifier.",
+          "minLength": 1,
+          "title": "Node Type",
+          "type": "string"
+        },
+        "params": {
+          "additionalProperties": true,
+          "description": "JSON parameter values matching the node schema.",
+          "title": "Parameters",
+          "type": "object"
+        },
+        "placement": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PlacementHint"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional compute placement hint.",
+          "title": "Placement"
+        },
+        "title": {
+          "default": "",
+          "description": "Semantic display label stored in revision, excluded from hashes.",
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "node_id",
+        "node_type",
+        "node_schema_version"
+      ],
+      "title": "NodeInstance",
+      "type": "object"
+    },
+    "PlacementHint": {
+      "additionalProperties": false,
+      "description": "Указание на размещение вычислений ноды.",
+      "properties": {
+        "cluster": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Target cluster profile identifier (e.g., local, cloud:<name>).",
+          "title": "Cluster"
+        },
+        "device": {
+          "anyOf": [
+            {
+              "enum": [
+                "cpu",
+                "gpu",
+                "auto"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Requested compute device: cpu, gpu, or auto.",
+          "title": "Device"
+        },
+        "location": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Target storage location profile.",
+          "title": "Location"
+        },
+        "strict_device": {
+          "default": false,
+          "description": "Fail with DEVICE_UNAVAILABLE instead of falling back to CPU.",
+          "title": "Strict Device",
+          "type": "boolean"
+        }
+      },
+      "title": "PlacementHint",
+      "type": "object"
+    },
+    "ServiceClass": {
+      "description": "Приоритет обслуживания задания в очередях WORK.",
+      "enum": [
+        "high",
+        "low"
+      ],
+      "title": "ServiceClass",
+      "type": "string"
+    },
+    "SubGraph": {
+      "additionalProperties": false,
+      "description": "Внутренний граф группы; содержит только листовые ноды (без рекурсии).",
+      "properties": {
+        "edges": {
+          "default": [],
+          "description": "Internal edges between leaf nodes of the group.",
+          "items": {
+            "$ref": "#/$defs/Edge"
+          },
+          "title": "Edges",
+          "type": "array"
+        },
+        "nodes": {
+          "default": [],
+          "description": "Leaf node instances inside the group.",
+          "items": {
+            "$ref": "#/$defs/NodeInstance"
+          },
+          "title": "Nodes",
+          "type": "array"
+        }
+      },
+      "title": "SubGraph",
+      "type": "object"
+    },
+    "TableInputRef": {
+      "additionalProperties": false,
+      "description": "Закреплённая ссылка на неизменяемую ревизию TableObject ветки.",
+      "properties": {
+        "object_id": {
+          "description": "Identifier of the branch TableObject.",
+          "minLength": 1,
+          "title": "Table Object ID",
+          "type": "string"
+        },
+        "revision": {
+          "description": "Pinned immutable revision of the TableObject.",
+          "minimum": 0,
+          "title": "Table Revision",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "object_id",
+        "revision"
+      ],
+      "title": "TableInputRef",
+      "type": "object"
+    },
+    "WorkGraph": {
+      "additionalProperties": false,
+      "description": "Доменный граф обработки ветки (без визуального оформления Layout).",
+      "properties": {
+        "branch_id": {
+          "description": "Owning branch identifier.",
+          "minLength": 1,
+          "title": "Branch ID",
+          "type": "string"
+        },
+        "edges": {
+          "default": [],
+          "description": "Root-level edges connecting root nodes and group ports.",
+          "items": {
+            "$ref": "#/$defs/Edge"
+          },
+          "title": "Root Edges",
+          "type": "array"
+        },
+        "graph_id": {
+          "description": "Unique graph identifier within the branch.",
+          "minLength": 1,
+          "title": "Graph ID",
+          "type": "string"
+        },
+        "groups": {
+          "default": [],
+          "description": "Root-level groups (one nesting level).",
+          "items": {
+            "$ref": "#/$defs/GroupSpec"
+          },
+          "title": "Groups",
+          "type": "array"
+        },
+        "nodes": {
+          "default": [],
+          "description": "Root-level leaf nodes.",
+          "items": {
+            "$ref": "#/$defs/NodeInstance"
+          },
+          "title": "Root Nodes",
+          "type": "array"
+        },
+        "schema_version": {
+          "default": "0.1",
+          "description": "Contract schema version in MAJOR.MINOR format.",
+          "pattern": "^\\d+\\.\\d+$",
+          "title": "Schema Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "branch_id",
+        "graph_id"
+      ],
+      "title": "WorkGraph",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Неизменяемая спецификация запуска задания, хранимая в Project DB.",
+  "properties": {
+    "attempt": {
+      "description": "Monotonic attempt number assigned by CORE.",
+      "minimum": 1,
+      "title": "Attempt",
+      "type": "integer"
+    },
+    "branch_id": {
+      "description": "Branch identifier.",
+      "minLength": 1,
+      "title": "Branch ID",
+      "type": "string"
+    },
+    "cluster_profile_refs": {
+      "default": [],
+      "description": "Referenced cluster profile names without credentials.",
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Cluster Profile Refs",
+      "type": "array"
+    },
+    "command_id": {
+      "description": "Idempotency key of the RunGraph/RetryJob command.",
+      "maxLength": 36,
+      "minLength": 32,
+      "title": "Command ID",
+      "type": "string"
+    },
+    "correlation_id": {
+      "description": "End-to-end correlation identifier.",
+      "minLength": 1,
+      "title": "Correlation ID",
+      "type": "string"
+    },
+    "created_at": {
+      "description": "UTC creation timestamp.",
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "graph": {
+      "$ref": "#/$defs/WorkGraph",
+      "description": "Frozen domain graph snapshot."
+    },
+    "graph_hash": {
+      "description": "Canonical semantic hash of the pinned graph.",
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Graph Hash",
+      "type": "string"
+    },
+    "graph_id": {
+      "description": "Graph identifier.",
+      "minLength": 1,
+      "title": "Graph ID",
+      "type": "string"
+    },
+    "graph_revision": {
+      "description": "Pinned graph revision.",
+      "minimum": 0,
+      "title": "Graph Revision",
+      "type": "integer"
+    },
+    "implementation_digests": {
+      "default": [],
+      "description": "Pinned node implementation digests for reproducibility.",
+      "items": {
+        "$ref": "#/$defs/ImplementationDigestRef"
+      },
+      "title": "Implementation Digests",
+      "type": "array"
+    },
+    "job_class": {
+      "$ref": "#/$defs/JobClass",
+      "default": "RUN",
+      "description": "Execution class: RUN or PREVIEW.",
+      "title": "Job Class"
+    },
+    "job_id": {
+      "description": "Unique job identifier (UUIDv7).",
+      "maxLength": 36,
+      "minLength": 32,
+      "title": "Job ID",
+      "type": "string"
+    },
+    "manager_config": {
+      "$ref": "#/$defs/ManagerConfigSnapshot",
+      "description": "Frozen MANAGER configuration for this execution.",
+      "title": "Manager Config"
+    },
+    "manager_config_revision": {
+      "description": "Revision identifier of manager_config.",
+      "minLength": 1,
+      "title": "Manager Config Revision",
+      "type": "string"
+    },
+    "pinned_inputs": {
+      "default": [],
+      "description": "External DatasetRef inputs with mandatory snapshot_id.",
+      "items": {
+        "$ref": "#/$defs/DatasetRef"
+      },
+      "title": "Pinned Inputs",
+      "type": "array"
+    },
+    "pinned_tables": {
+      "default": [],
+      "description": "Pinned TableObject revisions used by the job.",
+      "items": {
+        "$ref": "#/$defs/TableInputRef"
+      },
+      "title": "Pinned Tables",
+      "type": "array"
+    },
+    "project_id": {
+      "description": "Project identifier.",
+      "minLength": 1,
+      "title": "Project ID",
+      "type": "string"
+    },
+    "registry_revision": {
+      "description": "Immutable node registry snapshot revision.",
+      "minLength": 1,
+      "title": "Registry Revision",
+      "type": "string"
+    },
+    "schema_version": {
+      "default": "0.1",
+      "description": "Contract schema version in MAJOR.MINOR format.",
+      "pattern": "^\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "selected_outputs": {
+      "description": "Target output endpoints determining ancestor closure.",
+      "items": {
+        "$ref": "#/$defs/Endpoint"
+      },
+      "minItems": 1,
+      "title": "Selected Outputs",
+      "type": "array"
+    }
+  },
+  "required": [
+    "job_id",
+    "attempt",
+    "command_id",
+    "correlation_id",
+    "project_id",
+    "branch_id",
+    "graph_id",
+    "graph_revision",
+    "graph_hash",
+    "graph",
+    "selected_outputs",
+    "manager_config_revision",
+    "manager_config",
+    "registry_revision",
+    "created_at"
+  ],
+  "title": "ExecutionSpec",
+  "type": "object"
+}

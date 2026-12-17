@@ -1,0 +1,32 @@
+{
+  "additionalProperties": false,
+  "description": "Результат постановки предложения на одобрение человека (HITL).",
+  "properties": {
+    "proposal_id": {
+      "description": "Identifier of the stored HITL proposal.",
+      "maxLength": 36,
+      "minLength": 32,
+      "title": "Proposal ID",
+      "type": "string"
+    },
+    "schema_version": {
+      "default": "0.1",
+      "description": "Contract schema version in MAJOR.MINOR format.",
+      "pattern": "^\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "status": {
+      "const": "pending_approval",
+      "default": "pending_approval",
+      "description": "Pending human approval outcome.",
+      "title": "Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "proposal_id"
+  ],
+  "title": "CommandPendingApproval",
+  "type": "object"
+}

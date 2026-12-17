@@ -1,0 +1,473 @@
+{
+  "$defs": {
+    "DatasetRef": {
+      "additionalProperties": false,
+      "description": "Переносимая ссылка на версию набора данных в Icechunk/MDIO без секретов.",
+      "properties": {
+        "access_patterns": {
+          "default": [],
+          "description": "Available optimized access patterns (e.g., fast_inline).",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Access Patterns",
+          "type": "array"
+        },
+        "branch_hint": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional navigation hint; never used as a mutable data version.",
+          "title": "Branch Hint"
+        },
+        "chunks": {
+          "description": "Chunk sizes aligned with shape.",
+          "items": {
+            "exclusiveMinimum": 0,
+            "type": "integer"
+          },
+          "minItems": 1,
+          "title": "Chunks",
+          "type": "array"
+        },
+        "dataset_id": {
+          "description": "Logical dataset identifier within the project.",
+          "minLength": 1,
+          "title": "Dataset ID",
+          "type": "string"
+        },
+        "dtype": {
+          "description": "NumPy/Zarr dtype name of the variable.",
+          "minLength": 1,
+          "title": "Data Type",
+          "type": "string"
+        },
+        "group_path": {
+          "description": "MDIO group path inside the Icechunk repository.",
+          "minLength": 1,
+          "title": "Group Path",
+          "type": "string"
+        },
+        "location": {
+          "description": "Storage profile: local, s3:<profile>, or corp:<profile>.",
+          "pattern": "^(local|(s3|corp):[A-Za-z0-9][A-Za-z0-9._-]*)$",
+          "title": "Storage Location",
+          "type": "string"
+        },
+        "mdio_template": {
+          "description": "MDIO layout template name.",
+          "minLength": 1,
+          "title": "MDIO Template",
+          "type": "string"
+        },
+        "repo_uri": {
+          "description": "Icechunk repository URI without credentials or signed parameters.",
+          "minLength": 1,
+          "title": "Repository URI",
+          "type": "string"
+        },
+        "schema_version": {
+          "default": "0.1",
+          "description": "Contract schema version in MAJOR.MINOR format.",
+          "pattern": "^\\d+\\.\\d+$",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "shape": {
+          "description": "Array dimensions.",
+          "items": {
+            "exclusiveMinimum": 0,
+            "type": "integer"
+          },
+          "minItems": 1,
+          "title": "Shape",
+          "type": "array"
+        },
+        "snapshot_id": {
+          "description": "Pinned immutable Icechunk snapshot identifier (required).",
+          "minLength": 1,
+          "title": "Snapshot ID",
+          "type": "string"
+        },
+        "tag_hint": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional Icechunk tag navigation hint.",
+          "title": "Tag Hint"
+        },
+        "variable": {
+          "description": "Primary array variable name inside the MDIO group.",
+          "minLength": 1,
+          "title": "Variable",
+          "type": "string"
+        }
+      },
+      "required": [
+        "dataset_id",
+        "location",
+        "repo_uri",
+        "snapshot_id",
+        "group_path",
+        "mdio_template",
+        "variable",
+        "shape",
+        "chunks",
+        "dtype"
+      ],
+      "title": "DatasetRef",
+      "type": "object"
+    },
+    "ErrorPayload": {
+      "additionalProperties": false,
+      "description": "Типизированное описание доменной или исполнительной ошибки.",
+      "properties": {
+        "correlation_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "End-to-end correlation identifier for log tracing.",
+          "title": "Correlation ID"
+        },
+        "error_code": {
+          "description": "Stable machine-readable error code.",
+          "pattern": "^[A-Z][A-Z0-9_]*$",
+          "title": "Error Code",
+          "type": "string"
+        },
+        "node_path": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Logical path of the failing node (group_id/node_id or node_id).",
+          "title": "Node Path"
+        },
+        "operation_index": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Zero-based index of the failing operation inside GraphPatch.",
+          "title": "Operation Index"
+        },
+        "params": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": "Safe scalar parameters for client-side message formatting.",
+          "title": "Error Parameters",
+          "type": "object"
+        },
+        "port_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Identifier of the failing port when applicable.",
+          "title": "Port ID"
+        },
+        "traceback_ref": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Reference to bounded diagnostic traceback stored out-of-band.",
+          "title": "Traceback Reference"
+        }
+      },
+      "required": [
+        "error_code"
+      ],
+      "title": "ErrorPayload",
+      "type": "object"
+    },
+    "NodeExecutionStatus": {
+      "description": "Терминальный статус исполнения листовой ноды в попытке задания.",
+      "enum": [
+        "SUCCEEDED",
+        "FAILED",
+        "CANCELLED",
+        "SKIPPED_CACHED",
+        "SKIPPED_CULLED"
+      ],
+      "title": "NodeExecutionStatus",
+      "type": "string"
+    },
+    "NodeOutputRef": {
+      "additionalProperties": false,
+      "description": "Ссылка на материализованный выходной набор данных ноды.",
+      "properties": {
+        "dataset_ref": {
+          "$ref": "#/$defs/DatasetRef",
+          "description": "Pinned DatasetRef committed to Icechunk.",
+          "title": "Dataset Ref"
+        },
+        "output_port": {
+          "description": "Output port identifier.",
+          "minLength": 1,
+          "title": "Output Port",
+          "type": "string"
+        }
+      },
+      "required": [
+        "output_port",
+        "dataset_ref"
+      ],
+      "title": "NodeOutputRef",
+      "type": "object"
+    },
+    "NodeTimings": {
+      "additionalProperties": false,
+      "description": "Временные метки этапов исполнения листовой ноды.",
+      "properties": {
+        "finished": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "UTC timestamp when execution reached terminal status.",
+          "title": "Finished At"
+        },
+        "queued": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "UTC timestamp when the node entered queue.",
+          "title": "Queued At"
+        },
+        "started": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "UTC timestamp when execution started.",
+          "title": "Started At"
+        }
+      },
+      "title": "NodeTimings",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Идемпотентный результат исполнения листовой ноды (ключ: job, node, attempt).",
+  "properties": {
+    "actual_device": {
+      "anyOf": [
+        {
+          "enum": [
+            "cpu",
+            "gpu"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Actual device where computation ran (cpu or gpu).",
+      "title": "Actual Device"
+    },
+    "attempt": {
+      "description": "Attempt number assigned by CORE.",
+      "minimum": 1,
+      "title": "Attempt",
+      "type": "integer"
+    },
+    "device_fallback": {
+      "default": false,
+      "description": "True when GPU was requested and execution fell back to CPU.",
+      "title": "Device Fallback",
+      "type": "boolean"
+    },
+    "error": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ErrorPayload"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Structured error payload when status is FAILED.",
+      "title": "Error"
+    },
+    "job_id": {
+      "description": "Owning job identifier.",
+      "maxLength": 36,
+      "minLength": 32,
+      "title": "Job ID",
+      "type": "string"
+    },
+    "message_id": {
+      "description": "Unique UUIDv7 message identifier (Nats-Msg-Id).",
+      "maxLength": 36,
+      "minLength": 32,
+      "title": "Message ID",
+      "type": "string"
+    },
+    "node_hash": {
+      "description": "Canonical semantic hash computed for this node.",
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Node Hash",
+      "type": "string"
+    },
+    "node_id": {
+      "description": "Leaf node identifier.",
+      "maxLength": 36,
+      "minLength": 32,
+      "title": "Node ID",
+      "type": "string"
+    },
+    "outputs": {
+      "default": [],
+      "description": "Materialized output dataset references (empty for lazy nodes).",
+      "items": {
+        "$ref": "#/$defs/NodeOutputRef"
+      },
+      "title": "Outputs",
+      "type": "array"
+    },
+    "schema_version": {
+      "default": "0.1",
+      "description": "Contract schema version in MAJOR.MINOR format.",
+      "pattern": "^\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "segment_id": {
+      "description": "Deterministic identifier of the compiled execution segment.",
+      "minLength": 1,
+      "title": "Segment ID",
+      "type": "string"
+    },
+    "stats": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "integer"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "description": "Small scalar summary statistics (no arrays).",
+      "title": "Statistics",
+      "type": "object"
+    },
+    "status": {
+      "$ref": "#/$defs/NodeExecutionStatus",
+      "description": "Terminal execution status of the node.",
+      "title": "Status"
+    },
+    "timings": {
+      "$ref": "#/$defs/NodeTimings",
+      "description": "Execution lifecycle timestamps.",
+      "title": "Timings"
+    }
+  },
+  "required": [
+    "message_id",
+    "job_id",
+    "node_id",
+    "attempt",
+    "segment_id",
+    "node_hash",
+    "status"
+  ],
+  "title": "NodeResult",
+  "type": "object"
+}

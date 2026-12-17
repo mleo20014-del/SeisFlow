@@ -1,0 +1,210 @@
+{
+  "$defs": {
+    "Actor": {
+      "additionalProperties": false,
+      "description": "Субъект, инициирующий команду или предложение.",
+      "properties": {
+        "id": {
+          "description": "Unique identifier of the authenticated actor.",
+          "minLength": 1,
+          "title": "Actor ID",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/ActorKind",
+          "description": "Actor category: human, agent, or system.",
+          "title": "Actor Kind"
+        }
+      },
+      "required": [
+        "id",
+        "kind"
+      ],
+      "title": "Actor",
+      "type": "object"
+    },
+    "ActorKind": {
+      "description": "Категория субъекта действия.",
+      "enum": [
+        "human",
+        "agent",
+        "system"
+      ],
+      "title": "ActorKind",
+      "type": "string"
+    },
+    "AggregateKind": {
+      "description": "Тип доменного агрегата в Envelope.",
+      "enum": [
+        "graph",
+        "node",
+        "job",
+        "project",
+        "branch",
+        "table",
+        "dataset"
+      ],
+      "title": "AggregateKind",
+      "type": "string"
+    },
+    "MessageKind": {
+      "description": "Вид сообщения управляющей плоскости.",
+      "enum": [
+        "PROPOSAL",
+        "COMMAND",
+        "EVENT"
+      ],
+      "title": "MessageKind",
+      "type": "string"
+    },
+    "MessageSource": {
+      "description": "Источник сообщения.",
+      "enum": [
+        "UI",
+        "AI",
+        "SYSTEM"
+      ],
+      "title": "MessageSource",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Единый конверт Proposal / Command / Event управляющей плоскости.",
+  "properties": {
+    "actor": {
+      "$ref": "#/$defs/Actor",
+      "description": "Actor identity derived from authenticated session."
+    },
+    "aggregate": {
+      "$ref": "#/$defs/AggregateKind",
+      "description": "Domain aggregate targeted by the message.",
+      "title": "Aggregate"
+    },
+    "aggregate_id": {
+      "description": "Identifier of the targeted aggregate instance.",
+      "minLength": 1,
+      "title": "Aggregate ID",
+      "type": "string"
+    },
+    "causation_id": {
+      "anyOf": [
+        {
+          "maxLength": 36,
+          "minLength": 32,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Message ID of the direct cause of this message.",
+      "title": "Causation ID"
+    },
+    "command_id": {
+      "description": "Idempotency key (UUIDv7) for command deduplication.",
+      "maxLength": 36,
+      "minLength": 32,
+      "title": "Command ID",
+      "type": "string"
+    },
+    "correlation_id": {
+      "description": "End-to-end correlation identifier across processes.",
+      "minLength": 1,
+      "title": "Correlation ID",
+      "type": "string"
+    },
+    "created_at": {
+      "description": "UTC timestamp recorded for audit purposes only.",
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "expected_revision": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Expected aggregate revision for CAS; null only on creation.",
+      "title": "Expected Revision"
+    },
+    "kind": {
+      "$ref": "#/$defs/MessageKind",
+      "description": "Envelope kind: PROPOSAL, COMMAND, or EVENT.",
+      "title": "Message Kind"
+    },
+    "message_id": {
+      "description": "Unique UUIDv7 message identifier used as Nats-Msg-Id.",
+      "maxLength": 36,
+      "minLength": 32,
+      "title": "Message ID",
+      "type": "string"
+    },
+    "payload": {
+      "additionalProperties": true,
+      "description": "Serialized JSON payload matching payload_type.",
+      "title": "Payload",
+      "type": "object"
+    },
+    "payload_type": {
+      "description": "Registered wire contract name describing payload structure.",
+      "minLength": 1,
+      "title": "Payload Type",
+      "type": "string"
+    },
+    "project_id": {
+      "description": "Target project identifier.",
+      "minLength": 1,
+      "title": "Project ID",
+      "type": "string"
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Human-readable rationale; required for AI/agent messages.",
+      "title": "Reason"
+    },
+    "schema_version": {
+      "default": "0.1",
+      "description": "Contract schema version in MAJOR.MINOR format.",
+      "pattern": "^\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "source": {
+      "$ref": "#/$defs/MessageSource",
+      "description": "Originating channel: UI, AI, or SYSTEM.",
+      "title": "Source"
+    }
+  },
+  "required": [
+    "message_id",
+    "command_id",
+    "kind",
+    "project_id",
+    "aggregate",
+    "aggregate_id",
+    "actor",
+    "source",
+    "correlation_id",
+    "created_at",
+    "payload_type",
+    "payload"
+  ],
+  "title": "Envelope",
+  "type": "object"
+}

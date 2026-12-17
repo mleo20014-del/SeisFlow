@@ -1,0 +1,71 @@
+{
+  "$defs": {
+    "JobClass": {
+      "description": "Класс задания (RUN — основной расчёт, PREVIEW — интерактивный предпросмотр).",
+      "enum": [
+        "RUN",
+        "PREVIEW"
+      ],
+      "title": "JobClass",
+      "type": "string"
+    },
+    "ServiceClass": {
+      "description": "Приоритет обслуживания задания в очередях WORK.",
+      "enum": [
+        "high",
+        "low"
+      ],
+      "title": "ServiceClass",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Ссылочное сообщение в поток WORK вместо передачи тела ExecutionSpec.",
+  "properties": {
+    "attempt": {
+      "description": "Target attempt number.",
+      "minimum": 1,
+      "title": "Attempt",
+      "type": "integer"
+    },
+    "job_class": {
+      "$ref": "#/$defs/JobClass",
+      "default": "RUN",
+      "description": "Execution class: RUN or PREVIEW.",
+      "title": "Job Class"
+    },
+    "job_id": {
+      "description": "Target job identifier.",
+      "maxLength": 36,
+      "minLength": 32,
+      "title": "Job ID",
+      "type": "string"
+    },
+    "schema_version": {
+      "default": "0.1",
+      "description": "Contract schema version in MAJOR.MINOR format.",
+      "pattern": "^\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "service_class": {
+      "$ref": "#/$defs/ServiceClass",
+      "description": "Queue priority class: high or low.",
+      "title": "Service Class"
+    },
+    "spec_digest": {
+      "description": "SHA-256 digest of the canonical ExecutionSpec body.",
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Spec Digest",
+      "type": "string"
+    }
+  },
+  "required": [
+    "job_id",
+    "attempt",
+    "spec_digest",
+    "service_class"
+  ],
+  "title": "ExecutionSpecDispatchRef",
+  "type": "object"
+}

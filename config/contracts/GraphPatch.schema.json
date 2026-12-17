@@ -1,0 +1,838 @@
+{
+  "$defs": {
+    "AddGroupOp": {
+      "additionalProperties": false,
+      "description": "Операция добавления группы на корневой уровень графа.",
+      "properties": {
+        "group": {
+          "$ref": "#/$defs/GroupSpec",
+          "description": "New group specification.",
+          "title": "Group"
+        },
+        "op": {
+          "const": "AddGroup",
+          "default": "AddGroup",
+          "title": "Operation",
+          "type": "string"
+        }
+      },
+      "required": [
+        "group"
+      ],
+      "title": "AddGroupOp",
+      "type": "object"
+    },
+    "AddNodeOp": {
+      "additionalProperties": false,
+      "description": "Операция добавления листовой ноды в корень или указанную группу.",
+      "properties": {
+        "group_id": {
+          "anyOf": [
+            {
+              "maxLength": 36,
+              "minLength": 32,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Target group UUID, or null for root level.",
+          "title": "Group ID"
+        },
+        "node": {
+          "$ref": "#/$defs/NodeInstance",
+          "description": "New leaf node instance.",
+          "title": "Node"
+        },
+        "op": {
+          "const": "AddNode",
+          "default": "AddNode",
+          "title": "Operation",
+          "type": "string"
+        }
+      },
+      "required": [
+        "node"
+      ],
+      "title": "AddNodeOp",
+      "type": "object"
+    },
+    "ConnectPortsOp": {
+      "additionalProperties": false,
+      "description": "Операция соединения портов одного уровня.",
+      "properties": {
+        "edge": {
+          "$ref": "#/$defs/Edge",
+          "description": "Directed edge to add."
+        },
+        "group_id": {
+          "anyOf": [
+            {
+              "maxLength": 36,
+              "minLength": 32,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Owning group UUID for internal edge, or null for root level.",
+          "title": "Group ID"
+        },
+        "op": {
+          "const": "ConnectPorts",
+          "default": "ConnectPorts",
+          "title": "Operation",
+          "type": "string"
+        }
+      },
+      "required": [
+        "edge"
+      ],
+      "title": "ConnectPortsOp",
+      "type": "object"
+    },
+    "DisconnectPortsOp": {
+      "additionalProperties": false,
+      "description": "Операция разрыва ребра между портами одного уровня.",
+      "properties": {
+        "edge": {
+          "$ref": "#/$defs/Edge",
+          "description": "Directed edge to remove."
+        },
+        "group_id": {
+          "anyOf": [
+            {
+              "maxLength": 36,
+              "minLength": 32,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Owning group UUID for internal edge, or null for root level.",
+          "title": "Group ID"
+        },
+        "op": {
+          "const": "DisconnectPorts",
+          "default": "DisconnectPorts",
+          "title": "Operation",
+          "type": "string"
+        }
+      },
+      "required": [
+        "edge"
+      ],
+      "title": "DisconnectPortsOp",
+      "type": "object"
+    },
+    "Edge": {
+      "additionalProperties": false,
+      "description": "Направленное ребро между выходным и входным портами одного уровня.",
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/Endpoint",
+          "description": "Output endpoint.",
+          "title": "Source"
+        },
+        "target": {
+          "$ref": "#/$defs/Endpoint",
+          "description": "Input endpoint.",
+          "title": "Target"
+        }
+      },
+      "required": [
+        "source",
+        "target"
+      ],
+      "title": "Edge",
+      "type": "object"
+    },
+    "Endpoint": {
+      "additionalProperties": false,
+      "description": "Конечная точка ребра графа (нода/группа и порт).",
+      "properties": {
+        "node_id": {
+          "description": "Stable UUID of the node or group.",
+          "maxLength": 36,
+          "minLength": 32,
+          "title": "Node ID",
+          "type": "string"
+        },
+        "port_id": {
+          "description": "Stable port identifier.",
+          "minLength": 1,
+          "title": "Port ID",
+          "type": "string"
+        }
+      },
+      "required": [
+        "node_id",
+        "port_id"
+      ],
+      "title": "Endpoint",
+      "type": "object"
+    },
+    "ExposeGroupInputOp": {
+      "additionalProperties": false,
+      "description": "Операция публикации входного порта группы.",
+      "properties": {
+        "exposure": {
+          "$ref": "#/$defs/GroupInputExposure",
+          "description": "Group input exposure definition.",
+          "title": "Input Exposure"
+        },
+        "group_id": {
+          "description": "Target group UUID.",
+          "maxLength": 36,
+          "minLength": 32,
+          "title": "Group ID",
+          "type": "string"
+        },
+        "op": {
+          "const": "ExposeGroupInput",
+          "default": "ExposeGroupInput",
+          "title": "Operation",
+          "type": "string"
+        }
+      },
+      "required": [
+        "group_id",
+        "exposure"
+      ],
+      "title": "ExposeGroupInputOp",
+      "type": "object"
+    },
+    "ExposeGroupOutputOp": {
+      "additionalProperties": false,
+      "description": "Операция публикации выходного порта группы.",
+      "properties": {
+        "exposure": {
+          "$ref": "#/$defs/GroupOutputExposure",
+          "description": "Group output exposure definition.",
+          "title": "Output Exposure"
+        },
+        "group_id": {
+          "description": "Target group UUID.",
+          "maxLength": 36,
+          "minLength": 32,
+          "title": "Group ID",
+          "type": "string"
+        },
+        "op": {
+          "const": "ExposeGroupOutput",
+          "default": "ExposeGroupOutput",
+          "title": "Operation",
+          "type": "string"
+        }
+      },
+      "required": [
+        "group_id",
+        "exposure"
+      ],
+      "title": "ExposeGroupOutputOp",
+      "type": "object"
+    },
+    "GroupInputExposure": {
+      "additionalProperties": false,
+      "description": "Проброс входного порта группы на внутренние входные порты (fan-out).",
+      "properties": {
+        "group_port_id": {
+          "description": "Exposed input port identifier on the group boundary.",
+          "minLength": 1,
+          "title": "Group Port ID",
+          "type": "string"
+        },
+        "targets": {
+          "description": "Internal leaf input endpoints receiving data from this port.",
+          "items": {
+            "$ref": "#/$defs/Endpoint"
+          },
+          "minItems": 1,
+          "title": "Targets",
+          "type": "array"
+        }
+      },
+      "required": [
+        "group_port_id",
+        "targets"
+      ],
+      "title": "GroupInputExposure",
+      "type": "object"
+    },
+    "GroupOutputExposure": {
+      "additionalProperties": false,
+      "description": "Проброс одного внутреннего выходного порта наружу на границу группы.",
+      "properties": {
+        "group_port_id": {
+          "description": "Exposed output port identifier on the group boundary.",
+          "minLength": 1,
+          "title": "Group Port ID",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/Endpoint",
+          "description": "Single internal leaf output endpoint.",
+          "title": "Source"
+        }
+      },
+      "required": [
+        "group_port_id",
+        "source"
+      ],
+      "title": "GroupOutputExposure",
+      "type": "object"
+    },
+    "GroupSpec": {
+      "additionalProperties": false,
+      "description": "Спецификация группы одного уровня вложенности.",
+      "properties": {
+        "group_id": {
+          "description": "Stable UUID of the group.",
+          "maxLength": 36,
+          "minLength": 32,
+          "title": "Group ID",
+          "type": "string"
+        },
+        "inputs": {
+          "default": [],
+          "description": "Group input ports mapped to internal leaf input endpoints.",
+          "items": {
+            "$ref": "#/$defs/GroupInputExposure"
+          },
+          "title": "Input Exposures",
+          "type": "array"
+        },
+        "outputs": {
+          "default": [],
+          "description": "Group output ports mapped from internal leaf output endpoints.",
+          "items": {
+            "$ref": "#/$defs/GroupOutputExposure"
+          },
+          "title": "Output Exposures",
+          "type": "array"
+        },
+        "subgraph": {
+          "$ref": "#/$defs/SubGraph",
+          "description": "Leaf-only subgraph encapsulated by this group."
+        },
+        "title": {
+          "default": "",
+          "description": "Semantic group label stored in revision, excluded from hashes.",
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "group_id"
+      ],
+      "title": "GroupSpec",
+      "type": "object"
+    },
+    "NodeInstance": {
+      "additionalProperties": false,
+      "description": "Экземпляр листовой ноды в графе или подграфе.",
+      "properties": {
+        "node_id": {
+          "description": "Stable UUID unique across the entire WorkGraph.",
+          "maxLength": 36,
+          "minLength": 32,
+          "title": "Node ID",
+          "type": "string"
+        },
+        "node_schema_version": {
+          "description": "Parameter schema version in MAJOR.MINOR format.",
+          "pattern": "^\\d+\\.\\d+$",
+          "title": "Node Schema Version",
+          "type": "string"
+        },
+        "node_type": {
+          "description": "Registered leaf node type identifier.",
+          "minLength": 1,
+          "title": "Node Type",
+          "type": "string"
+        },
+        "params": {
+          "additionalProperties": true,
+          "description": "JSON parameter values matching the node schema.",
+          "title": "Parameters",
+          "type": "object"
+        },
+        "placement": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PlacementHint"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional compute placement hint.",
+          "title": "Placement"
+        },
+        "title": {
+          "default": "",
+          "description": "Semantic display label stored in revision, excluded from hashes.",
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "node_id",
+        "node_type",
+        "node_schema_version"
+      ],
+      "title": "NodeInstance",
+      "type": "object"
+    },
+    "PlacementHint": {
+      "additionalProperties": false,
+      "description": "Указание на размещение вычислений ноды.",
+      "properties": {
+        "cluster": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Target cluster profile identifier (e.g., local, cloud:<name>).",
+          "title": "Cluster"
+        },
+        "device": {
+          "anyOf": [
+            {
+              "enum": [
+                "cpu",
+                "gpu",
+                "auto"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Requested compute device: cpu, gpu, or auto.",
+          "title": "Device"
+        },
+        "location": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Target storage location profile.",
+          "title": "Location"
+        },
+        "strict_device": {
+          "default": false,
+          "description": "Fail with DEVICE_UNAVAILABLE instead of falling back to CPU.",
+          "title": "Strict Device",
+          "type": "boolean"
+        }
+      },
+      "title": "PlacementHint",
+      "type": "object"
+    },
+    "RemoveGroupOp": {
+      "additionalProperties": false,
+      "description": "Операция удаления группы с корневого уровня графа.",
+      "properties": {
+        "group_id": {
+          "description": "Target group UUID.",
+          "maxLength": 36,
+          "minLength": 32,
+          "title": "Group ID",
+          "type": "string"
+        },
+        "op": {
+          "const": "RemoveGroup",
+          "default": "RemoveGroup",
+          "title": "Operation",
+          "type": "string"
+        }
+      },
+      "required": [
+        "group_id"
+      ],
+      "title": "RemoveGroupOp",
+      "type": "object"
+    },
+    "RemoveNodeOp": {
+      "additionalProperties": false,
+      "description": "Операция удаления листовой ноды из корня или группы.",
+      "properties": {
+        "group_id": {
+          "anyOf": [
+            {
+              "maxLength": 36,
+              "minLength": 32,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Owning group UUID, or null for root level.",
+          "title": "Group ID"
+        },
+        "node_id": {
+          "description": "Target leaf node UUID.",
+          "maxLength": 36,
+          "minLength": 32,
+          "title": "Node ID",
+          "type": "string"
+        },
+        "op": {
+          "const": "RemoveNode",
+          "default": "RemoveNode",
+          "title": "Operation",
+          "type": "string"
+        }
+      },
+      "required": [
+        "node_id"
+      ],
+      "title": "RemoveNodeOp",
+      "type": "object"
+    },
+    "SetNodeParamsOp": {
+      "additionalProperties": false,
+      "description": "Операция обновления параметров листовой ноды.",
+      "properties": {
+        "group_id": {
+          "anyOf": [
+            {
+              "maxLength": 36,
+              "minLength": 32,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Owning group UUID, or null for root level.",
+          "title": "Group ID"
+        },
+        "node_id": {
+          "description": "Target leaf node UUID.",
+          "maxLength": 36,
+          "minLength": 32,
+          "title": "Node ID",
+          "type": "string"
+        },
+        "op": {
+          "const": "SetNodeParams",
+          "default": "SetNodeParams",
+          "title": "Operation",
+          "type": "string"
+        },
+        "params": {
+          "additionalProperties": true,
+          "description": "Updated parameter dictionary.",
+          "title": "Parameters",
+          "type": "object"
+        }
+      },
+      "required": [
+        "node_id",
+        "params"
+      ],
+      "title": "SetNodeParamsOp",
+      "type": "object"
+    },
+    "SetPlacementOp": {
+      "additionalProperties": false,
+      "description": "Операция задания или сброса placement hint листовой ноды.",
+      "properties": {
+        "group_id": {
+          "anyOf": [
+            {
+              "maxLength": 36,
+              "minLength": 32,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Owning group UUID, or null for root level.",
+          "title": "Group ID"
+        },
+        "node_id": {
+          "description": "Target leaf node UUID.",
+          "maxLength": 36,
+          "minLength": 32,
+          "title": "Node ID",
+          "type": "string"
+        },
+        "op": {
+          "const": "SetPlacement",
+          "default": "SetPlacement",
+          "title": "Operation",
+          "type": "string"
+        },
+        "placement": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PlacementHint"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "New placement hint, or null to clear.",
+          "title": "Placement"
+        }
+      },
+      "required": [
+        "node_id"
+      ],
+      "title": "SetPlacementOp",
+      "type": "object"
+    },
+    "SetTitleOp": {
+      "additionalProperties": false,
+      "description": "Операция изменения смысловой подписи ноды или группы (вне хешей).",
+      "properties": {
+        "op": {
+          "const": "SetTitle",
+          "default": "SetTitle",
+          "title": "Operation",
+          "type": "string"
+        },
+        "target_id": {
+          "description": "UUID of the node or group.",
+          "maxLength": 36,
+          "minLength": 32,
+          "title": "Target ID",
+          "type": "string"
+        },
+        "target_kind": {
+          "description": "Whether target_id refers to a node or a group.",
+          "enum": [
+            "node",
+            "group"
+          ],
+          "title": "Target Kind",
+          "type": "string"
+        },
+        "title": {
+          "description": "New semantic title.",
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "target_id",
+        "target_kind",
+        "title"
+      ],
+      "title": "SetTitleOp",
+      "type": "object"
+    },
+    "SubGraph": {
+      "additionalProperties": false,
+      "description": "Внутренний граф группы; содержит только листовые ноды (без рекурсии).",
+      "properties": {
+        "edges": {
+          "default": [],
+          "description": "Internal edges between leaf nodes of the group.",
+          "items": {
+            "$ref": "#/$defs/Edge"
+          },
+          "title": "Edges",
+          "type": "array"
+        },
+        "nodes": {
+          "default": [],
+          "description": "Leaf node instances inside the group.",
+          "items": {
+            "$ref": "#/$defs/NodeInstance"
+          },
+          "title": "Nodes",
+          "type": "array"
+        }
+      },
+      "title": "SubGraph",
+      "type": "object"
+    },
+    "UnexposeGroupPortOp": {
+      "additionalProperties": false,
+      "description": "Операция снятия публикации входного или выходного порта группы.",
+      "properties": {
+        "direction": {
+          "description": "Exposed port direction: input or output.",
+          "enum": [
+            "input",
+            "output"
+          ],
+          "title": "Direction",
+          "type": "string"
+        },
+        "group_id": {
+          "description": "Target group UUID.",
+          "maxLength": 36,
+          "minLength": 32,
+          "title": "Group ID",
+          "type": "string"
+        },
+        "group_port_id": {
+          "description": "Exposed port identifier to remove.",
+          "minLength": 1,
+          "title": "Group Port ID",
+          "type": "string"
+        },
+        "op": {
+          "const": "UnexposeGroupPort",
+          "default": "UnexposeGroupPort",
+          "title": "Operation",
+          "type": "string"
+        }
+      },
+      "required": [
+        "group_id",
+        "group_port_id",
+        "direction"
+      ],
+      "title": "UnexposeGroupPortOp",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Атомарный патч доменного графа с CAS по expected_revision.",
+  "properties": {
+    "branch_id": {
+      "description": "Target branch identifier.",
+      "minLength": 1,
+      "title": "Branch ID",
+      "type": "string"
+    },
+    "command_id": {
+      "description": "Idempotency key (UUIDv7).",
+      "maxLength": 36,
+      "minLength": 32,
+      "title": "Command ID",
+      "type": "string"
+    },
+    "expected_revision": {
+      "description": "Expected head revision for CAS validation.",
+      "minimum": 0,
+      "title": "Expected Revision",
+      "type": "integer"
+    },
+    "graph_id": {
+      "description": "Target graph identifier.",
+      "minLength": 1,
+      "title": "Graph ID",
+      "type": "string"
+    },
+    "operations": {
+      "description": "Ordered atomic sequence of graph operations.",
+      "items": {
+        "discriminator": {
+          "mapping": {
+            "AddGroup": "#/$defs/AddGroupOp",
+            "AddNode": "#/$defs/AddNodeOp",
+            "ConnectPorts": "#/$defs/ConnectPortsOp",
+            "DisconnectPorts": "#/$defs/DisconnectPortsOp",
+            "ExposeGroupInput": "#/$defs/ExposeGroupInputOp",
+            "ExposeGroupOutput": "#/$defs/ExposeGroupOutputOp",
+            "RemoveGroup": "#/$defs/RemoveGroupOp",
+            "RemoveNode": "#/$defs/RemoveNodeOp",
+            "SetNodeParams": "#/$defs/SetNodeParamsOp",
+            "SetPlacement": "#/$defs/SetPlacementOp",
+            "SetTitle": "#/$defs/SetTitleOp",
+            "UnexposeGroupPort": "#/$defs/UnexposeGroupPortOp"
+          },
+          "propertyName": "op"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/AddGroupOp"
+          },
+          {
+            "$ref": "#/$defs/RemoveGroupOp"
+          },
+          {
+            "$ref": "#/$defs/AddNodeOp"
+          },
+          {
+            "$ref": "#/$defs/RemoveNodeOp"
+          },
+          {
+            "$ref": "#/$defs/ConnectPortsOp"
+          },
+          {
+            "$ref": "#/$defs/DisconnectPortsOp"
+          },
+          {
+            "$ref": "#/$defs/SetNodeParamsOp"
+          },
+          {
+            "$ref": "#/$defs/SetTitleOp"
+          },
+          {
+            "$ref": "#/$defs/ExposeGroupInputOp"
+          },
+          {
+            "$ref": "#/$defs/ExposeGroupOutputOp"
+          },
+          {
+            "$ref": "#/$defs/UnexposeGroupPortOp"
+          },
+          {
+            "$ref": "#/$defs/SetPlacementOp"
+          }
+        ]
+      },
+      "minItems": 1,
+      "title": "Operations",
+      "type": "array"
+    },
+    "project_id": {
+      "description": "Target project identifier.",
+      "minLength": 1,
+      "title": "Project ID",
+      "type": "string"
+    },
+    "schema_version": {
+      "default": "0.1",
+      "description": "Contract schema version in MAJOR.MINOR format.",
+      "pattern": "^\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "command_id",
+    "project_id",
+    "branch_id",
+    "graph_id",
+    "expected_revision",
+    "operations"
+  ],
+  "title": "GraphPatch",
+  "type": "object"
+}

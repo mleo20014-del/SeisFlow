@@ -1,0 +1,133 @@
+{
+  "additionalProperties": false,
+  "description": "Переносимая ссылка на версию набора данных в Icechunk/MDIO без секретов.",
+  "properties": {
+    "access_patterns": {
+      "default": [],
+      "description": "Available optimized access patterns (e.g., fast_inline).",
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Access Patterns",
+      "type": "array"
+    },
+    "branch_hint": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Optional navigation hint; never used as a mutable data version.",
+      "title": "Branch Hint"
+    },
+    "chunks": {
+      "description": "Chunk sizes aligned with shape.",
+      "items": {
+        "exclusiveMinimum": 0,
+        "type": "integer"
+      },
+      "minItems": 1,
+      "title": "Chunks",
+      "type": "array"
+    },
+    "dataset_id": {
+      "description": "Logical dataset identifier within the project.",
+      "minLength": 1,
+      "title": "Dataset ID",
+      "type": "string"
+    },
+    "dtype": {
+      "description": "NumPy/Zarr dtype name of the variable.",
+      "minLength": 1,
+      "title": "Data Type",
+      "type": "string"
+    },
+    "group_path": {
+      "description": "MDIO group path inside the Icechunk repository.",
+      "minLength": 1,
+      "title": "Group Path",
+      "type": "string"
+    },
+    "location": {
+      "description": "Storage profile: local, s3:<profile>, or corp:<profile>.",
+      "pattern": "^(local|(s3|corp):[A-Za-z0-9][A-Za-z0-9._-]*)$",
+      "title": "Storage Location",
+      "type": "string"
+    },
+    "mdio_template": {
+      "description": "MDIO layout template name.",
+      "minLength": 1,
+      "title": "MDIO Template",
+      "type": "string"
+    },
+    "repo_uri": {
+      "description": "Icechunk repository URI without credentials or signed parameters.",
+      "minLength": 1,
+      "title": "Repository URI",
+      "type": "string"
+    },
+    "schema_version": {
+      "default": "0.1",
+      "description": "Contract schema version in MAJOR.MINOR format.",
+      "pattern": "^\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "shape": {
+      "description": "Array dimensions.",
+      "items": {
+        "exclusiveMinimum": 0,
+        "type": "integer"
+      },
+      "minItems": 1,
+      "title": "Shape",
+      "type": "array"
+    },
+    "snapshot_id": {
+      "description": "Pinned immutable Icechunk snapshot identifier (required).",
+      "minLength": 1,
+      "title": "Snapshot ID",
+      "type": "string"
+    },
+    "tag_hint": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Optional Icechunk tag navigation hint.",
+      "title": "Tag Hint"
+    },
+    "variable": {
+      "description": "Primary array variable name inside the MDIO group.",
+      "minLength": 1,
+      "title": "Variable",
+      "type": "string"
+    }
+  },
+  "required": [
+    "dataset_id",
+    "location",
+    "repo_uri",
+    "snapshot_id",
+    "group_path",
+    "mdio_template",
+    "variable",
+    "shape",
+    "chunks",
+    "dtype"
+  ],
+  "title": "DatasetRef",
+  "type": "object"
+}

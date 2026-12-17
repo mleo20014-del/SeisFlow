@@ -1,0 +1,157 @@
+{
+  "$defs": {
+    "ErrorPayload": {
+      "additionalProperties": false,
+      "description": "Типизированное описание доменной или исполнительной ошибки.",
+      "properties": {
+        "correlation_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "End-to-end correlation identifier for log tracing.",
+          "title": "Correlation ID"
+        },
+        "error_code": {
+          "description": "Stable machine-readable error code.",
+          "pattern": "^[A-Z][A-Z0-9_]*$",
+          "title": "Error Code",
+          "type": "string"
+        },
+        "node_path": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Logical path of the failing node (group_id/node_id or node_id).",
+          "title": "Node Path"
+        },
+        "operation_index": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Zero-based index of the failing operation inside GraphPatch.",
+          "title": "Operation Index"
+        },
+        "params": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": "Safe scalar parameters for client-side message formatting.",
+          "title": "Error Parameters",
+          "type": "object"
+        },
+        "port_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Identifier of the failing port when applicable.",
+          "title": "Port ID"
+        },
+        "traceback_ref": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Reference to bounded diagnostic traceback stored out-of-band.",
+          "title": "Traceback Reference"
+        }
+      },
+      "required": [
+        "error_code"
+      ],
+      "title": "ErrorPayload",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Отклонённый результат применения команды.",
+  "properties": {
+    "current_revision": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Current aggregate head revision on REVISION_CONFLICT.",
+      "title": "Current Revision"
+    },
+    "error": {
+      "$ref": "#/$defs/ErrorPayload",
+      "description": "Structured error payload explaining rejection.",
+      "title": "Error"
+    },
+    "schema_version": {
+      "default": "0.1",
+      "description": "Contract schema version in MAJOR.MINOR format.",
+      "pattern": "^\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "status": {
+      "const": "rejected",
+      "default": "rejected",
+      "description": "Rejected command outcome.",
+      "title": "Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "error"
+  ],
+  "title": "CommandRejected",
+  "type": "object"
+}

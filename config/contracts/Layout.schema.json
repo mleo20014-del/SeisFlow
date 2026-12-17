@@ -1,0 +1,201 @@
+{
+  "$defs": {
+    "GroupLayout": {
+      "additionalProperties": false,
+      "description": "Оформление группы в редакторе графа.",
+      "properties": {
+        "collapsed": {
+          "default": false,
+          "description": "Whether the group is collapsed on the canvas.",
+          "title": "Collapsed",
+          "type": "boolean"
+        },
+        "color": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional color token or hex string.",
+          "title": "Color"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional non-canonical visual label.",
+          "title": "Label"
+        },
+        "position": {
+          "$ref": "#/$defs/Position2D",
+          "description": "2D canvas position.",
+          "title": "Position"
+        }
+      },
+      "required": [
+        "position"
+      ],
+      "title": "GroupLayout",
+      "type": "object"
+    },
+    "NodeLayout": {
+      "additionalProperties": false,
+      "description": "Оформление одной ноды в редакторе графа.",
+      "properties": {
+        "color": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional color token or hex string.",
+          "title": "Color"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional non-canonical visual label.",
+          "title": "Label"
+        },
+        "position": {
+          "$ref": "#/$defs/Position2D",
+          "description": "2D canvas position.",
+          "title": "Position"
+        }
+      },
+      "required": [
+        "position"
+      ],
+      "title": "NodeLayout",
+      "type": "object"
+    },
+    "Position2D": {
+      "additionalProperties": false,
+      "description": "Координаты узла или группы на холсте редактора.",
+      "properties": {
+        "x": {
+          "description": "Horizontal canvas coordinate.",
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "description": "Vertical canvas coordinate.",
+          "title": "Y",
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ],
+      "title": "Position2D",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Визуальное оформление графа пользователя (last-writer-wins, вне ревизий).",
+  "properties": {
+    "branch_id": {
+      "description": "Branch identifier.",
+      "minLength": 1,
+      "title": "Branch ID",
+      "type": "string"
+    },
+    "graph_id": {
+      "description": "Graph identifier.",
+      "minLength": 1,
+      "title": "Graph ID",
+      "type": "string"
+    },
+    "groups": {
+      "additionalProperties": {
+        "$ref": "#/$defs/GroupLayout"
+      },
+      "description": "Per-group visual layout indexed by group_id.",
+      "propertyNames": {
+        "maxLength": 36,
+        "minLength": 32
+      },
+      "title": "Group Layouts",
+      "type": "object"
+    },
+    "nodes": {
+      "additionalProperties": {
+        "$ref": "#/$defs/NodeLayout"
+      },
+      "description": "Per-node visual layout indexed by node_id.",
+      "propertyNames": {
+        "maxLength": 36,
+        "minLength": 32
+      },
+      "title": "Node Layouts",
+      "type": "object"
+    },
+    "project_id": {
+      "description": "Project identifier.",
+      "minLength": 1,
+      "title": "Project ID",
+      "type": "string"
+    },
+    "schema_version": {
+      "default": "0.1",
+      "description": "Contract schema version in MAJOR.MINOR format.",
+      "pattern": "^\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "user_id": {
+      "default": "__default__",
+      "description": "User identifier or '__default__' for branch template layout.",
+      "minLength": 1,
+      "title": "User ID",
+      "type": "string"
+    },
+    "viewport": {
+      "anyOf": [
+        {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Optional canvas viewport state (e.g., zoom, center_x, center_y).",
+      "title": "Viewport"
+    }
+  },
+  "required": [
+    "project_id",
+    "branch_id",
+    "graph_id"
+  ],
+  "title": "Layout",
+  "type": "object"
+}

@@ -1,0 +1,42 @@
+{
+  "additionalProperties": false,
+  "description": "Успешный результат применения команды.",
+  "properties": {
+    "event_ids": {
+      "default": [],
+      "description": "Identifiers of durable events emitted by the transaction.",
+      "items": {
+        "maxLength": 36,
+        "minLength": 32,
+        "type": "string"
+      },
+      "title": "Event IDs",
+      "type": "array"
+    },
+    "revision": {
+      "description": "Committed aggregate revision.",
+      "minimum": 0,
+      "title": "Revision",
+      "type": "integer"
+    },
+    "schema_version": {
+      "default": "0.1",
+      "description": "Contract schema version in MAJOR.MINOR format.",
+      "pattern": "^\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "status": {
+      "const": "accepted",
+      "default": "accepted",
+      "description": "Accepted command outcome.",
+      "title": "Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "revision"
+  ],
+  "title": "CommandAccepted",
+  "type": "object"
+}

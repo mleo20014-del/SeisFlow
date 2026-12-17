@@ -69,6 +69,9 @@ jobs:
       - name: mypy
         run: uv run mypy
 
+      - name: Схемы контрактов
+        run: uv run python -m core.contracts.export --check
+
       - name: Переводы
         run: uv run python lang/update_translations.py --check
 

@@ -1,0 +1,457 @@
+{
+  "$defs": {
+    "Actor": {
+      "additionalProperties": false,
+      "description": "Субъект, инициирующий команду или предложение.",
+      "properties": {
+        "id": {
+          "description": "Unique identifier of the authenticated actor.",
+          "minLength": 1,
+          "title": "Actor ID",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/ActorKind",
+          "description": "Actor category: human, agent, or system.",
+          "title": "Actor Kind"
+        }
+      },
+      "required": [
+        "id",
+        "kind"
+      ],
+      "title": "Actor",
+      "type": "object"
+    },
+    "ActorKind": {
+      "description": "Категория субъекта действия.",
+      "enum": [
+        "human",
+        "agent",
+        "system"
+      ],
+      "title": "ActorKind",
+      "type": "string"
+    },
+    "Edge": {
+      "additionalProperties": false,
+      "description": "Направленное ребро между выходным и входным портами одного уровня.",
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/Endpoint",
+          "description": "Output endpoint.",
+          "title": "Source"
+        },
+        "target": {
+          "$ref": "#/$defs/Endpoint",
+          "description": "Input endpoint.",
+          "title": "Target"
+        }
+      },
+      "required": [
+        "source",
+        "target"
+      ],
+      "title": "Edge",
+      "type": "object"
+    },
+    "Endpoint": {
+      "additionalProperties": false,
+      "description": "Конечная точка ребра графа (нода/группа и порт).",
+      "properties": {
+        "node_id": {
+          "description": "Stable UUID of the node or group.",
+          "maxLength": 36,
+          "minLength": 32,
+          "title": "Node ID",
+          "type": "string"
+        },
+        "port_id": {
+          "description": "Stable port identifier.",
+          "minLength": 1,
+          "title": "Port ID",
+          "type": "string"
+        }
+      },
+      "required": [
+        "node_id",
+        "port_id"
+      ],
+      "title": "Endpoint",
+      "type": "object"
+    },
+    "GroupInputExposure": {
+      "additionalProperties": false,
+      "description": "Проброс входного порта группы на внутренние входные порты (fan-out).",
+      "properties": {
+        "group_port_id": {
+          "description": "Exposed input port identifier on the group boundary.",
+          "minLength": 1,
+          "title": "Group Port ID",
+          "type": "string"
+        },
+        "targets": {
+          "description": "Internal leaf input endpoints receiving data from this port.",
+          "items": {
+            "$ref": "#/$defs/Endpoint"
+          },
+          "minItems": 1,
+          "title": "Targets",
+          "type": "array"
+        }
+      },
+      "required": [
+        "group_port_id",
+        "targets"
+      ],
+      "title": "GroupInputExposure",
+      "type": "object"
+    },
+    "GroupOutputExposure": {
+      "additionalProperties": false,
+      "description": "Проброс одного внутреннего выходного порта наружу на границу группы.",
+      "properties": {
+        "group_port_id": {
+          "description": "Exposed output port identifier on the group boundary.",
+          "minLength": 1,
+          "title": "Group Port ID",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/Endpoint",
+          "description": "Single internal leaf output endpoint.",
+          "title": "Source"
+        }
+      },
+      "required": [
+        "group_port_id",
+        "source"
+      ],
+      "title": "GroupOutputExposure",
+      "type": "object"
+    },
+    "GroupSpec": {
+      "additionalProperties": false,
+      "description": "Спецификация группы одного уровня вложенности.",
+      "properties": {
+        "group_id": {
+          "description": "Stable UUID of the group.",
+          "maxLength": 36,
+          "minLength": 32,
+          "title": "Group ID",
+          "type": "string"
+        },
+        "inputs": {
+          "default": [],
+          "description": "Group input ports mapped to internal leaf input endpoints.",
+          "items": {
+            "$ref": "#/$defs/GroupInputExposure"
+          },
+          "title": "Input Exposures",
+          "type": "array"
+        },
+        "outputs": {
+          "default": [],
+          "description": "Group output ports mapped from internal leaf output endpoints.",
+          "items": {
+            "$ref": "#/$defs/GroupOutputExposure"
+          },
+          "title": "Output Exposures",
+          "type": "array"
+        },
+        "subgraph": {
+          "$ref": "#/$defs/SubGraph",
+          "description": "Leaf-only subgraph encapsulated by this group."
+        },
+        "title": {
+          "default": "",
+          "description": "Semantic group label stored in revision, excluded from hashes.",
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "group_id"
+      ],
+      "title": "GroupSpec",
+      "type": "object"
+    },
+    "NodeInstance": {
+      "additionalProperties": false,
+      "description": "Экземпляр листовой ноды в графе или подграфе.",
+      "properties": {
+        "node_id": {
+          "description": "Stable UUID unique across the entire WorkGraph.",
+          "maxLength": 36,
+          "minLength": 32,
+          "title": "Node ID",
+          "type": "string"
+        },
+        "node_schema_version": {
+          "description": "Parameter schema version in MAJOR.MINOR format.",
+          "pattern": "^\\d+\\.\\d+$",
+          "title": "Node Schema Version",
+          "type": "string"
+        },
+        "node_type": {
+          "description": "Registered leaf node type identifier.",
+          "minLength": 1,
+          "title": "Node Type",
+          "type": "string"
+        },
+        "params": {
+          "additionalProperties": true,
+          "description": "JSON parameter values matching the node schema.",
+          "title": "Parameters",
+          "type": "object"
+        },
+        "placement": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PlacementHint"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional compute placement hint.",
+          "title": "Placement"
+        },
+        "title": {
+          "default": "",
+          "description": "Semantic display label stored in revision, excluded from hashes.",
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "node_id",
+        "node_type",
+        "node_schema_version"
+      ],
+      "title": "NodeInstance",
+      "type": "object"
+    },
+    "PlacementHint": {
+      "additionalProperties": false,
+      "description": "Указание на размещение вычислений ноды.",
+      "properties": {
+        "cluster": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Target cluster profile identifier (e.g., local, cloud:<name>).",
+          "title": "Cluster"
+        },
+        "device": {
+          "anyOf": [
+            {
+              "enum": [
+                "cpu",
+                "gpu",
+                "auto"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Requested compute device: cpu, gpu, or auto.",
+          "title": "Device"
+        },
+        "location": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Target storage location profile.",
+          "title": "Location"
+        },
+        "strict_device": {
+          "default": false,
+          "description": "Fail with DEVICE_UNAVAILABLE instead of falling back to CPU.",
+          "title": "Strict Device",
+          "type": "boolean"
+        }
+      },
+      "title": "PlacementHint",
+      "type": "object"
+    },
+    "SubGraph": {
+      "additionalProperties": false,
+      "description": "Внутренний граф группы; содержит только листовые ноды (без рекурсии).",
+      "properties": {
+        "edges": {
+          "default": [],
+          "description": "Internal edges between leaf nodes of the group.",
+          "items": {
+            "$ref": "#/$defs/Edge"
+          },
+          "title": "Edges",
+          "type": "array"
+        },
+        "nodes": {
+          "default": [],
+          "description": "Leaf node instances inside the group.",
+          "items": {
+            "$ref": "#/$defs/NodeInstance"
+          },
+          "title": "Nodes",
+          "type": "array"
+        }
+      },
+      "title": "SubGraph",
+      "type": "object"
+    },
+    "WorkGraph": {
+      "additionalProperties": false,
+      "description": "Доменный граф обработки ветки (без визуального оформления Layout).",
+      "properties": {
+        "branch_id": {
+          "description": "Owning branch identifier.",
+          "minLength": 1,
+          "title": "Branch ID",
+          "type": "string"
+        },
+        "edges": {
+          "default": [],
+          "description": "Root-level edges connecting root nodes and group ports.",
+          "items": {
+            "$ref": "#/$defs/Edge"
+          },
+          "title": "Root Edges",
+          "type": "array"
+        },
+        "graph_id": {
+          "description": "Unique graph identifier within the branch.",
+          "minLength": 1,
+          "title": "Graph ID",
+          "type": "string"
+        },
+        "groups": {
+          "default": [],
+          "description": "Root-level groups (one nesting level).",
+          "items": {
+            "$ref": "#/$defs/GroupSpec"
+          },
+          "title": "Groups",
+          "type": "array"
+        },
+        "nodes": {
+          "default": [],
+          "description": "Root-level leaf nodes.",
+          "items": {
+            "$ref": "#/$defs/NodeInstance"
+          },
+          "title": "Root Nodes",
+          "type": "array"
+        },
+        "schema_version": {
+          "default": "0.1",
+          "description": "Contract schema version in MAJOR.MINOR format.",
+          "pattern": "^\\d+\\.\\d+$",
+          "title": "Schema Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "branch_id",
+        "graph_id"
+      ],
+      "title": "WorkGraph",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Неизменяемая доменная ревизия графа.",
+  "properties": {
+    "actor": {
+      "$ref": "#/$defs/Actor",
+      "description": "Actor who authored this revision."
+    },
+    "branch_id": {
+      "description": "Owning branch identifier.",
+      "minLength": 1,
+      "title": "Branch ID",
+      "type": "string"
+    },
+    "command_id": {
+      "description": "Idempotency key of the command that created this revision.",
+      "maxLength": 36,
+      "minLength": 32,
+      "title": "Command ID",
+      "type": "string"
+    },
+    "created_at": {
+      "description": "UTC creation timestamp.",
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "graph": {
+      "$ref": "#/$defs/WorkGraph",
+      "description": "Immutable WorkGraph snapshot at this revision.",
+      "title": "Graph"
+    },
+    "graph_hash": {
+      "description": "Canonical semantic hash of the graph.",
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Graph Hash",
+      "type": "string"
+    },
+    "graph_id": {
+      "description": "Graph identifier.",
+      "minLength": 1,
+      "title": "Graph ID",
+      "type": "string"
+    },
+    "hash_algorithm": {
+      "description": "Versioned canonical hashing algorithm identifier.",
+      "minLength": 1,
+      "title": "Hash Algorithm",
+      "type": "string"
+    },
+    "revision": {
+      "description": "Monotonic revision number within (branch_id, graph_id).",
+      "minimum": 0,
+      "title": "Revision",
+      "type": "integer"
+    },
+    "schema_version": {
+      "default": "0.1",
+      "description": "Contract schema version in MAJOR.MINOR format.",
+      "pattern": "^\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "branch_id",
+    "graph_id",
+    "revision",
+    "graph",
+    "graph_hash",
+    "hash_algorithm",
+    "command_id",
+    "actor",
+    "created_at"
+  ],
+  "title": "WorkGraphRevision",
+  "type": "object"
+}

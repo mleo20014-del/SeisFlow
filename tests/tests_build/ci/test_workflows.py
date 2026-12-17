@@ -113,6 +113,7 @@ def test_ci_runs_required_checks() -> None:
             "uv run ruff format --check",
             "uv run ruff check",
             "uv run mypy",
+            "uv run python -m core.contracts.export --check",
             "uv run python lang/update_translations.py --check",
             "uv run pytest --strict-markers",
         ):
@@ -207,7 +208,6 @@ def test_workflows_have_no_dishonest_constructs() -> None:
             "install.py",
             "curl ",
             "iwr ",
-            "core.contracts.export",
         ):
             assert banned not in text, f"{path.name}: {banned}"
         for line in text.splitlines():

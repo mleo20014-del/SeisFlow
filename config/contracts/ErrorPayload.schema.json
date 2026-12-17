@@ -1,0 +1,111 @@
+{
+  "additionalProperties": false,
+  "description": "Типизированное описание доменной или исполнительной ошибки.",
+  "properties": {
+    "correlation_id": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "End-to-end correlation identifier for log tracing.",
+      "title": "Correlation ID"
+    },
+    "error_code": {
+      "description": "Stable machine-readable error code.",
+      "pattern": "^[A-Z][A-Z0-9_]*$",
+      "title": "Error Code",
+      "type": "string"
+    },
+    "node_path": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Logical path of the failing node (group_id/node_id or node_id).",
+      "title": "Node Path"
+    },
+    "operation_index": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Zero-based index of the failing operation inside GraphPatch.",
+      "title": "Operation Index"
+    },
+    "params": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "integer"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "description": "Safe scalar parameters for client-side message formatting.",
+      "title": "Error Parameters",
+      "type": "object"
+    },
+    "port_id": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Identifier of the failing port when applicable.",
+      "title": "Port ID"
+    },
+    "traceback_ref": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Reference to bounded diagnostic traceback stored out-of-band.",
+      "title": "Traceback Reference"
+    }
+  },
+  "required": [
+    "error_code"
+  ],
+  "title": "ErrorPayload",
+  "type": "object"
+}

@@ -1,0 +1,112 @@
+{
+  "$defs": {
+    "MetricPoint": {
+      "additionalProperties": false,
+      "description": "Одна скалярная точка метрики ноды.",
+      "properties": {
+        "name": {
+          "description": "Allowlisted node metric name without high-cardinality tokens.",
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]{0,63}$",
+          "title": "Metric Name",
+          "type": "string"
+        },
+        "step": {
+          "description": "Monotonic step number within the attempt.",
+          "minimum": 0,
+          "title": "Step",
+          "type": "integer"
+        },
+        "timestamp": {
+          "description": "UTC observation timestamp.",
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "value": {
+          "description": "Finite scalar metric value.",
+          "title": "Value",
+          "type": "number"
+        }
+      },
+      "required": [
+        "name",
+        "value",
+        "step",
+        "timestamp"
+      ],
+      "title": "MetricPoint",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Ограниченный пакет метрик ноды, передаваемый из MANAGER в CORE.",
+  "properties": {
+    "attempt": {
+      "description": "Attempt number assigned by CORE.",
+      "minimum": 1,
+      "title": "Attempt",
+      "type": "integer"
+    },
+    "batch_id": {
+      "description": "Stable idempotency identifier preserved across publish retries.",
+      "maxLength": 36,
+      "minLength": 32,
+      "title": "Batch ID",
+      "type": "string"
+    },
+    "dropped_count": {
+      "default": 0,
+      "description": "Number of metric samples coalesced/dropped on worker buffer overflow.",
+      "minimum": 0,
+      "title": "Dropped Count",
+      "type": "integer"
+    },
+    "job_id": {
+      "description": "Owning job identifier.",
+      "maxLength": 36,
+      "minLength": 32,
+      "title": "Job ID",
+      "type": "string"
+    },
+    "message_id": {
+      "description": "Unique UUIDv7 message identifier.",
+      "maxLength": 36,
+      "minLength": 32,
+      "title": "Message ID",
+      "type": "string"
+    },
+    "metrics": {
+      "description": "Bounded sequence of node-level metric points.",
+      "items": {
+        "$ref": "#/$defs/MetricPoint"
+      },
+      "maxItems": 256,
+      "title": "Metrics",
+      "type": "array"
+    },
+    "node_id": {
+      "description": "Leaf node identifier.",
+      "maxLength": 36,
+      "minLength": 32,
+      "title": "Node ID",
+      "type": "string"
+    },
+    "schema_version": {
+      "default": "0.1",
+      "description": "Contract schema version in MAJOR.MINOR format.",
+      "pattern": "^\\d+\\.\\d+$",
+      "title": "Schema Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "message_id",
+    "batch_id",
+    "job_id",
+    "node_id",
+    "attempt",
+    "metrics"
+  ],
+  "title": "NodeMetricBatch",
+  "type": "object"
+}
