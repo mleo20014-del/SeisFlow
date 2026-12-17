@@ -99,7 +99,7 @@ def _validate_uuid_str(value: str) -> str:
     return str(parsed)
 
 
-def _is_secret_key(key: str) -> bool:
+def is_secret_key(key: str) -> bool:
     """True, если имя ключа указывает на секрет (исключая ссылки *_ref)."""
     lowered = key.strip().lower()
     if lowered.endswith("_ref"):
@@ -140,7 +140,7 @@ def validate_safe_uri(uri: str) -> str:
     return uri
 
 
-def _check_safe_string_value(value: str) -> None:
+def check_safe_string_value(value: str) -> None:
     """Проверяет строковое значение на явные признаки секрета или signed URL."""
     if _PEM_HEADER_RE.search(value):
         raise ValueError("Значение содержит PEM-блок ключа/сертификата")
@@ -161,7 +161,7 @@ def _validate_json_scalar(value: Any) -> str | int | float | bool | None:
             raise ValueError("Значения NaN и Infinity запрещены в контрактах")
         return value
     if isinstance(value, str):
-        _check_safe_string_value(value)
+        check_safe_string_value(value)
         return value
     raise ValueError(
         f"Недопустимый тип JSON-скаляра в контракте: {type(value).__name__}"
@@ -181,7 +181,7 @@ def _validate_json_value(value: Any, *, depth: int = 0) -> Any:
         for k, v in value.items():
             if not isinstance(k, str):
                 raise ValueError("Ключи JSON-объекта обязаны быть строками")
-            if _is_secret_key(k):
+            if is_secret_key(k):
                 raise ValueError(f"Запрещённый ключ секрета в контракте: {k!r}")
             result[k] = _validate_json_value(v, depth=depth + 1)
         return result
@@ -204,7 +204,7 @@ def validate_scalar_mapping(value: Any) -> dict[str, str | int | float | bool | 
     for k, v in value.items():
         if not isinstance(k, str):
             raise ValueError("Ключи словаря обязаны быть строками")
-        if _is_secret_key(k):
+        if is_secret_key(k):
             raise ValueError(f"Запрещённый ключ секрета в контракте: {k!r}")
         result[k] = _validate_json_scalar(v)
     return result

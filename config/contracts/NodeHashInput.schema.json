@@ -1,0 +1,216 @@
+{
+  "$defs": {
+    "ExternalInputBinding": {
+      "additionalProperties": false,
+      "description": "Привязка входного порта ноды к закреплённому внешнему снапшоту.",
+      "properties": {
+        "group_path": {
+          "description": "MDIO group path inside the repository.",
+          "minLength": 1,
+          "title": "Group Path",
+          "type": "string"
+        },
+        "input_port_id": {
+          "description": "Target input port identifier on this node.",
+          "minLength": 1,
+          "title": "Input Port ID",
+          "type": "string"
+        },
+        "kind": {
+          "const": "external",
+          "default": "external",
+          "description": "External pinned Icechunk snapshot binding.",
+          "title": "Binding Kind",
+          "type": "string"
+        },
+        "snapshot_id": {
+          "description": "Pinned immutable Icechunk snapshot identifier.",
+          "minLength": 1,
+          "title": "Snapshot ID",
+          "type": "string"
+        },
+        "variable": {
+          "description": "Primary array variable name.",
+          "minLength": 1,
+          "title": "Variable",
+          "type": "string"
+        }
+      },
+      "required": [
+        "input_port_id",
+        "snapshot_id",
+        "group_path",
+        "variable"
+      ],
+      "title": "ExternalInputBinding",
+      "type": "object"
+    },
+    "UpstreamInputBinding": {
+      "additionalProperties": false,
+      "description": "Привязка входного порта ноды к выходу предшественника.",
+      "properties": {
+        "input_port_id": {
+          "description": "Target input port identifier on this node.",
+          "minLength": 1,
+          "title": "Input Port ID",
+          "type": "string"
+        },
+        "kind": {
+          "const": "upstream",
+          "default": "upstream",
+          "description": "Upstream node output binding.",
+          "title": "Binding Kind",
+          "type": "string"
+        },
+        "source_node_hash": {
+          "description": "Canonical node_hash of the upstream node.",
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Source Node Hash",
+          "type": "string"
+        },
+        "source_output_port": {
+          "description": "Output port identifier of the upstream node.",
+          "minLength": 1,
+          "title": "Source Output Port",
+          "type": "string"
+        }
+      },
+      "required": [
+        "input_port_id",
+        "source_output_port",
+        "source_node_hash"
+      ],
+      "title": "UpstreamInputBinding",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Версионированная семантическая проекция ноды для вычисления node_hash.",
+  "properties": {
+    "deterministic": {
+      "description": "Whether identical inputs produce deterministic outputs.",
+      "title": "Deterministic",
+      "type": "boolean"
+    },
+    "execution_env": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "integer"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "description": "Device/precision factors included only when numerically relevant.",
+      "title": "Semantic Execution Environment",
+      "type": "object"
+    },
+    "hash_algorithm": {
+      "const": "sha256+rfc8785+v1",
+      "default": "sha256+rfc8785+v1",
+      "description": "Versioned canonical hashing algorithm identifier.",
+      "title": "Hash Algorithm",
+      "type": "string"
+    },
+    "implementation_digest": {
+      "description": "SHA-256 digest of node source files and numeric_deps versions.",
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Implementation Digest",
+      "type": "string"
+    },
+    "implementation_version": {
+      "description": "Semantic version of node implementation.",
+      "minLength": 1,
+      "title": "Implementation Version",
+      "type": "string"
+    },
+    "inputs": {
+      "default": [],
+      "description": "Canonically ordered input bindings sorted by input_port_id.",
+      "items": {
+        "discriminator": {
+          "mapping": {
+            "external": "#/$defs/ExternalInputBinding",
+            "upstream": "#/$defs/UpstreamInputBinding"
+          },
+          "propertyName": "kind"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/UpstreamInputBinding"
+          },
+          {
+            "$ref": "#/$defs/ExternalInputBinding"
+          }
+        ]
+      },
+      "title": "Input Bindings",
+      "type": "array"
+    },
+    "node_schema_version": {
+      "description": "Parameter schema version in MAJOR.MINOR format.",
+      "pattern": "^\\d+\\.\\d+$",
+      "title": "Node Schema Version",
+      "type": "string"
+    },
+    "node_type": {
+      "description": "Registered leaf node type identifier.",
+      "minLength": 1,
+      "title": "Node Type",
+      "type": "string"
+    },
+    "output_signature": {
+      "additionalProperties": true,
+      "description": "Declarative semantic signature of node outputs.",
+      "title": "Output Semantic Signature",
+      "type": "object"
+    },
+    "params": {
+      "additionalProperties": true,
+      "description": "Normalized semantic node parameters with materialized defaults.",
+      "title": "Normalized Parameters",
+      "type": "object"
+    },
+    "resource_estimator_version": {
+      "description": "Version identifier of the resource estimator.",
+      "minLength": 1,
+      "title": "Resource Estimator Version",
+      "type": "string"
+    },
+    "worker_image_digest": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Optional Podman worker image digest (reproducibility=strict).",
+      "title": "Worker Image Digest"
+    }
+  },
+  "required": [
+    "node_type",
+    "node_schema_version",
+    "implementation_version",
+    "implementation_digest",
+    "resource_estimator_version",
+    "deterministic"
+  ],
+  "title": "NodeHashInput",
+  "type": "object"
+}

@@ -1,0 +1,37 @@
+[
+  {
+    "name": "rfc8785_arrays",
+    "input_json": "[56, {\"d\": true, \"10\": null, \"1\": []}, \"a\"]",
+    "expected": "[56,{\"1\":[],\"10\":null,\"d\":true},\"a\"]"
+  },
+  {
+    "name": "rfc8785_french",
+    "input_json": "{\"€\": \"Euro Sign\", \"\\r\": \"Carriage Return\", \"1\": \"One\", \"\\u0080\": \"Control\", \"\\ufb33\": \"Hebrew Letter Dalet With Dagesh\", \"😀\": \"Emoji: Grinning Face\", \"\\u00f6\": \"Latin Small Letter O With Diaeresis\"}",
+    "expected": "{\"\\r\":\"Carriage Return\",\"1\":\"One\",\"\u0080\":\"Control\",\"ö\":\"Latin Small Letter O With Diaeresis\",\"€\":\"Euro Sign\",\"😀\":\"Emoji: Grinning Face\",\"דּ\":\"Hebrew Letter Dalet With Dagesh\"}"
+  },
+  {
+    "name": "rfc8785_numbers_rfc_section_3_2_2_3",
+    "input_json": "{\"numbers\": [333333333.33333329, 1E30, 4.50, 2e-3, 0.000000000000000000000000001]}",
+    "expected": "{\"numbers\":[333333333.3333333,1e+30,4.5,0.002,1e-27]}"
+  },
+  {
+    "name": "rfc8785_numbers_edge_cases",
+    "input_json": "[0.0, -0.0, 1.0, -1.0, 1e20, 1e21, -1e20, -1e21, 1e-6, 1e-7, 5e-324, 1.7976931348623157e+308, 9007199254740991, -9007199254740991]",
+    "expected": "[0,0,1,-1,100000000000000000000,1e+21,-100000000000000000000,-1e+21,0.000001,1e-7,5e-324,1.7976931348623157e+308,9007199254740991,-9007199254740991]"
+  },
+  {
+    "name": "rfc8785_structures",
+    "input_json": "{\"1\": {\"f\": {\"f\": \"hi\", \"F\": 5}, \"\\n\": 56.0}, \"10\": {}, \"\": \"empty\", \"a\": {}, \"111\": [{\"e\": \"yes\", \"E\": \"no\"}], \"A\": {}}",
+    "expected": "{\"\":\"empty\",\"1\":{\"\\n\":56,\"f\":{\"F\":5,\"f\":\"hi\"}},\"10\":{},\"111\":[{\"E\":\"no\",\"e\":\"yes\"}],\"A\":{},\"a\":{}}"
+  },
+  {
+    "name": "rfc8785_values_and_escapes",
+    "input_json": "{\"string\": \"\\u20ac$\\u000f\\nA'B\\\"\\\\/\", \"literals\": [null, true, false]}",
+    "expected": "{\"literals\":[null,true,false],\"string\":\"€$\\u000f\\nA'B\\\"\\\\/\"}"
+  },
+  {
+    "name": "rfc8785_weird_controls",
+    "input_json": "{\"\\u0000\": \"nul\", \"\\b\\f\\n\\r\\t\": \"ctrl\", \"\\u001f\": \"us\"}",
+    "expected": "{\"\\u0000\":\"nul\",\"\\b\\f\\n\\r\\t\":\"ctrl\",\"\\u001f\":\"us\"}"
+  }
+]

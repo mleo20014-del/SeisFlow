@@ -95,7 +95,7 @@ Epic закрывает проверки, на которые ссылается
 
 - [ ] **Feature 1.1.1: Версионированные контракты v0.1 и канонические hashes**
   - [x] `Issue 1.1.1.1`: Pydantic-модели `Envelope`, `ErrorPayload`, `Branch`, `WorkGraph`, `GroupSpec`, `GraphPatch`, `Layout`, `ExecutionSpec` (ссылочная передача), `DatasetRef`, `NodeResult`, `NodeTypeDescriptor`, `ViewerMandate` и экспортёр JSON Schema (`core.contracts.export`). (#18)
-  - [ ] `Issue 1.1.1.2`: RFC 8785 `canonical_json`, `node_hash` (`implementation_digest` ноды + `device_sensitive`) и `graph_hash` с golden vectors. (#19)
+  - [x] `Issue 1.1.1.2`: RFC 8785 `canonical_json`, `node_hash` (`implementation_digest` ноды + `device_sensitive`) и `graph_hash` с golden vectors. (#19)
   - [ ] `Issue 1.1.1.3`: Реестр кодов ошибок (`core/contracts/errors.py`), каталог локализованных сообщений RU/EN (`/lang/messages/`) и локализация CLI `seisflow --install` (закрытие пп. 5–6 `ADR_MVP.md`). (#20)
 - [ ] **Feature 1.1.2: Project DB, актор мутаций и JetStream**
   - [ ] `Issue 1.1.2.1`: SQLAlchemy + Alembic схема Project DB (`projects`, `branches`, `graph_revisions`, `layouts`, `jobs`, `execution_specs`, `inbox`, `outbox`, `outbox_dead`, `snapshot_leases`) с DB-level CAS и транзакционным outbox.

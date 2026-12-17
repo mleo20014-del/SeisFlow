@@ -31,6 +31,7 @@ from core.contracts.graph import (
     WorkGraphRevision,
     WorkGraphView,
 )
+from core.contracts.hashing import GraphHashInput, NodeHashInput
 from core.contracts.mandate import ViewerMandate
 
 
@@ -93,9 +94,11 @@ DEFAULT_CONTRACT_MODELS: tuple[type[BaseModel], ...] = (
     ErrorPayload,
     ExecutionSpec,
     ExecutionSpecDispatchRef,
+    GraphHashInput,
     GraphPatch,
     GroupSpec,
     Layout,
+    NodeHashInput,
     NodeMetricBatch,
     NodeResult,
     NodeTypeDescriptor,

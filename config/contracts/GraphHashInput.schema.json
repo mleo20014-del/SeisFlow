@@ -1,0 +1,293 @@
+{
+  "$defs": {
+    "Edge": {
+      "additionalProperties": false,
+      "description": "Направленное ребро между выходным и входным портами одного уровня.",
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/Endpoint",
+          "description": "Output endpoint.",
+          "title": "Source"
+        },
+        "target": {
+          "$ref": "#/$defs/Endpoint",
+          "description": "Input endpoint.",
+          "title": "Target"
+        }
+      },
+      "required": [
+        "source",
+        "target"
+      ],
+      "title": "Edge",
+      "type": "object"
+    },
+    "Endpoint": {
+      "additionalProperties": false,
+      "description": "Конечная точка ребра графа (нода/группа и порт).",
+      "properties": {
+        "node_id": {
+          "description": "Stable UUID of the node or group.",
+          "maxLength": 36,
+          "minLength": 32,
+          "title": "Node ID",
+          "type": "string"
+        },
+        "port_id": {
+          "description": "Stable port identifier.",
+          "minLength": 1,
+          "title": "Port ID",
+          "type": "string"
+        }
+      },
+      "required": [
+        "node_id",
+        "port_id"
+      ],
+      "title": "Endpoint",
+      "type": "object"
+    },
+    "GraphHashGroupEntry": {
+      "additionalProperties": false,
+      "description": "Семантическая запись группы в GraphHashInput (без title и Layout).",
+      "properties": {
+        "edges": {
+          "default": [],
+          "description": "Canonically sorted internal edges.",
+          "items": {
+            "$ref": "#/$defs/Edge"
+          },
+          "title": "SubGraph Edges",
+          "type": "array"
+        },
+        "group_id": {
+          "description": "Stable group UUID.",
+          "maxLength": 36,
+          "minLength": 32,
+          "title": "Group ID",
+          "type": "string"
+        },
+        "inputs": {
+          "default": [],
+          "description": "Canonically sorted group input exposures.",
+          "items": {
+            "$ref": "#/$defs/GroupInputExposure"
+          },
+          "title": "Input Exposures",
+          "type": "array"
+        },
+        "nodes": {
+          "default": [],
+          "description": "Canonically sorted leaf nodes inside the group.",
+          "items": {
+            "$ref": "#/$defs/GraphHashNodeEntry"
+          },
+          "title": "SubGraph Nodes",
+          "type": "array"
+        },
+        "outputs": {
+          "default": [],
+          "description": "Canonically sorted group output exposures.",
+          "items": {
+            "$ref": "#/$defs/GroupOutputExposure"
+          },
+          "title": "Output Exposures",
+          "type": "array"
+        }
+      },
+      "required": [
+        "group_id"
+      ],
+      "title": "GraphHashGroupEntry",
+      "type": "object"
+    },
+    "GraphHashNodeEntry": {
+      "additionalProperties": false,
+      "description": "Семантическая запись листовой ноды в GraphHashInput (без title и Layout).",
+      "properties": {
+        "node_hash": {
+          "description": "Canonical node_hash of this leaf node.",
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Node Hash",
+          "type": "string"
+        },
+        "node_id": {
+          "description": "Stable leaf node UUID.",
+          "maxLength": 36,
+          "minLength": 32,
+          "title": "Node ID",
+          "type": "string"
+        },
+        "placement": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PlacementHint"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional compute placement hint.",
+          "title": "Placement"
+        }
+      },
+      "required": [
+        "node_id",
+        "node_hash"
+      ],
+      "title": "GraphHashNodeEntry",
+      "type": "object"
+    },
+    "GroupInputExposure": {
+      "additionalProperties": false,
+      "description": "Проброс входного порта группы на внутренние входные порты (fan-out).",
+      "properties": {
+        "group_port_id": {
+          "description": "Exposed input port identifier on the group boundary.",
+          "minLength": 1,
+          "title": "Group Port ID",
+          "type": "string"
+        },
+        "targets": {
+          "description": "Internal leaf input endpoints receiving data from this port.",
+          "items": {
+            "$ref": "#/$defs/Endpoint"
+          },
+          "minItems": 1,
+          "title": "Targets",
+          "type": "array"
+        }
+      },
+      "required": [
+        "group_port_id",
+        "targets"
+      ],
+      "title": "GroupInputExposure",
+      "type": "object"
+    },
+    "GroupOutputExposure": {
+      "additionalProperties": false,
+      "description": "Проброс одного внутреннего выходного порта наружу на границу группы.",
+      "properties": {
+        "group_port_id": {
+          "description": "Exposed output port identifier on the group boundary.",
+          "minLength": 1,
+          "title": "Group Port ID",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/Endpoint",
+          "description": "Single internal leaf output endpoint.",
+          "title": "Source"
+        }
+      },
+      "required": [
+        "group_port_id",
+        "source"
+      ],
+      "title": "GroupOutputExposure",
+      "type": "object"
+    },
+    "PlacementHint": {
+      "additionalProperties": false,
+      "description": "Указание на размещение вычислений ноды.",
+      "properties": {
+        "cluster": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Target cluster profile identifier (e.g., local, cloud:<name>).",
+          "title": "Cluster"
+        },
+        "device": {
+          "anyOf": [
+            {
+              "enum": [
+                "cpu",
+                "gpu",
+                "auto"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Requested compute device: cpu, gpu, or auto.",
+          "title": "Device"
+        },
+        "location": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Target storage location profile.",
+          "title": "Location"
+        },
+        "strict_device": {
+          "default": false,
+          "description": "Fail with DEVICE_UNAVAILABLE instead of falling back to CPU.",
+          "title": "Strict Device",
+          "type": "boolean"
+        }
+      },
+      "title": "PlacementHint",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Версионированная семантическая проекция WorkGraph для graph_hash.",
+  "properties": {
+    "edges": {
+      "default": [],
+      "description": "Canonically sorted root-level edges.",
+      "items": {
+        "$ref": "#/$defs/Edge"
+      },
+      "title": "Root Edges",
+      "type": "array"
+    },
+    "groups": {
+      "default": [],
+      "description": "Canonically sorted root-level groups.",
+      "items": {
+        "$ref": "#/$defs/GraphHashGroupEntry"
+      },
+      "title": "Groups",
+      "type": "array"
+    },
+    "hash_algorithm": {
+      "const": "sha256+rfc8785+v1",
+      "default": "sha256+rfc8785+v1",
+      "description": "Versioned canonical hashing algorithm identifier.",
+      "title": "Hash Algorithm",
+      "type": "string"
+    },
+    "nodes": {
+      "default": [],
+      "description": "Canonically sorted root-level leaf nodes.",
+      "items": {
+        "$ref": "#/$defs/GraphHashNodeEntry"
+      },
+      "title": "Root Nodes",
+      "type": "array"
+    }
+  },
+  "title": "GraphHashInput",
+  "type": "object"
+}

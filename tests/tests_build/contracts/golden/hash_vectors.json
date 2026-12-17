@@ -1,0 +1,13 @@
+{
+  "hash_algorithm": "sha256+rfc8785+v1",
+  "node_hashes": {
+    "in_external": "17cfd6dd0c73dd8b262f1cf1f1aa5d622c92949dc72b017760eb5448b684f41b",
+    "bpfilter_device_insensitive": "f85483004fab6da7353132c98f7a9c88f56bcbc76ee8a8b5e1a731a08d514898",
+    "bpfilter_device_sensitive_gpu": "43402a6edefb25627996817b94366c432648b05d776c2cf172dd328ac736da65",
+    "out_downstream": "e59dba66846f3df90b6f7f79c9ccbe2ee613a6739da8bbe5e5f9694f8a9fa518"
+  },
+  "graph_hashes": {
+    "flat_pipeline": "efd51c33662d81ecf6fe04c7c2de3bc4e488c62043967dc84ec5f513a74fe689",
+    "grouped_fanout_pipeline": "f35aacea049b298017dd23e816837f77baad180bb7d45ba787bef3fe5dcfd06d"
+  }
+}
