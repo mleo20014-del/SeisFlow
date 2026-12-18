@@ -188,3 +188,86 @@ def test_install_reports_typed_settings_failure(
     assert "SETTINGS_INVALID" in captured.err
     assert "Traceback" not in captured.err
     assert calls == []
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("locale_env", "expected_text"),
+    [
+        ("ru_RU.UTF-8", "Установщик SeisFlow"),
+        ("en_US.UTF-8", "SeisFlow installer"),
+    ],
+)
+def test_install_cli_help_localized_with_en_flags(
+    locale_env: str,
+    expected_text: str,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Справка установщика локализуется по ОС, а флаг --install остаётся EN."""
+    monkeypatch.setenv("LC_ALL", locale_env)
+    assert main([]) == 0
+    out = capsys.readouterr().out
+    assert "--install" in out
+    assert expected_text in out
+
+
+@pytest.mark.faults
+@pytest.mark.parametrize(
+    ("locale_env", "expected_fragment"),
+    [
+        ("ru_RU.UTF-8", "Файл настроек повреждён"),
+        ("en_US.UTF-8", "Settings file is corrupted"),
+    ],
+)
+def test_pre_logging_error_localized_by_os_locale(
+    locale_env: str,
+    expected_fragment: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Ошибка до configure_logging выводится в stderr на языке локали с [CODE]."""
+    monkeypatch.setenv("LC_ALL", locale_env)
+    monkeypatch.setenv("SEISFLOW_DATA_ROOT", str(tmp_path))
+    paths = resolve_paths()
+    paths.user_settings_dir.mkdir(parents=True, exist_ok=True)
+    (paths.user_settings_dir / "logging.json").write_text("{ bad", encoding="utf-8")
+
+    assert main(["--install"]) == 1
+    err = capsys.readouterr().err
+    assert "[SETTINGS_INVALID]" in err
+    assert expected_fragment in err
+
+
+@pytest.mark.faults
+def test_post_logging_error_has_single_localized_stderr_and_no_traceback(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """После configure_logging stderr получает одно сообщение без traceback."""
+    monkeypatch.setenv("LC_ALL", "en_US.UTF-8")
+    monkeypatch.setenv("SEISFLOW_DATA_ROOT", str(tmp_path))
+
+    def _fail_sync(settings: InstallSettings, project_root: Path | None = None) -> None:
+        raise SyncError("Внутренний русский текст ошибки")
+
+    monkeypatch.setattr("install_app.cli.run_install", _fail_sync)
+    assert main(["--install"]) == 1
+    err_sync = capsys.readouterr().err.strip()
+    assert err_sync == (
+        "[INSTALL_SYNC_FAILED] Failed to prepare the application environment."
+    )
+    assert "ERROR:" not in err_sync
+    assert "Внутренний русский текст" not in err_sync
+
+    def _fail_boom(settings: InstallSettings, project_root: Path | None = None) -> None:
+        raise RuntimeError("boom /usr/bin/uv")
+
+    monkeypatch.setattr("install_app.cli.run_install", _fail_boom)
+    assert main(["--install"]) == 1
+    err_boom = capsys.readouterr().err.strip()
+    assert err_boom == "Unexpected installation error. See log file for details."
+    assert "Traceback" not in err_boom
+    assert "uv" not in err_boom

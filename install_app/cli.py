@@ -25,6 +25,7 @@ from install_app.manifest import (
     load_manifest,
 )
 from install_app.settings import InstallSettings
+from lang.messages import format_error, format_message
 from system.errors import SeisFlowError
 from system.logging import (
     ContextFilter,
@@ -69,18 +70,25 @@ def run_install(
     return target
 
 
-def build_parser() -> argparse.ArgumentParser:
-    """Аргументы CLI установки."""
+def build_parser(language: str | None = None) -> argparse.ArgumentParser:
+    """Аргументы CLI установки (флаги строго на английском, текст по локали ОС)."""
     parser = argparse.ArgumentParser(
         prog="seisflow",
-        description="Установщик SeisFlow",
+        description=format_message("cli.install.description", language=language),
     )
     parser.add_argument(
         "--install",
         action="store_true",
-        help="подготовить окружение приложения и бинарники из манифеста",
+        help=format_message("cli.install.help_install", language=language),
     )
     return parser
+
+
+class _BelowErrorFilter(logging.Filter):
+    """Пропускает в консоль только сообщения ниже ERROR (ошибки форматирует CLI)."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        return record.levelno < logging.ERROR
 
 
 def _setup_logging() -> logging.StreamHandler:
@@ -96,6 +104,7 @@ def _setup_logging() -> logging.StreamHandler:
 
     console = logging.StreamHandler()
     console.setFormatter(logging.Formatter("%(levelname)s: %(message)s"))
+    console.addFilter(_BelowErrorFilter())
     console.addFilter(ContextFilter())
     console.addFilter(SecretMaskingFilter())
     logging.getLogger().addHandler(console)
@@ -123,13 +132,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     console: logging.StreamHandler | None = None
     try:
         with bind_context(correlation_id=str(uuid.uuid4())):
-            # JSON-лог может быть ещё не настроен: сбой его настройки
-            # обрабатывается отдельно, и сообщение с кодом уходит пользователю
-            # в stderr напрямую (известное ограничение, ADR_MVP, решение 5).
+            # JSON-лог может быть ещё не настроен: сообщение из каталога
+            # `/lang/messages/` с `[ERROR_CODE]` выводится пользователю в stderr.
             try:
                 console = _setup_logging()
             except SeisFlowError as exc:
-                print(f"{exc}", file=sys.stderr)
+                sys.stderr.write(f"{format_error(exc.error_code, exc.params)}\n")
+                return 1
+            except Exception:
+                sys.stderr.write(f"{format_message('cli.install.unexpected_error')}\n")
                 return 1
             try:
                 settings = load_settings("install", InstallSettings)
@@ -137,9 +148,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                 return 0
             except SeisFlowError as exc:
                 logger.error("%s", exc, extra={"error_code": exc.error_code})
+                sys.stderr.write(f"{format_error(exc.error_code, exc.params)}\n")
                 return 1
             except Exception:
                 logger.exception("Неожиданная ошибка установки")
+                sys.stderr.write(f"{format_message('cli.install.unexpected_error')}\n")
                 return 1
     finally:
         _teardown_logging(console)

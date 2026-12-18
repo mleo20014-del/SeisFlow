@@ -11,18 +11,19 @@ import argparse
 from collections.abc import Sequence
 
 from install_app import cli as install_cli
+from lang.messages import format_message
 
 
-def build_parser() -> argparse.ArgumentParser:
-    """Аргументы пользовательской команды."""
+def build_parser(language: str | None = None) -> argparse.ArgumentParser:
+    """Аргументы пользовательской команды (флаги EN, справка по локали ОС)."""
     parser = argparse.ArgumentParser(
         prog="seisflow",
-        description="SeisFlow — обработка сейсмических данных",
+        description=format_message("cli.launcher.description", language=language),
     )
     parser.add_argument(
         "--install",
         action="store_true",
-        help="подготовить окружение приложения и бинарники",
+        help=format_message("cli.launcher.help_install", language=language),
     )
     return parser
 

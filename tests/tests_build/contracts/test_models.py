@@ -31,6 +31,7 @@ from core.contracts.envelope import (
     MessageKind,
     MessageSource,
 )
+from core.contracts.errors import ErrorCode
 from core.contracts.execution import (
     MAX_METRICS_PER_BATCH,
     ExecutionSpec,
@@ -253,7 +254,7 @@ def test_envelope_and_command_results_round_trip() -> None:
         CommandAccepted(revision=4, event_ids=(_uid(),)),
         CommandRejected(
             error=ErrorPayload(
-                error_code="REVISION_CONFLICT",
+                error_code=ErrorCode.REVISION_CONFLICT,
                 params={"expected": 3, "actual": 4},
                 correlation_id="corr-001",
             ),
@@ -308,7 +309,7 @@ def test_branch_dataset_graph_layout_view_round_trip() -> None:
         registry=(_sample_descriptor(),),
         validation=(
             ValidationIssue(
-                error_code="REQUIRED_INPUT_MISSING",
+                error_code=ErrorCode.REQUIRED_INPUT_MISSING,
                 params={"port": "in"},
                 node_path=f"{group_id}/{root_in}",
                 port_id="in",
@@ -679,7 +680,7 @@ def test_rejects_secrets_and_python_objects_in_wire_payloads(
 def test_scalar_map_rejects_bytes_and_secrets(bad_scalars: dict[str, Any]) -> None:
     """ScalarMap (ErrorPayload.params, NodeResult.stats) отклоняет bytes и секреты."""
     with pytest.raises(ValidationError):
-        ErrorPayload(error_code="INTERNAL_ERROR", params=bad_scalars)
+        ErrorPayload(error_code=ErrorCode.INTERNAL_ERROR, params=bad_scalars)
     with pytest.raises(ValidationError):
         NodeResult(
             message_id=_uid(),

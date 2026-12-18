@@ -1,4 +1,5 @@
-# Границы импортов ARCHITECT.md §3: установщик — stdlib, pydantic и system.
+# Границы импортов ARCHITECT.md §3: установщик — stdlib, pydantic, system и
+# stdlib-каталог сообщений lang (без Qt и без core).
 extend = "../ruff.toml"
 
 [lint.flake8-tidy-imports.banned-api]
@@ -44,7 +45,6 @@ extend = "../ruff.toml"
 "monitoring".msg = "установщик не зависит от мониторинга"
 "ai".msg = "установщик не зависит от ИИ"
 "proj".msg = "установщик не зависит от проектов"
-"lang".msg = "установщик не зависит от переводов"
 "config".msg = "установщик не зависит от сгенерированных схем"
 "settings".msg = "установщик читает настройки через system.settings"
 "tests".msg = "установщик не зависит от тестов"

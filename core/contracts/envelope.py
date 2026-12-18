@@ -9,7 +9,6 @@ from pydantic import Field, model_validator
 
 from core.contracts.base import (
     ContractModel,
-    ErrorCodeStr,
     JsonObject,
     NonEmptyStr,
     ScalarMap,
@@ -17,6 +16,7 @@ from core.contracts.base import (
     UuidStr,
     VersionedContractModel,
 )
+from core.contracts.errors import ErrorCode
 
 
 class MessageKind(StrEnum):
@@ -71,9 +71,9 @@ class Actor(ContractModel):
 class ErrorPayload(ContractModel):
     """Типизированное описание доменной или исполнительной ошибки."""
 
-    error_code: ErrorCodeStr = Field(
+    error_code: ErrorCode = Field(
         title="Error Code",
-        description="Stable machine-readable error code.",
+        description="Registered machine-readable error code.",
     )
     params: ScalarMap = Field(
         default_factory=dict,

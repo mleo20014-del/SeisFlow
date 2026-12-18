@@ -27,6 +27,7 @@ from core.contracts.base import (
     UuidStr,
 )
 from core.contracts.canonical import canonical_json
+from core.contracts.errors import ErrorCode
 from core.contracts.execution import ExecutionSpec
 from core.contracts.graph import (
     Edge,
@@ -45,7 +46,7 @@ HASH_ALGORITHM: Literal["sha256+rfc8785+v1"] = "sha256+rfc8785+v1"
 class GraphCycleError(ValueError):
     """Исключение при обнаружении цикла в раскрытом листовом DAG."""
 
-    error_code = "GRAPH_CYCLE"
+    error_code: ErrorCode = ErrorCode.GRAPH_CYCLE
 
     def __init__(self, message: str, *, node_ids: tuple[str, ...] = ()) -> None:
         super().__init__(message)

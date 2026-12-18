@@ -8,7 +8,6 @@ from pydantic import Field
 
 from core.contracts.base import (
     ContractModel,
-    ErrorCodeStr,
     JsonObject,
     NonEmptyStr,
     ScalarMap,
@@ -20,6 +19,7 @@ from core.contracts.base import (
 )
 from core.contracts.descriptor import NodeTypeDescriptor
 from core.contracts.envelope import Actor
+from core.contracts.errors import ErrorCode
 
 
 class PlacementHint(ContractModel):
@@ -249,9 +249,9 @@ class WorkGraphRevision(VersionedContractModel):
 class ValidationIssue(ContractModel):
     """Типизированная проблема семантической валидации графа."""
 
-    error_code: ErrorCodeStr = Field(
+    error_code: ErrorCode = Field(
         title="Error Code",
-        description="Machine-readable validation error code.",
+        description="Registered machine-readable validation error code.",
     )
     params: ScalarMap = Field(
         default_factory=dict,

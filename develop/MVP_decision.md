@@ -32,5 +32,5 @@
 
 ## Связанные ограничения Pre-Flight (`develop/adr/ADR_MVP.md`), закрываемые в MVP
 
-- Пункты 5–6 `ADR_MVP.md` (каталог пользовательских сообщений по `error_code` на RU/EN для CLI и ошибок до `configure_logging`) закрываются в **`Issue 1.1.1.3`** вместе с реестром ошибок `core/contracts/errors.py` и каталогом `/lang/messages/`.
+- Пункты 5–6 `ADR_MVP.md` (реестр ошибок `core/contracts/errors.py`, каталог пользовательских сообщений `/lang/messages/{ru,en}.json` и локализация CLI `seisflow --install` / ошибок до `configure_logging`) **закрыты в `Issue 1.1.1.3`**.
 - Пункт 3 `ADR_MVP.md` (полный сквозной smoke `start processes → import SEG-Y → viewer → export`) закрывается в **`Issue 1.3.2.2`**.

@@ -41,3 +41,27 @@ def test_help_does_not_expose_internal_tools(
         launcher.main(["--help"])
     assert exc_info.value.code == 0
     assert "uv" not in capsys.readouterr().out
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("locale_env", "expected_text"),
+    [
+        ("ru_RU.UTF-8", "обработка сейсмических данных"),
+        ("en_US.UTF-8", "seismic data processing"),
+    ],
+)
+def test_launcher_help_localized_with_en_flags(
+    locale_env: str,
+    expected_text: str,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Справка `seisflow --help` следует локали ОС, флаг `--install` всегда EN."""
+    monkeypatch.setenv("LC_ALL", locale_env)
+    with pytest.raises(SystemExit) as exc_info:
+        launcher.main(["--help"])
+    assert exc_info.value.code == 0
+    out = capsys.readouterr().out
+    assert "--install" in out
+    assert expected_text in out

@@ -17,7 +17,6 @@ from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Fie
 CONTRACT_SCHEMA_VERSION = "0.1"
 
 SCHEMA_VERSION_PATTERN = r"^\d+\.\d+$"
-ERROR_CODE_PATTERN = r"^[A-Z][A-Z0-9_]*$"
 SHA256_HEX_PATTERN = r"^[0-9a-f]{64}$"
 
 MAX_JSON_DEPTH = 16
@@ -218,7 +217,6 @@ UtcDatetime = Annotated[datetime, AfterValidator(_validate_utc_datetime)]
 SafeUri = Annotated[str, Field(min_length=1), AfterValidator(validate_safe_uri)]
 Sha256Hex = Annotated[str, Field(pattern=SHA256_HEX_PATTERN)]
 SchemaVersionStr = Annotated[str, Field(pattern=SCHEMA_VERSION_PATTERN)]
-ErrorCodeStr = Annotated[str, Field(pattern=ERROR_CODE_PATTERN)]
 
 JsonScalar = str | int | float | bool | None
 type JsonValue = JsonScalar | list[JsonValue] | dict[str, JsonValue]

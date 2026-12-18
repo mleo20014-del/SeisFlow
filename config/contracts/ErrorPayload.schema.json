@@ -1,4 +1,58 @@
 {
+  "$defs": {
+    "ErrorCode": {
+      "description": "Закрытый реестр машинно-читаемых кодов ошибок приложения.",
+      "enum": [
+        "INTERNAL_ERROR",
+        "DATA_ROOT_INVALID",
+        "PATH_NOT_WRITABLE",
+        "PROJECT_SLUG_INVALID",
+        "USER_ID_UNAVAILABLE",
+        "SETTINGS_NOT_FOUND",
+        "SETTINGS_INVALID",
+        "DISPLAY_UNAVAILABLE",
+        "INSTALL_MANIFEST_INVALID",
+        "INSTALL_PLATFORM_UNSUPPORTED",
+        "INSTALL_SYNC_FAILED",
+        "INSTALL_DOWNLOAD_FAILED",
+        "INSTALL_CHECKSUM_MISMATCH",
+        "INSTALL_ARCHIVE_INVALID",
+        "INSTALL_BINARY_INVALID",
+        "SCHEMA_INVALID",
+        "CANONICALIZATION_FAILED",
+        "SECRET_LEAK_DETECTED",
+        "FORBIDDEN",
+        "REVISION_CONFLICT",
+        "BACKPRESSURE",
+        "SPEC_TOO_LARGE",
+        "INVALID_TRANSITION",
+        "EXECUTION_SPEC_CONFLICT",
+        "MERGE_CONFLICT",
+        "GRAPH_CYCLE",
+        "UNKNOWN_NODE_TYPE",
+        "UNKNOWN_PORT",
+        "PORT_TYPE_MISMATCH",
+        "REQUIRED_INPUT_MISSING",
+        "DUPLICATE_EDGE",
+        "GROUP_BOUNDARY_VIOLATION",
+        "GROUP_PORT_CONFLICT",
+        "PARAMS_INVALID",
+        "PLACEMENT_INVALID",
+        "REGISTRY_REVISION_MISMATCH",
+        "SNAPSHOT_NOT_PINNED",
+        "IMPLEMENTATION_DIGEST_MISMATCH",
+        "RESOURCE_ESTIMATE_UNAVAILABLE",
+        "COMPILE_FAILED",
+        "DAG_TOKENIZATION_FAILED",
+        "ICECHUNK_COMMIT_UNKNOWN",
+        "DEVICE_UNAVAILABLE",
+        "DEVICE_FALLBACK",
+        "WORKER_VERSION_MISMATCH"
+      ],
+      "title": "ErrorCode",
+      "type": "string"
+    }
+  },
   "additionalProperties": false,
   "description": "Типизированное описание доменной или исполнительной ошибки.",
   "properties": {
@@ -17,10 +71,9 @@
       "title": "Correlation ID"
     },
     "error_code": {
-      "description": "Stable machine-readable error code.",
-      "pattern": "^[A-Z][A-Z0-9_]*$",
-      "title": "Error Code",
-      "type": "string"
+      "$ref": "#/$defs/ErrorCode",
+      "description": "Registered machine-readable error code.",
+      "title": "Error Code"
     },
     "node_path": {
       "anyOf": [

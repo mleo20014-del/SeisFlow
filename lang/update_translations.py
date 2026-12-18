@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import importlib.util
+import json
 import logging
 import shutil
 import subprocess
@@ -21,6 +22,8 @@ import sys
 import tempfile
 from pathlib import Path
 from xml.etree import ElementTree
+
+from lang.messages import extract_placeholders
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 LANG_DIR = PROJECT_ROOT / "lang"
@@ -276,6 +279,103 @@ def check_sources_current(
     return 0
 
 
+def _read_message_catalog(path: Path) -> tuple[dict[str, str] | None, list[str]]:
+    """Читает JSON-каталог сообщений и проверяет типы/непустоту значений."""
+    if not path.is_file():
+        return None, [f"отсутствует каталог сообщений {path.name}"]
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        return None, [f"{path.name}: некорректный JSON ({exc})"]
+    if not isinstance(raw, dict):
+        return None, [f"{path.name}: корень обязан быть JSON-объектом"]
+
+    errors: list[str] = []
+    catalog: dict[str, str] = {}
+    for key, val in raw.items():
+        if not isinstance(key, str) or not isinstance(val, str) or not val.strip():
+            errors.append(f"{path.name}: пустое или нестроковое значение ключа {key!r}")
+        else:
+            catalog[key] = val
+    return catalog, errors
+
+
+def _validate_glossary(glossary_path: Path) -> list[str]:
+    """Проверяет наличие и структуру `/lang/glossary.json`."""
+    if not glossary_path.is_file():
+        return [f"отсутствует глоссарий {glossary_path.name}"]
+    try:
+        raw = json.loads(glossary_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        return [f"{glossary_path.name}: некорректный JSON ({exc})"]
+    terms = raw.get("untranslatable_terms") if isinstance(raw, dict) else None
+    if (
+        not isinstance(terms, list)
+        or not terms
+        or not all(isinstance(t, str) and t.strip() for t in terms)
+    ):
+        return [f"{glossary_path.name}: некорректный список untranslatable_terms"]
+    return []
+
+
+def _compare_catalog_pair(
+    base_lang: str,
+    base_cat: dict[str, str],
+    other_lang: str,
+    other_cat: dict[str, str],
+) -> list[str]:
+    """Сравнивает ключи и плейсхолдеры двух языковых каталогов."""
+    errors: list[str] = []
+    missing = sorted(set(base_cat) - set(other_cat))
+    extra = sorted(set(other_cat) - set(base_cat))
+    if missing:
+        errors.append(
+            f"{other_lang}.json: отсутствуют ключи ({', '.join(missing[:5])})"
+        )
+    if extra:
+        errors.append(f"{other_lang}.json: лишние ключи ({', '.join(extra[:5])})")
+    for key in sorted(set(base_cat) & set(other_cat)):
+        if extract_placeholders(base_cat[key]) != extract_placeholders(other_cat[key]):
+            errors.append(
+                f"Несовпадение плейсхолдеров для ключа {key!r} "
+                f"({base_lang} vs {other_lang})"
+            )
+    return errors
+
+
+def check_message_catalogs(
+    lang_dir: Path = LANG_DIR,
+    languages: tuple[str, ...] = LANGUAGES,
+) -> int:
+    """Проверяет `/lang/messages/{ru,en}.json` и `glossary.json` на согласованность."""
+    messages_dir = lang_dir / "messages"
+    errors: list[str] = _validate_glossary(lang_dir / "glossary.json")
+    catalogs: dict[str, dict[str, str]] = {}
+
+    for language in languages:
+        cat, cat_errors = _read_message_catalog(messages_dir / f"{language}.json")
+        errors.extend(cat_errors)
+        if cat is not None:
+            catalogs[language] = cat
+
+    if len(catalogs) >= 2:
+        base_lang = languages[0]
+        base_cat = catalogs[base_lang]
+        for other_lang in languages[1:]:
+            errors.extend(
+                _compare_catalog_pair(
+                    base_lang, base_cat, other_lang, catalogs[other_lang]
+                )
+            )
+
+    if errors:
+        for error in errors:
+            logger.error("%s", error)
+        return 1
+    logger.info("Каталоги сообщений актуальны: %s", ", ".join(languages))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Аргументы CLI скрипта обновления переводов."""
     parser = argparse.ArgumentParser(
@@ -298,7 +398,8 @@ def main() -> int:
     if args.check:
         qm_code = check_translations()
         ts_code = check_sources_current()
-        return 1 if qm_code or ts_code else 0
+        msg_code = check_message_catalogs()
+        return 1 if qm_code or ts_code or msg_code else 0
 
     errors = 0
     if not args.release:

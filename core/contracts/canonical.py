@@ -13,6 +13,7 @@ from typing import Any
 from pydantic import BaseModel
 
 from core.contracts.base import check_safe_string_value, is_secret_key
+from core.contracts.errors import ErrorCode
 
 MAX_SAFE_INT = (1 << 53) - 1
 MIN_SAFE_INT = -MAX_SAFE_INT
@@ -32,7 +33,7 @@ _CONTROL_ESCAPES: dict[int, str] = {
 class CanonicalizationError(ValueError):
     """Ошибка канонической сериализации RFC 8785."""
 
-    error_code = "CANONICALIZATION_FAILED"
+    error_code: ErrorCode = ErrorCode.CANONICALIZATION_FAILED
 
 
 def _split_float_digits(value: float) -> tuple[str, int]:
