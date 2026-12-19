@@ -6,7 +6,6 @@ HiDPI → QApplication → экраны → переводы → тема → г
 
 from __future__ import annotations
 
-import argparse
 import logging
 import sys
 import uuid
@@ -15,9 +14,15 @@ from dataclasses import replace
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication
 
+from lang.messages import format_error, format_message
 from system.errors import SeisFlowError
 from system.facts import SystemFacts, collect_system_facts
-from system.logging import LoggingSettings, bind_context, configure_logging
+from system.logging import (
+    LoggingSettings,
+    bind_context,
+    configure_logging,
+    use_utf8_stdio,
+)
 from system.paths import AppPaths, ensure_dir, resolve_paths
 from system.settings import load_settings
 from ui.hidpi.bootstrap import HidpiProfile, HidpiSettings, bootstrap_hidpi
@@ -101,25 +106,14 @@ def run(smoke: bool = False) -> int:
             logger.error("%s", exc, extra={"error_code": exc.error_code})
             # JSON-лог пишется только в файл; сообщение с кодом дублируется в
             # stderr, чтобы отказ запуска не оставался невидимым в терминале.
-            print(f"{exc}", file=sys.stderr)
+            sys.stderr.write(f"{format_error(exc.error_code, exc.params)}\n")
             return 1
         except Exception:
             logger.exception("Неожиданная ошибка запуска")
-            print("Неожиданная ошибка запуска", file=sys.stderr)
+            sys.stderr.write(f"{format_message('cli.app.unexpected_error')}\n")
             return 1
 
 
-def entrypoint() -> int:
-    """Разбирает аргументы запуска и вызывает приложение."""
-    parser = argparse.ArgumentParser(prog="main.py", description="SeisFlow")
-    parser.add_argument(
-        "--smoke",
-        action="store_true",
-        help="запустить приложение и выйти после показа главного окна",
-    )
-    args = parser.parse_args()
-    return run(smoke=args.smoke)
-
-
 if __name__ == "__main__":
-    sys.exit(entrypoint())
+    use_utf8_stdio()
+    sys.exit(run())

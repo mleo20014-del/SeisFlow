@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from enum import StrEnum
 from typing import Literal
 
-from pydantic import Field
+from pydantic import ConfigDict, Field
 
 from core.contracts.base import (
+    ContractEnum,
     ContractModel,
     JsonObject,
     NonEmptyStr,
@@ -17,8 +17,10 @@ from core.contracts.base import (
 )
 
 
-class PortDirection(StrEnum):
+class PortDirection(ContractEnum):
     """Направление порта ноды."""
+
+    __schema_description__ = "Node port direction."
 
     INPUT = "input"
     OUTPUT = "output"
@@ -26,6 +28,10 @@ class PortDirection(StrEnum):
 
 class PortSpec(ContractModel):
     """Описание входного или выходного порта ноды."""
+
+    model_config = ConfigDict(
+        json_schema_extra={"description": "Node input or output port specification."}
+    )
 
     port_id: NonEmptyStr = Field(
         title="Port ID",
@@ -59,6 +65,14 @@ class PortSpec(ContractModel):
 class ResourceConstraints(ContractModel):
     """Декларативные требования и возможности ноды по устройствам и памяти."""
 
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": (
+                "Declarative device and memory requirements and capabilities of a node."
+            )
+        }
+    )
+
     supports_cpu: bool = Field(
         default=True,
         title="Supports CPU",
@@ -89,6 +103,14 @@ class ResourceConstraints(ContractModel):
 
 class NodeTypeDescriptor(VersionedContractModel):
     """Переносимое описание зарегистрированного типа ноды без Python-классов."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": (
+                "Portable descriptor of a registered node type without Python classes."
+            )
+        }
+    )
 
     node_type: NonEmptyStr = Field(
         title="Node Type",

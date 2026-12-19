@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from pydantic import Field, model_validator
+from pydantic import ConfigDict, Field, model_validator
 
 from core.contracts.base import (
     ContractModel,
@@ -21,6 +21,14 @@ PositiveInt = Annotated[int, Field(gt=0)]
 
 class DatasetRef(VersionedContractModel):
     """Переносимая ссылка на версию набора данных в Icechunk/MDIO без секретов."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": (
+                "Portable, secret-free reference to an Icechunk/MDIO dataset version."
+            )
+        }
+    )
 
     dataset_id: NonEmptyStr = Field(
         title="Dataset ID",
@@ -93,6 +101,14 @@ class DatasetRef(VersionedContractModel):
 
 class TableInputRef(ContractModel):
     """Закреплённая ссылка на неизменяемую ревизию TableObject ветки."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": (
+                "Pinned reference to an immutable branch TableObject revision."
+            )
+        }
+    )
 
     object_id: NonEmptyStr = Field(
         title="Table Object ID",

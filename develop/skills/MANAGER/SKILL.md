@@ -25,7 +25,7 @@ description: MANAGER SeisFlow как компилятор WorkGraph и адап�
 
 ```text
 placement_default     {cluster, location}
-service_class         high | low
+service_class         high | medium
 limits                {wall_time, memory_per_worker, cpu, gpu}
 parallelism           max_concurrent_segments, max_concurrent_jobs
 retries               Dask retries внутри attempt
@@ -36,7 +36,7 @@ survey_order          порядок профилей съёмки
 
 ## Очереди и execution journal
 
-- Отдельные durable pull consumers обслуживают `work.dispatch.high` и `work.dispatch.low`; доля выборки задаётся настройками.
+- Отдельные durable pull consumers обслуживают `work.dispatch.high` и `work.dispatch.medium`; доля выборки задаётся настройками.
 - `work.cancel` обрабатывается отдельным consumer без ожидания класса обслуживания.
 - MANAGER ведёт собственный journal `/db/manager.sqlite`. Это runtime execution state, не доменная истина и не вторая Project DB.
 
@@ -94,7 +94,7 @@ External `source → group.input` отображается на каждый int
 - `node_hash` используется для cache/reuse и диагностики, но не как единственный task key. Namespace исполнения включает job/attempt/segment; chunk keys генерирует Dask.
 - Memory estimate ограничивает admission и план; CPU/GPU/resources работают через поддерживаемую конфигурацию workers.
 
-High/low service class отображается в Dask priority. Вытеснение уже запущенных задач не гарантируется. Dask retries не создают новый доменный attempt.
+High/medium service class отображается в Dask priority. Вытеснение уже запущенных задач не гарантируется. Dask retries не создают новый доменный attempt.
 
 ## Исполнение сегментов
 

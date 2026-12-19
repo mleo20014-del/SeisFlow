@@ -1,6 +1,6 @@
 {
   "additionalProperties": false,
-  "description": "Результат постановки предложения на одобрение человека (HITL).",
+  "description": "Proposal outcome awaiting human approval (HITL).",
   "properties": {
     "proposal_id": {
       "description": "Identifier of the stored HITL proposal.",

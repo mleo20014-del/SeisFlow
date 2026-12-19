@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import Field, field_validator
+from pydantic import ConfigDict, Field, field_validator
 
 from core.contracts.base import (
     NonEmptyStr,
@@ -21,6 +21,14 @@ _CREDENTIALS_REF_ALLOWED = frozenset(
 
 class ViewerMandate(VersionedContractModel):
     """Ограниченный по проекту, снапшоту и TTL мандат чтения для VIEWER."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": (
+                "Project-, snapshot-, and TTL-scoped read-only mandate for VIEWER."
+            )
+        }
+    )
 
     mandate_id: UuidStr = Field(
         title="Mandate ID",

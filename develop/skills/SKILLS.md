@@ -20,7 +20,7 @@
 | RELIABILITY-expert | `/develop/skills/RELIABILITY/SKILL.md` | Идемпотентность, attempt, recovery, dead-letter и fault injection |
 | PERFORMANCE-expert | `/develop/skills/PERFORMANCE/SKILL.md` | Бюджеты, чанкинг, конкурентность, параллелизм заданий и benchmarks |
 | PROJECT-expert | `/develop/skills/PROJECT/SKILL.md` | Проекты, ветки и теги, манифест, экспорт/импорт и бэкапы |
-| MVP-expert | `/develop/skills/MVP/SKILL.md` | Правила стадии MVP: YAGNI, MVP_decision.md, эталонные профили, бенчмарки |
+| MVP-expert | `/develop/skills/MVP/SKILL.md` | Правила стадии MVP: YAGNI, ADR_MVP.md, эталонные профили, бенчмарки |
 | TESTING-expert | `/develop/skills/TESTING/SKILL.md` | Маркеры, уровни тестов, fault-injection, CPU/GPU parity и протокол ПРИЁМКА |
 | CI-expert | `/develop/skills/CI/SKILL.md` | Workflows GitHub Actions, матрица ОС, обязательные проверки и запуск тестов Issue |
 | INSTALL-expert | `/develop/skills/INSTALL/SKILL.md` | CLI `seisflow --install/--update`, binaries.json, extras, data_root, бэкапы и откат |

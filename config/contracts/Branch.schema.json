@@ -2,7 +2,7 @@
   "$defs": {
     "Actor": {
       "additionalProperties": false,
-      "description": "Субъект, инициирующий команду или предложение.",
+      "description": "Actor initiating a command or proposal.",
       "properties": {
         "id": {
           "description": "Unique identifier of the authenticated actor.",
@@ -24,7 +24,7 @@
       "type": "object"
     },
     "ActorKind": {
-      "description": "Категория субъекта действия.",
+      "description": "Actor category.",
       "enum": [
         "human",
         "agent",
@@ -35,7 +35,7 @@
     },
     "BranchBase": {
       "additionalProperties": false,
-      "description": "Точка ответвления от родительской ветки.",
+      "description": "Fork origin from a parent branch.",
       "properties": {
         "branch_id": {
           "description": "Parent branch identifier.",
@@ -58,7 +58,7 @@
       "type": "object"
     },
     "BranchKind": {
-      "description": "Вид ветки, определяющий политику доступа и слияния.",
+      "description": "Branch kind determining access control and merge policies.",
       "enum": [
         "main",
         "user",
@@ -69,7 +69,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "Ветка версионирования графов, таблиц и наборов данных проекта.",
+  "description": "Versioning branch for project graphs, tables, and datasets.",
   "properties": {
     "archived": {
       "default": false,

@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import Field, field_validator
+from pydantic import ConfigDict, Field, field_validator
 
 from core.contracts.base import (
     ContractModel,
@@ -56,6 +56,12 @@ class GraphCycleError(ValueError):
 class UpstreamInputBinding(ContractModel):
     """Привязка входного порта ноды к выходу предшественника."""
 
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": "Node input port binding to an upstream node output."
+        }
+    )
+
     input_port_id: NonEmptyStr = Field(
         title="Input Port ID",
         description="Target input port identifier on this node.",
@@ -77,6 +83,12 @@ class UpstreamInputBinding(ContractModel):
 
 class ExternalInputBinding(ContractModel):
     """Привязка входного порта ноды к закреплённому внешнему снапшоту."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": "Node input port binding to a pinned external snapshot."
+        }
+    )
 
     input_port_id: NonEmptyStr = Field(
         title="Input Port ID",
@@ -109,6 +121,14 @@ NodeInputBinding = Annotated[
 
 class NodeHashInput(ContractModel):
     """Версионированная семантическая проекция ноды для вычисления node_hash."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": (
+                "Versioned semantic node projection used to compute node_hash."
+            )
+        }
+    )
 
     hash_algorithm: Literal["sha256+rfc8785+v1"] = Field(
         default=HASH_ALGORITHM,
@@ -180,6 +200,14 @@ class NodeHashInput(ContractModel):
 class GraphHashNodeEntry(ContractModel):
     """Семантическая запись листовой ноды в GraphHashInput (без title и Layout)."""
 
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": (
+                "Semantic leaf node entry in GraphHashInput without title or Layout."
+            )
+        }
+    )
+
     node_id: UuidStr = Field(
         title="Node ID",
         description="Stable leaf node UUID.",
@@ -197,6 +225,14 @@ class GraphHashNodeEntry(ContractModel):
 
 class GraphHashGroupEntry(ContractModel):
     """Семантическая запись группы в GraphHashInput (без title и Layout)."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": (
+                "Semantic group entry in GraphHashInput without title or Layout."
+            )
+        }
+    )
 
     group_id: UuidStr = Field(
         title="Group ID",
@@ -226,6 +262,14 @@ class GraphHashGroupEntry(ContractModel):
 
 class GraphHashInput(ContractModel):
     """Версионированная семантическая проекция WorkGraph для graph_hash."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": (
+                "Versioned semantic WorkGraph projection used to compute graph_hash."
+            )
+        }
+    )
 
     hash_algorithm: Literal["sha256+rfc8785+v1"] = Field(
         default=HASH_ALGORITHM,

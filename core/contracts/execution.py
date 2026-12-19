@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from enum import StrEnum
 from typing import Annotated, Literal
 
-from pydantic import Field, model_validator
+from pydantic import ConfigDict, Field, model_validator
 
 from core.contracts.base import (
+    ContractEnum,
     ContractModel,
     NonEmptyStr,
     ScalarMap,
@@ -28,22 +28,30 @@ MAX_METRIC_BATCH_BYTES = 65_536
 MetricNameStr = Annotated[str, Field(pattern=METRIC_NAME_PATTERN)]
 
 
-class JobClass(StrEnum):
+class JobClass(ContractEnum):
     """Класс задания (RUN — основной расчёт, PREVIEW — интерактивный предпросмотр)."""
+
+    __schema_description__ = (
+        "Job execution class: RUN for standard execution or PREVIEW for interactive."
+    )
 
     RUN = "RUN"
     PREVIEW = "PREVIEW"
 
 
-class ServiceClass(StrEnum):
+class ServiceClass(ContractEnum):
     """Приоритет обслуживания задания в очередях WORK."""
 
+    __schema_description__ = "Job queue priority class in WORK streams."
+
     HIGH = "high"
-    LOW = "low"
+    MEDIUM = "medium"
 
 
-class JobStatus(StrEnum):
+class JobStatus(ContractEnum):
     """Статусы машины состояний задания (ARCHITECT.md §7, CORE-builder)."""
+
+    __schema_description__ = "Job state machine lifecycle status."
 
     SUBMITTED = "SUBMITTED"
     VALIDATED = "VALIDATED"
@@ -62,8 +70,12 @@ class JobStatus(StrEnum):
     CANCELLED = "CANCELLED"
 
 
-class NodeExecutionStatus(StrEnum):
+class NodeExecutionStatus(ContractEnum):
     """Терминальный статус исполнения листовой ноды в попытке задания."""
+
+    __schema_description__ = (
+        "Terminal execution status of a leaf node in a job attempt."
+    )
 
     SUCCEEDED = "SUCCEEDED"
     FAILED = "FAILED"
@@ -74,6 +86,12 @@ class NodeExecutionStatus(StrEnum):
 
 class ImplementationDigestRef(ContractModel):
     """Зафиксированный digest реализации конкретного типа ноды."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": "Pinned implementation digest of a specific node type."
+        }
+    )
 
     node_type: NonEmptyStr = Field(
         title="Node Type",
@@ -95,6 +113,14 @@ class ImplementationDigestRef(ContractModel):
 
 class ManagerLimits(ContractModel):
     """Абсолютные лимиты ресурсов, вычисленные MANAGER из процентов настроек."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": (
+                "Absolute resource limits computed by MANAGER from percentage settings."
+            )
+        }
+    )
 
     wall_time_s: int | None = Field(
         default=None,
@@ -123,6 +149,12 @@ class ManagerLimits(ContractModel):
 class ManagerParallelism(ContractModel):
     """Лимиты параллелизма заданий и сегментов в MANAGER."""
 
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": "Concurrency limits for jobs and DAG segments in MANAGER."
+        }
+    )
+
     max_concurrent_segments: int = Field(
         ge=1,
         title="Max Concurrent Segments",
@@ -138,15 +170,21 @@ class ManagerParallelism(ContractModel):
 class ManagerConfigSnapshot(ContractModel):
     """Зафиксированная конфигурация MANAGER на момент запуска задания."""
 
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": "Frozen MANAGER configuration captured at job submission."
+        }
+    )
+
     placement_default: PlacementHint = Field(
         default_factory=PlacementHint,
         title="Default Placement",
         description="Default cluster and storage location placement.",
     )
     service_class: ServiceClass = Field(
-        default=ServiceClass.HIGH,
+        default=ServiceClass.MEDIUM,
         title="Service Class",
-        description="Queue priority class: high or low.",
+        description="Queue priority class: high or medium.",
     )
     limits: ManagerLimits = Field(
         title="Limits",
@@ -171,6 +209,12 @@ class ManagerConfigSnapshot(ContractModel):
 
 class ExecutionSpec(VersionedContractModel):
     """Неизменяемая спецификация запуска задания, хранимая в Project DB."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": "Immutable job execution specification stored in Project DB."
+        }
+    )
 
     job_id: UuidStr = Field(
         title="Job ID",
@@ -265,6 +309,14 @@ class ExecutionSpec(VersionedContractModel):
 class ExecutionSpecDispatchRef(VersionedContractModel):
     """Ссылочное сообщение в поток WORK вместо передачи тела ExecutionSpec."""
 
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": (
+                "Reference message published to WORK stream instead of ExecutionSpec."
+            )
+        }
+    )
+
     job_id: UuidStr = Field(
         title="Job ID",
         description="Target job identifier.",
@@ -280,7 +332,7 @@ class ExecutionSpecDispatchRef(VersionedContractModel):
     )
     service_class: ServiceClass = Field(
         title="Service Class",
-        description="Queue priority class: high or low.",
+        description="Queue priority class: high or medium.",
     )
     job_class: JobClass = Field(
         default=JobClass.RUN,
@@ -291,6 +343,12 @@ class ExecutionSpecDispatchRef(VersionedContractModel):
 
 class NodeOutputRef(ContractModel):
     """Ссылка на материализованный выходной набор данных ноды."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": "Reference to a materialized output dataset of a node."
+        }
+    )
 
     output_port: NonEmptyStr = Field(
         title="Output Port",
@@ -304,6 +362,12 @@ class NodeOutputRef(ContractModel):
 
 class NodeTimings(ContractModel):
     """Временные метки этапов исполнения листовой ноды."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": "Lifecycle execution timestamps of a leaf node."
+        }
+    )
 
     queued: UtcDatetime | None = Field(
         default=None,
@@ -324,6 +388,14 @@ class NodeTimings(ContractModel):
 
 class NodeResult(VersionedContractModel):
     """Идемпотентный результат исполнения листовой ноды (ключ: job, node, attempt)."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": (
+                "Idempotent leaf node execution result keyed by (job, node, attempt)."
+            )
+        }
+    )
 
     message_id: UuidStr = Field(
         title="Message ID",
@@ -400,6 +472,10 @@ class NodeResult(VersionedContractModel):
 class MetricPoint(ContractModel):
     """Одна скалярная точка метрики ноды."""
 
+    model_config = ConfigDict(
+        json_schema_extra={"description": "Single scalar node metric data point."}
+    )
+
     name: MetricNameStr = Field(
         title="Metric Name",
         description="Allowlisted node metric name without high-cardinality tokens.",
@@ -421,6 +497,14 @@ class MetricPoint(ContractModel):
 
 class NodeMetricBatch(VersionedContractModel):
     """Ограниченный пакет метрик ноды, передаваемый из MANAGER в CORE."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": (
+                "Bounded batch of node metrics reported from MANAGER to CORE."
+            )
+        }
+    )
 
     message_id: UuidStr = Field(
         title="Message ID",

@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import shlex
 import sys
@@ -136,8 +137,7 @@ def _is_forbidden_docs_path(raw_path: str, roots: list[Path]) -> bool:
             if candidate.is_absolute()
             else (root / candidate).resolve()
         )
-        docs_dir = (root / "docs").resolve()
-        if resolved == docs_dir or docs_dir in resolved.parents:
+        if resolved.is_relative_to((root / "docs").resolve()):
             return True
     return False
 
@@ -150,7 +150,7 @@ def _shell_tokens(command: str) -> list[str]:
         command,
     )
     try:
-        raw_tokens = shlex.split(cleaned)
+        raw_tokens = shlex.split(cleaned, posix=os.name != "nt")
     except ValueError:
         raw_tokens = cleaned.split()
     tokens: list[str] = []
@@ -169,13 +169,21 @@ def _shell_tokens(command: str) -> list[str]:
 
 
 NON_PATH_FLAGS = frozenset(
-    {"--grep", "--message", "-m", "--format", "--pretty", "-k", "--author"}
+    {
+        "--grep",
+        "--message",
+        "-m",
+        "--format",
+        "--pretty",
+        "-k",
+        "--author",
+    }
 )
 
 
 def _candidate_paths_from_token(token: str) -> list[str]:
     """Извлекает возможные пути из токена команды (включая `--flag=path`)."""
-    if "docs" not in token:
+    if "docs" not in token.lower():
         return []
     if "=" in token:
         flag, value = token.split("=", 1)
@@ -189,7 +197,7 @@ def _candidate_paths_from_token(token: str) -> list[str]:
 
 def _check_shell_docs(command: str, roots: list[Path]) -> str | None:
     """Проверяет обращение shell-команды к корневому `/docs` с учётом `..`."""
-    if "docs" not in command:
+    if "docs" not in command.lower():
         return None
     for token in _shell_tokens(command):
         for candidate in _candidate_paths_from_token(token):
@@ -242,20 +250,18 @@ def _evaluate(payload: dict[str, Any]) -> dict[str, str]:
 def main() -> int:
     """Точка входа PreToolUse-хука (fail-closed при повреждённом входе)."""
     try:
-        raw = sys.stdin.read()
+        # stdin читается как байты: кодировка консоли ОС не участвует.
+        raw = sys.stdin.buffer.read().decode("utf-8")
         payload = json.loads(raw) if raw.strip() else {}
         if not isinstance(payload, dict):
             raise ValueError("Ожидался JSON-объект на stdin.")
     except Exception as exc:
-        print(f"safety_guard: ошибка чтения входа: {exc}", file=sys.stderr)
-        print(
-            json.dumps(
-                _deny("Ошибка разбора входа safety_guard.py (fail-closed)."),
-                ensure_ascii=False,
-            )
-        )
+        # Вывод только ASCII (json.dumps экранирует кириллицу): не зависит от
+        # кодировки stdout.
+        print(f"safety_guard: input error: {exc!r}", file=sys.stderr)
+        print(json.dumps(_deny("Ошибка разбора входа safety_guard.py (fail-closed).")))
         return 0
-    print(json.dumps(_evaluate(payload), ensure_ascii=False))
+    print(json.dumps(_evaluate(payload)))
     return 0
 
 

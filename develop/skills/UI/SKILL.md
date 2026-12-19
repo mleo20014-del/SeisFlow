@@ -126,8 +126,11 @@ NodeGraphQt session/layout допускается только как вспом
 
 ## Стилизация
 
-- Используются Qt Widgets, `SeisFlowStyle(QProxyStyle)` на базе Fusion, QPalette и SVG-иконки.
-- Токены тем и DIP-размеры находятся в `/settings/ui/tokens.json`; пользовательские overrides — в `/users/<user>/settings/`.
+- Используются Qt Widgets, `SeisFlowStyle(QProxyStyle)` на базе Fusion, QPalette и SVG-иконки. Стек не меняется; внешние QSS-фреймворки не подключаются.
+- **Визуальные референсы:**
+  - **VS Code** — цветовые палитры (`dark`/`light`), компоновка доков/Activity Bar и **инженерная плотность** рабочих зон (`Data`, `Graph`, `Manager`, `Monitoring`).
+  - **QFluentWidgets (zhiyiYo)** — эстетика и визуальная чистота контролов, диалогов и карточек настроек/инспектора (`SettingCard` / `ExpandGroupSettingCard`): мягкие скругления, согласованная высота инпутов и кнопок, чёткие состояния `hover`/`pressed`/`focus`, акцентный индикатор активной вкладки/пункта. **Без** Acrylic/Mica-прозрачности и **без** микроанимаций `QPropertyAnimation`.
+- Токены тем, акцентного цвета (`accent`) и DIP-размеры находятся в `/settings/ui/tokens.json`; гибкая пользовательская кастомизация (выбор темы `dark`/`light`/следовать ОС, акцентный цвет и переопределения токенов) хранится в `/users/<user>/settings/` без использования QSS.
 - `ThemeManager` — единственный владелец активной темы. После `themeChanged` обновляются palette, иконки, NodeGraphQt и все top-level окна.
 - QSS и `setStyleSheet` не используются. Встроенный stylesheet QtAds отключается поддерживаемым флагом `DisableStylesheet`.
 - Не используйте QSS нигде

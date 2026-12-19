@@ -2,7 +2,7 @@
   "$defs": {
     "Actor": {
       "additionalProperties": false,
-      "description": "Субъект, инициирующий команду или предложение.",
+      "description": "Actor initiating a command or proposal.",
       "properties": {
         "id": {
           "description": "Unique identifier of the authenticated actor.",
@@ -24,7 +24,7 @@
       "type": "object"
     },
     "ActorKind": {
-      "description": "Категория субъекта действия.",
+      "description": "Actor category.",
       "enum": [
         "human",
         "agent",
@@ -34,7 +34,7 @@
       "type": "string"
     },
     "AggregateKind": {
-      "description": "Тип доменного агрегата в Envelope.",
+      "description": "Domain aggregate type targeted by an Envelope.",
       "enum": [
         "graph",
         "node",
@@ -48,7 +48,7 @@
       "type": "string"
     },
     "MessageKind": {
-      "description": "Вид сообщения управляющей плоскости.",
+      "description": "Control plane message kind.",
       "enum": [
         "PROPOSAL",
         "COMMAND",
@@ -58,7 +58,7 @@
       "type": "string"
     },
     "MessageSource": {
-      "description": "Источник сообщения.",
+      "description": "Originating message source channel.",
       "enum": [
         "UI",
         "AI",
@@ -69,7 +69,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "Единый конверт Proposal / Command / Event управляющей плоскости.",
+  "description": "Unified control-plane envelope for proposals, commands, and events.",
   "properties": {
     "actor": {
       "$ref": "#/$defs/Actor",

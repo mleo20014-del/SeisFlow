@@ -7,7 +7,11 @@ from pathlib import Path
 
 from PySide6.QtCore import QCoreApplication, QLocale, QTranslator
 
-from lang.translator import resolve_language, translation_path
+from lang.translator import (
+    TRANSLATION_LANGUAGES,
+    resolve_language,
+    translation_path,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -15,16 +19,18 @@ logger = logging.getLogger(__name__)
 def install_translator(
     app: QCoreApplication, locale: QLocale | None = None, lang_dir: Path | None = None
 ) -> QTranslator | None:
-    """Устанавливает переводчик для локали пользователя.
+    """Устанавливает Qt-переводчик только для языков перевода (`en`).
 
-    Возвращает установленный QTranslator или None, если перевод не найден.
+    Исходный язык интерфейса в коде — русский: для `ru*` и прочих локалей
+    переводчик не устанавливается, `tr()` возвращает исходные русские строки.
     """
     if locale is None:
         locale = QLocale.system()
     language = resolve_language(locale.name())
-    if language is None:
-        logger.warning(
-            "Локаль %s не поддерживается, используем исходный язык.", locale.name()
+    if language not in TRANSLATION_LANGUAGES:
+        logger.info(
+            "Локаль %s использует исходный язык интерфейса без QTranslator.",
+            locale.name(),
         )
         return None
 

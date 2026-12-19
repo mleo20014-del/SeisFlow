@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import re
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -23,6 +24,7 @@ DEFAULT_CONTRACTS_DIR = PROJECT_ROOT / "config" / "contracts"
 DEFAULT_PROC_DIR = PROJECT_ROOT / "config" / "proc"
 
 SCHEMA_SUFFIX = ".schema.json"
+CYRILLIC_RE = re.compile(r"[А-Яа-яЁё]")
 
 logger = logging.getLogger(__name__)
 
@@ -79,6 +81,8 @@ def check_schemas(
         errors.append(f"Лишний файл схемы на диске: {filename}")
 
     for filename, expected_text in sorted(expected.items()):
+        if CYRILLIC_RE.search(expected_text):
+            errors.append(f"Схема содержит кириллицу (только EN): {filename}")
         path = actual_files.get(filename)
         if path is None:
             errors.append(f"Отсутствует файл схемы: {filename}")

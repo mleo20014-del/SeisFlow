@@ -48,7 +48,7 @@ description: Хранение SeisFlow — MDIO v1 layout поверх репо�
 
 ## IMPORT_SGY / EXPORT_SGY
 
-- `IMPORT_SGY`. `mdio.segy_to_mdio` принимает только путь `UPath` и не пишет в `IcechunkStore`. В MVP: `segy_to_mdio` → временный staging-каталог → `to_icechunk` → удаление staging (упрощение фиксируется в `MVP_decision.md`). В V1: потоковый инжестор на базе `mdio.ingestion` (`SchemaResolver`, `Grid`, `build_mdio_dataset`) и `icechunk.dask.store_dask` без второй копии на диске; тот же инжестор лежит в основе расширения SEG-D.
+- `IMPORT_SGY`. `mdio.segy_to_mdio` принимает только путь `UPath` и не пишет в `IcechunkStore`. В MVP: `segy_to_mdio` → временный staging-каталог → `to_icechunk` → удаление staging (упрощение фиксируется в `develop/adr/ADR_MVP.md`). В V1: потоковый инжестор на базе `mdio.ingestion` (`SchemaResolver`, `Grid`, `build_mdio_dataset`) и `icechunk.dask.store_dask` без второй копии на диске; тот же инжестор лежит в основе расширения SEG-D.
 - `segy_to_mdio` использует multiprocessing: вызов только под guard `__main__` в точке входа процесса воркера; ingest-воркеры запускаются с `distributed.worker.daemon = False` и ресурсом `INGEST`.
 - `EXPORT_SGY`. Экспорт стримит напрямую из Icechunk без промежуточной копии: `readonly_session(snapshot_id)` → `xr.open_zarr` → `mdio.segy.blocked_io.to_segy` на ленивых массивах; склейку блоков в итоговый файл выполняет `mdio.segy.creation.concat_files`. Выгрузка SEG-Y в облако — нода `TRANSFER`.
 

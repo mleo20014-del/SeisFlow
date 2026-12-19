@@ -6,7 +6,13 @@ src = ["."]
 extend-exclude = ["ui/NodeGraphQt", "dist", "docs", "develop"]
 
 [lint]
-select = ["E", "F", "I", "B", "UP", "C90", "TID"]
+# Только явно выбранные preview-правила (PLW1514); поведение остальных
+# правил не меняется.
+preview = true
+explicit-preview-rules = true
+# PTH — только pathlib (без os.path и строковых путей); PLW1514 — явный
+# encoding у текстового I/O (кроссплатформенность: UTF-8 Everywhere).
+select = ["E", "F", "I", "B", "UP", "C90", "TID", "PTH", "PLW1514"]
 
 [lint.mccabe]
 # Порог сложности функции (ARCHITECT §3; ruff C901)

@@ -34,6 +34,7 @@ from system.logging import (
     bind_context,
     configure_logging,
     shutdown_logging,
+    use_utf8_stdio,
 )
 from system.paths import ensure_dir, install_root, resolve_paths
 from system.settings import load_settings
@@ -159,4 +160,5 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    use_utf8_stdio()
     sys.exit(main())

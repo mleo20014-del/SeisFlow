@@ -2,7 +2,7 @@
   "$defs": {
     "Edge": {
       "additionalProperties": false,
-      "description": "Направленное ребро между выходным и входным портами одного уровня.",
+      "description": "Directed edge between same-level output and input ports.",
       "properties": {
         "source": {
           "$ref": "#/$defs/Endpoint",
@@ -24,7 +24,7 @@
     },
     "Endpoint": {
       "additionalProperties": false,
-      "description": "Конечная точка ребра графа (нода/группа и порт).",
+      "description": "Graph edge endpoint (node/group and port).",
       "properties": {
         "node_id": {
           "description": "Stable UUID of the node or group.",
@@ -49,7 +49,7 @@
     },
     "GroupInputExposure": {
       "additionalProperties": false,
-      "description": "Проброс входного порта группы на внутренние входные порты (fan-out).",
+      "description": "Group input port exposure mapped to internal input ports (fan-out).",
       "properties": {
         "group_port_id": {
           "description": "Exposed input port identifier on the group boundary.",
@@ -76,7 +76,7 @@
     },
     "GroupOutputExposure": {
       "additionalProperties": false,
-      "description": "Проброс одного внутреннего выходного порта наружу на границу группы.",
+      "description": "Group output port exposure mapped from one internal output port.",
       "properties": {
         "group_port_id": {
           "description": "Exposed output port identifier on the group boundary.",
@@ -99,7 +99,7 @@
     },
     "GroupSpec": {
       "additionalProperties": false,
-      "description": "Спецификация группы одного уровня вложенности.",
+      "description": "Single-level nested group specification.",
       "properties": {
         "group_id": {
           "description": "Stable UUID of the group.",
@@ -145,7 +145,7 @@
     },
     "NodeInstance": {
       "additionalProperties": false,
-      "description": "Экземпляр листовой ноды в графе или подграфе.",
+      "description": "Leaf node instance inside a graph or subgraph.",
       "properties": {
         "node_id": {
           "description": "Stable UUID unique across the entire WorkGraph.",
@@ -202,7 +202,7 @@
     },
     "PlacementHint": {
       "additionalProperties": false,
-      "description": "Указание на размещение вычислений ноды.",
+      "description": "Compute placement hint for a node.",
       "properties": {
         "cluster": {
           "anyOf": [
@@ -262,7 +262,7 @@
     },
     "SubGraph": {
       "additionalProperties": false,
-      "description": "Внутренний граф группы; содержит только листовые ноды (без рекурсии).",
+      "description": "Internal graph of a group containing leaf nodes only (no recursion).",
       "properties": {
         "edges": {
           "default": [],
@@ -288,7 +288,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "Доменный граф обработки ветки (без визуального оформления Layout).",
+  "description": "Domain processing graph of a branch without visual Layout.",
   "properties": {
     "branch_id": {
       "description": "Owning branch identifier.",

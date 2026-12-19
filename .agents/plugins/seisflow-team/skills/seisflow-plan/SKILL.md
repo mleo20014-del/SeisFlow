@@ -1,7 +1,7 @@
 ---
 name: seisflow-plan
 description: >-
-  Рабочий процесс роли `plan` в SeisFlow (предпочтительная модель: Claude Opus 5.5 High).
+  Рабочий процесс роли `plan` в SeisFlow (предпочтительная модель: Gemini Neon High).
   Использовать при планировании следующей Feature из ROADMAP.md, создании плана
   /develop/plans/<feature-id>.md и постановке GitHub Issues через субагента `github`.
 ---
@@ -20,7 +20,7 @@ description: >-
    - укажи межпроцессные/внутрипроцессные контракты и необходимость ADR;
    - укажи план тестов с маркерами строго из закрытого набора `unit`, `contract`, `integration`, `faults`, `ui`, `perf`, `gpu`;
    - свяжи каждый Issue с конкретными пунктами раздела `ПРИЁМКА` Epic;
-   - для Initiative 1 отметь ожидаемые записи в `develop/MVP_decision.md`.
+   - для Initiative 1 отметь ожидаемые записи в `develop/adr/ADR_MVP.md`.
 4. **Противоречия и развилки:** если найдено расхождение документов одного уровня или не хватает продуктовых данных — остановись и задай вопрос владельцу на стратегическом/продуктовом уровне (`AGENTS.md` §10). Технические детали решай самостоятельно в рамках `ARCHITECT.md`.
 5. **Сохранение плана:** после одобрения владельцем запиши план в `/develop/plans/<feature-id>.md` (например, `/develop/plans/1.1.1.md`).
 6. **Постановка задач в GitHub:** по подтверждению владельца вызови изолированного субагента `github` (`invoke_subagent`, `TypeName: "github"`, `Model: "flash"` — целевая модель Gemini 4 Hydrogen), чтобы он создал GitHub Issues на каждый Issue Feature и записал номера `(#N)` в `ROADMAP.md`.

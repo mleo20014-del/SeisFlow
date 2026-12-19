@@ -1,12 +1,12 @@
 {
   "$defs": {
     "ErrorCode": {
-      "description": "Закрытый реестр машинно-читаемых кодов ошибок приложения.",
+      "description": "Closed registry of machine-readable application error codes.",
       "enum": [
         "INTERNAL_ERROR",
         "DATA_ROOT_INVALID",
         "PATH_NOT_WRITABLE",
-        "PROJECT_SLUG_INVALID",
+        "PROJECT_NAME_INVALID",
         "USER_ID_UNAVAILABLE",
         "SETTINGS_NOT_FOUND",
         "SETTINGS_INVALID",
@@ -54,7 +54,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "Типизированное описание доменной или исполнительной ошибки.",
+  "description": "Structured description of a domain or execution error.",
   "properties": {
     "correlation_id": {
       "anyOf": [

@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-from enum import StrEnum
-
-from pydantic import Field
+from pydantic import ConfigDict, Field
 
 from core.contracts.base import (
+    ContractEnum,
     ContractModel,
     NonEmptyStr,
     VersionedContractModel,
@@ -14,8 +13,12 @@ from core.contracts.base import (
 from core.contracts.envelope import Actor
 
 
-class BranchKind(StrEnum):
+class BranchKind(ContractEnum):
     """Вид ветки, определяющий политику доступа и слияния."""
+
+    __schema_description__ = (
+        "Branch kind determining access control and merge policies."
+    )
 
     MAIN = "main"
     USER = "user"
@@ -24,6 +27,10 @@ class BranchKind(StrEnum):
 
 class BranchBase(ContractModel):
     """Точка ответвления от родительской ветки."""
+
+    model_config = ConfigDict(
+        json_schema_extra={"description": "Fork origin from a parent branch."}
+    )
 
     branch_id: NonEmptyStr = Field(
         title="Base Branch ID",
@@ -38,6 +45,14 @@ class BranchBase(ContractModel):
 
 class Branch(VersionedContractModel):
     """Ветка версионирования графов, таблиц и наборов данных проекта."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": (
+                "Versioning branch for project graphs, tables, and datasets."
+            )
+        }
+    )
 
     branch_id: NonEmptyStr = Field(
         title="Branch ID",

@@ -32,13 +32,6 @@
           "url": "https://github.com/nats-io/nats-server/releases/download/v2.15.1/nats-server-v2.15.1-darwin-arm64.tar.gz",
           "sha256": "ed0fe39222ec2e317c4d0e1a9cdc16c63ec523d94f9355d24a902a4db2655ffd",
           "member": "nats-server-v2.15.1-darwin-arm64/nats-server"
-        },
-        {
-          "platform": "macos-x86_64",
-          "archive": "tar.gz",
-          "url": "https://github.com/nats-io/nats-server/releases/download/v2.15.1/nats-server-v2.15.1-darwin-amd64.tar.gz",
-          "sha256": "3cba5976a4fbd022669d3401cab4147faeb2b4c079712c882edb9ae4e52feb06",
-          "member": "nats-server-v2.15.1-darwin-amd64/nats-server"
         }
       ]
     }

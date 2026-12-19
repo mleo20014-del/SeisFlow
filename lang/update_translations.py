@@ -24,11 +24,13 @@ from pathlib import Path
 from xml.etree import ElementTree
 
 from lang.messages import extract_placeholders
+from lang.translator import LANGUAGES as MESSAGE_LANGUAGES
+from lang.translator import TRANSLATION_LANGUAGES
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 LANG_DIR = PROJECT_ROOT / "lang"
 
-LANGUAGES = ("ru", "en")
+LANGUAGES = TRANSLATION_LANGUAGES
 
 # Исходники для lupdate (без форка ui/NodeGraphQt).
 SOURCE_DIRS = (
@@ -345,7 +347,7 @@ def _compare_catalog_pair(
 
 def check_message_catalogs(
     lang_dir: Path = LANG_DIR,
-    languages: tuple[str, ...] = LANGUAGES,
+    languages: tuple[str, ...] = MESSAGE_LANGUAGES,
 ) -> int:
     """Проверяет `/lang/messages/{ru,en}.json` и `glossary.json` на согласованность."""
     messages_dir = lang_dir / "messages"

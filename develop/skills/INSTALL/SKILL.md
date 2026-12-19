@@ -26,7 +26,7 @@ description: Установка и обновление SeisFlow — Python CLI 
 ## Зависимости
 
 - Default-установка — локальный режим: контракты, core, storage, work, manager, UI, PyQtGraph, VTK, matplotlib, `pylops`.
-- Поддерживаемые таргеты: Linux x86_64 (glibc 2.34+) и aarch64 (glibc 2.39+), Windows x86_64, macOS arm64 и x86_64 (macOS 14+). `pylops[gpu-cu13]` и `torch` из CUDA-индекса ставятся на Linux x86_64/aarch64 и Windows x86_64; macOS arm64 получает обычный `torch` (CPU/MPS), macOS x86_64 — CPU-only без torch.
+- Поддерживаемые таргеты: Linux x86_64 (glibc 2.34+) и aarch64 (glibc 2.39+), Windows x86_64, macOS arm64 (Apple Silicon, macOS 14+). `pylops[gpu-cu13]` и `torch` из CUDA-индекса ставятся на Linux x86_64/aarch64 и Windows x86_64; macOS arm64 получает обычный `torch` (CPU/MPS) и CPU `pylops`. Поддержка macOS x86_64 (Intel) отсутствует.
 - Extras докачиваются командой `--add`: `[cloud]` (облачные клиенты S3, Prometheus, exporter), `[corp]` (PostgreSQL, OIDC, PyJWT, TLS). Extra `[ai]` (MCP, Optuna, sqlite-vec) добавляется в Epic 3.2.
 - Группа `worker` (`--only-group worker`) — только математика, Dask, Icechunk, MDIO, `pylops`; без Qt, UI и MLflow. Используется образом воркера и запускается только на облачном сервере или кластере компании.
 - `PySide6-WebEngine` не устанавливается.

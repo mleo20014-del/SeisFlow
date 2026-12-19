@@ -1,6 +1,6 @@
 {
   "additionalProperties": false,
-  "description": "Переносимая ссылка на версию набора данных в Icechunk/MDIO без секретов.",
+  "description": "Portable, secret-free reference to an Icechunk/MDIO dataset version.",
   "properties": {
     "access_patterns": {
       "default": [],

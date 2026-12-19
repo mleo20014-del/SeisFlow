@@ -16,7 +16,7 @@ SeisFlow — кроссплатформенное desktop-приложение �
 
 Охват версий:
 
-- **MVP** — сквозной сценарий `IMPORT_SGY → SORT → BPFILTER → OUT → просмотр → EXPORT_SGY` на синтетическом и реальном профилях, локально, без мониторинга, облака и защиты. Архитектура MVP совпадает с архитектурой V1; упрощения записаны в `MVP_decision.md`.
+- **MVP** — сквозной сценарий `IMPORT_SGY → SORT → BPFILTER → OUT → просмотр → EXPORT_SGY` на синтетическом и реальном профилях, локально, без мониторинга, облака и защиты. Архитектура MVP совпадает с архитектурой V1; упрощения записаны в `develop/adr/ADR_MVP.md`.
 - **V1** — один пользователь, локальный и облачный расчёт, ветки и группы, табличные объекты, библиотека процедур, VTK-просмотрщик, Monitoring, безопасность.
 - **V2** — несколько пользователей (пять обработчиков и их ИИ-ассистенты), PostgreSQL, корпоративное хранилище и кластер, ИИ-помощник, RAG и автоподбор параметров.
 
@@ -537,7 +537,7 @@ MANAGER принимает неизменяемый `ExecutionSpec`, раскр�
 - Если набор состоит менее чем из двух чанков, а граф не содержит GPU-стадий, MANAGER выполняет тот же ленивый граф на локальном планировщике (`threads`) без `LocalCluster`. Код нод один и тот же. Запись в Icechunk через `icechunk.xarray.to_icechunk` работает на этом планировщике без `Client`. Граф с GPU-стадией всегда идёт на кластер, даже если набор мал: CUDA-контекст создаётся только в процессе воркера.
 - Локальный кластер: `LocalCluster(processes=True, memory_limit=…, resources={"CPU": 1})`. Вычисления выполняют дочерние процессы, и GIL процесса MANAGER не блокируется. Лимит памяти воркера — доля доступной RAM, чтобы Dask сбрасывал данные на диск, а не вызывал OOM-killer.
 - На машине с GPU MANAGER добавляет отдельный воркер с ресурсом `GPU` (`Nanny(resources={"GPU": 1})`). Стадия с `resources={"GPU": 1}` выполняется на нём, CPU-стадия — на остальных воркерах (проверено на `dask 2026.8.0`).
-- Параллелизм по классам заданий (`RUN`, `PREVIEW`) задаётся в `/settings/manager/parallelism.json`, значения по умолчанию — в PERFORMANCE-expert. Приоритеты: `high` и `low`.
+- Параллелизм по классам заданий (`RUN`, `PREVIEW`) задаётся в `/settings/manager/parallelism.json`, значения по умолчанию — в PERFORMANCE-expert. Приоритеты: `high` и `medium` (`medium` — приоритет по умолчанию).
 
 ### Процедуры, pylops и устройства
 
@@ -574,7 +574,7 @@ MANAGER принимает неизменяемый `ExecutionSpec`, раскр�
 - **Scratch-ветка** Icechunk `preview/<session>` служит классу `PREVIEW`; её удаляют по истечении срока хранения.
 - **Кэш и сборка мусора.** Результат переиспользуется по `node_hash` для детерминированных нод. Таблица `snapshot_leases` в Project DB (создаётся при фиксации `ExecutionSpec` и при попадании в кэш, снимается при терминальном статусе задания) защищает снапшоты от удаления. Сборка выполняется по LRU в пределах квоты `/settings/storage/cache.json` (доля свободного места) для снапшотов без тегов и без аренды: `expire_snapshots` затем `garbage_collect`. Снапшоты под тегом `keep/...` не удаляются.
 - **Слияние веток** не копирует байты (раздел 7). `reset_branch` в Icechunk используется только как fast-forward в пределах одной ветки Icechunk; операции слияния и ребейза между ветками Icechunk не существуют, и приложение на них не опирается.
-- **Импорт SEG-Y** (`IMPORT_SGY`). Нативный `mdio.segy_to_mdio` пишет только в каталог Zarr (`UPath`), а не в хранилище Icechunk. Импорт в MVP: `segy_to_mdio` → временный каталог → `to_icechunk` → удаление временного каталога (запись в `MVP_decision.md`). Импорт V1 — потоковый инжестор на базе `mdio.ingestion` (`SchemaResolver`, `Grid`, `build_mdio_dataset`) и `icechunk.dask.store_dask` без второй копии на диске. Тот же инжестор лежит в основе расширения SEG-D.
+- **Импорт SEG-Y** (`IMPORT_SGY`). Нативный `mdio.segy_to_mdio` пишет только в каталог Zarr (`UPath`), а не в хранилище Icechunk. Импорт в MVP: `segy_to_mdio` → временный каталог → `to_icechunk` → удаление временного каталога (запись в `develop/adr/ADR_MVP.md`). Импорт V1 — потоковый инжестор на базе `mdio.ingestion` (`SchemaResolver`, `Grid`, `build_mdio_dataset`) и `icechunk.dask.store_dask` без второй копии на диске. Тот же инжестор лежит в основе расширения SEG-D.
 - **Экспорт SEG-Y** (`EXPORT_SGY`). Блоки читаются из `readonly_session(snapshot_id)` и записываются функцией `mdio.segy.blocked_io.to_segy`, принимающей ленивые массивы; склейку блоков в итоговый файл выполняет `mdio.segy.creation.concat_files`. Промежуточной копии MDIO на диске нет (проверка связки — Issue 0.2.1.2).
 - **Оптимизированные доступы** (`fast_<dim>`). Формируются ленивым `rechunk` в том же сегменте и записываются в тот же commit; сжатие без потерь (Blosc или Zstd) по умолчанию, ZFP — только по явному флагу пользователя. `mdio.optimize_access_patterns` не вызывается: он изменяет обычный Zarr по пути из `dataset.encoding["source"]` и включает ZFP по умолчанию.
 - Заголовки трасс `raw_headers` (`V240`) и структурированные заголовки записываются Icechunk, но тип `RawBytes` не закреплён спецификацией Zarr v3. Обновление `zarr`, `icechunk`, `mdio` допускается только после прохождения бинарного round-trip теста (`amplitude`, `trace_mask`, `raw_headers`, структурные `headers`).
@@ -633,7 +633,7 @@ MLflow — проекция событий CORE, не источник исти�
 | `monitoring.query.<query>` | Запросы окна Monitoring к сервису `seisflow-monitoring` (`nats.micro`, только чтение) | — |
 | `core.cmd.system.<command>` | Управление службами: запуск `seisflow-monitoring` по требованию, «Остановить все службы» (обрабатывает супервизор) | — |
 | Поток `EVENTS`, `evt.<project>.<aggregate>.<type>` | События для UI и проекций | limits |
-| Поток `WORK`, `work.dispatch.high`, `work.dispatch.low`, `work.cancel` | Задания MANAGER | workqueue |
+| Поток `WORK`, `work.dispatch.high`, `work.dispatch.medium`, `work.cancel` | Задания MANAGER | workqueue |
 | Поток `STATUS`, `status.<job>.<node>` | `NodeResult`, `NodeMetricBatch` | workqueue |
 | Поток `DLQ`, `dlq.<source>` | Сообщения, исчерпавшие попытки | limits |
 | `progress.<job>` | Прогресс в реальном времени, без хранения | Core NATS |
@@ -676,10 +676,9 @@ MLflow — проекция событий CORE, не источник исти�
 | Linux | aarch64 | CPU, NVIDIA CUDA (при наличии драйвера) | Поддерживается, тестируется |
 | Windows | x86_64 | CPU, NVIDIA CUDA | Поддерживается, тестируется |
 | macOS | arm64 | CPU, MPS | Поддерживается, тестируется |
-| macOS | x86_64 | CPU (torch не устанавливается) | Поддерживается, тестируется |
-| Прочие (Windows ARM64, macOS/Windows 32-bit, ARM Linux 32-bit, AMD ROCm, TPU) | — | — | Без гарантий; принимаются исправления сообщества |
+| Прочие (macOS x86_64/Intel, Windows ARM64, macOS/Windows 32-bit, ARM Linux 32-bit, AMD ROCm, TPU) | — | — | Без гарантий; принимаются исправления сообщества |
 
-Минимальные среды Pre-Flight: Linux x86_64 — glibc 2.34, Linux aarch64 — glibc 2.39, Windows — 10/11 x86_64, macOS — 14 (обе архитектуры). Границы задают wheels PySide6 6.12 (`manylinux_2_34` / `manylinux_2_39` / `macosx_14_0`). До выпуска V1 команда `seisflow --install` рассчитана на checkout исходников; packaged `install_dir` и wheel-дистрибутив вводятся в Issue 2.4.3.1.
+Минимальные среды Pre-Flight: Linux x86_64 — glibc 2.34, Linux aarch64 — glibc 2.39, Windows — 10/11 x86_64, macOS — 14 arm64 (Apple Silicon). Границы задают wheels PySide6 6.12 (`manylinux_2_34` / `manylinux_2_39` / `macosx_14_0`). До выпуска V1 команда `seisflow --install` рассчитана на checkout исходников; packaged `install_dir` и wheel-дистрибутив вводятся в Issue 2.4.3.1.
 
 Qt сам выбирает платформенный плагин (`windows`, `cocoa`, `wayland`, `xcb`); переменная `QT_QPA_PLATFORM` по умолчанию не задаётся. На Linux до создания `QApplication` проверяется доступность графической среды (`WAYLAND_DISPLAY`, `DISPLAY` и каталог плагинов); при неработающем Wayland приложение переключается на X11 (`QT_QPA_PLATFORM=xcb`), а без графической среды `QApplication` не создаётся и процесс может работать в режиме CLI или без дисплея.
 

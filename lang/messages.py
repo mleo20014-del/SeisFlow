@@ -1,9 +1,8 @@
 """Каталог локализованных сообщений SeisFlow без Qt (`/lang/messages/`).
 
 Используется не-Qt процессами и CLI для форматирования сообщений и ошибок по
-`error_code` и ключам CLI. Язык определяется из локали ОС (`ru*` → `ru`,
-иначе `en` по умолчанию) с поддержкой явного переопределения (будущая
-настройка из окна «Настройки»).
+`error_code` и ключам CLI. Язык определяется из локали ОС (`en*` → `en`,
+всё остальное → исходный `ru`) с поддержкой явного переопределения из settings).
 """
 
 from __future__ import annotations
@@ -16,11 +15,11 @@ from collections.abc import Mapping
 from functools import lru_cache
 from pathlib import Path
 
-from lang.translator import LANG_DIR, LANGUAGES, resolve_language
+from lang.translator import LANG_DIR, LANGUAGES, SOURCE_LANGUAGE, resolve_language
 
 MESSAGES_DIR = LANG_DIR / "messages"
 GLOSSARY_PATH = LANG_DIR / "glossary.json"
-DEFAULT_LANGUAGE = "en"
+DEFAULT_LANGUAGE = SOURCE_LANGUAGE
 
 _FORMATTER = string.Formatter()
 
@@ -33,14 +32,17 @@ class _SafeFormatDict(dict[str, object]):
 
 
 def _normalize_locale_tag(raw: str | None) -> str | None:
-    """Преобразует строку локали ОС (`ru_RU.UTF-8`, `Russian_Russia`) в `ru`/`en`."""
+    """Преобразует строку локали ОС (`en_US.UTF-8`, `English_United States`) в код."""
     if not raw:
         return None
     cleaned = raw.strip().split(".", 1)[0].split("@", 1)[0]
     if not cleaned or cleaned.upper() in {"C", "POSIX"}:
         return None
     normalized = cleaned.replace("-", "_")
-    if normalized.lower().startswith("russian"):
+    lowered = normalized.lower()
+    if lowered.startswith("english"):
+        return "en"
+    if lowered.startswith("russian"):
         return "ru"
     return resolve_language(normalized)
 
@@ -50,21 +52,21 @@ def detect_system_language(
     override: str | None = None,
     env: Mapping[str, str] | None = None,
 ) -> str:
-    """Определяет язык: override, иначе локаль ОС (`ru*` → `ru`, иначе `en`)."""
+    """Определяет язык: override, иначе локаль ОС (`en*` → `en`, иначе `ru`)."""
     if override is not None and override.strip():
         resolved_override = _normalize_locale_tag(override)
-        return resolved_override if resolved_override is not None else DEFAULT_LANGUAGE
+        return "en" if resolved_override == "en" else DEFAULT_LANGUAGE
 
     source_env = env if env is not None else os.environ
     for var in ("LC_ALL", "LC_MESSAGES", "LANG"):
         raw = source_env.get(var)
         if raw:
             resolved = _normalize_locale_tag(raw)
-            return resolved if resolved is not None else DEFAULT_LANGUAGE
+            return "en" if resolved == "en" else DEFAULT_LANGUAGE
 
     loc_name, _ = locale.getlocale()
     resolved_loc = _normalize_locale_tag(loc_name)
-    return resolved_loc if resolved_loc is not None else DEFAULT_LANGUAGE
+    return "en" if resolved_loc == "en" else DEFAULT_LANGUAGE
 
 
 @lru_cache(maxsize=8)
@@ -110,8 +112,6 @@ def format_message(
     )
     catalog = load_messages(lang, messages_dir=messages_dir)
     template = catalog.get(code)
-    if template is None and lang != DEFAULT_LANGUAGE:
-        template = load_messages(DEFAULT_LANGUAGE, messages_dir=messages_dir).get(code)
     if template is None:
         return code
     if not params:

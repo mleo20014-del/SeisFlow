@@ -2,7 +2,7 @@
   "$defs": {
     "DatasetRef": {
       "additionalProperties": false,
-      "description": "Переносимая ссылка на версию набора данных в Icechunk/MDIO без секретов.",
+      "description": "Portable, secret-free reference to an Icechunk/MDIO dataset version.",
       "properties": {
         "access_patterns": {
           "default": [],
@@ -134,12 +134,12 @@
       "type": "object"
     },
     "ErrorCode": {
-      "description": "Закрытый реестр машинно-читаемых кодов ошибок приложения.",
+      "description": "Closed registry of machine-readable application error codes.",
       "enum": [
         "INTERNAL_ERROR",
         "DATA_ROOT_INVALID",
         "PATH_NOT_WRITABLE",
-        "PROJECT_SLUG_INVALID",
+        "PROJECT_NAME_INVALID",
         "USER_ID_UNAVAILABLE",
         "SETTINGS_NOT_FOUND",
         "SETTINGS_INVALID",
@@ -187,7 +187,7 @@
     },
     "ErrorPayload": {
       "additionalProperties": false,
-      "description": "Типизированное описание доменной или исполнительной ошибки.",
+      "description": "Structured description of a domain or execution error.",
       "properties": {
         "correlation_id": {
           "anyOf": [
@@ -296,7 +296,7 @@
       "type": "object"
     },
     "NodeExecutionStatus": {
-      "description": "Терминальный статус исполнения листовой ноды в попытке задания.",
+      "description": "Terminal execution status of a leaf node in a job attempt.",
       "enum": [
         "SUCCEEDED",
         "FAILED",
@@ -309,7 +309,7 @@
     },
     "NodeOutputRef": {
       "additionalProperties": false,
-      "description": "Ссылка на материализованный выходной набор данных ноды.",
+      "description": "Reference to a materialized output dataset of a node.",
       "properties": {
         "dataset_ref": {
           "$ref": "#/$defs/DatasetRef",
@@ -332,7 +332,7 @@
     },
     "NodeTimings": {
       "additionalProperties": false,
-      "description": "Временные метки этапов исполнения листовой ноды.",
+      "description": "Lifecycle execution timestamps of a leaf node.",
       "properties": {
         "finished": {
           "anyOf": [
@@ -382,7 +382,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "Идемпотентный результат исполнения листовой ноды (ключ: job, node, attempt).",
+  "description": "Idempotent leaf node execution result keyed by (job, node, attempt).",
   "properties": {
     "actual_device": {
       "anyOf": [

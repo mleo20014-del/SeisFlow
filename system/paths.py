@@ -26,7 +26,7 @@ from platformdirs import user_data_dir
 from system.errors import (
     DataRootError,
     PathNotWritableError,
-    ProjectSlugError,
+    ProjectNameError,
     UserIdError,
 )
 
@@ -120,7 +120,7 @@ class AppPaths:
             or "\\" in slug
             or "\x00" in slug
         ):
-            raise ProjectSlugError("Недопустимое имя проекта", slug=slug)
+            raise ProjectNameError("Недопустимое имя проекта", name=slug)
         return self.projects_dir / slug
 
 

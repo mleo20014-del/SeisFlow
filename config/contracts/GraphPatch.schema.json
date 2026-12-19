@@ -2,7 +2,7 @@
   "$defs": {
     "AddGroupOp": {
       "additionalProperties": false,
-      "description": "Операция добавления группы на корневой уровень графа.",
+      "description": "Operation adding a group to the root level of a graph.",
       "properties": {
         "group": {
           "$ref": "#/$defs/GroupSpec",
@@ -24,7 +24,7 @@
     },
     "AddNodeOp": {
       "additionalProperties": false,
-      "description": "Операция добавления листовой ноды в корень или указанную группу.",
+      "description": "Operation adding a leaf node to the root level or a target group.",
       "properties": {
         "group_id": {
           "anyOf": [
@@ -61,7 +61,7 @@
     },
     "ConnectPortsOp": {
       "additionalProperties": false,
-      "description": "Операция соединения портов одного уровня.",
+      "description": "Operation connecting two same-level ports.",
       "properties": {
         "edge": {
           "$ref": "#/$defs/Edge",
@@ -97,7 +97,7 @@
     },
     "DisconnectPortsOp": {
       "additionalProperties": false,
-      "description": "Операция разрыва ребра между портами одного уровня.",
+      "description": "Operation disconnecting an edge between same-level ports.",
       "properties": {
         "edge": {
           "$ref": "#/$defs/Edge",
@@ -133,7 +133,7 @@
     },
     "Edge": {
       "additionalProperties": false,
-      "description": "Направленное ребро между выходным и входным портами одного уровня.",
+      "description": "Directed edge between same-level output and input ports.",
       "properties": {
         "source": {
           "$ref": "#/$defs/Endpoint",
@@ -155,7 +155,7 @@
     },
     "Endpoint": {
       "additionalProperties": false,
-      "description": "Конечная точка ребра графа (нода/группа и порт).",
+      "description": "Graph edge endpoint (node/group and port).",
       "properties": {
         "node_id": {
           "description": "Stable UUID of the node or group.",
@@ -180,7 +180,7 @@
     },
     "ExposeGroupInputOp": {
       "additionalProperties": false,
-      "description": "Операция публикации входного порта группы.",
+      "description": "Operation exposing a group input port.",
       "properties": {
         "exposure": {
           "$ref": "#/$defs/GroupInputExposure",
@@ -210,7 +210,7 @@
     },
     "ExposeGroupOutputOp": {
       "additionalProperties": false,
-      "description": "Операция публикации выходного порта группы.",
+      "description": "Operation exposing a group output port.",
       "properties": {
         "exposure": {
           "$ref": "#/$defs/GroupOutputExposure",
@@ -240,7 +240,7 @@
     },
     "GroupInputExposure": {
       "additionalProperties": false,
-      "description": "Проброс входного порта группы на внутренние входные порты (fan-out).",
+      "description": "Group input port exposure mapped to internal input ports (fan-out).",
       "properties": {
         "group_port_id": {
           "description": "Exposed input port identifier on the group boundary.",
@@ -267,7 +267,7 @@
     },
     "GroupOutputExposure": {
       "additionalProperties": false,
-      "description": "Проброс одного внутреннего выходного порта наружу на границу группы.",
+      "description": "Group output port exposure mapped from one internal output port.",
       "properties": {
         "group_port_id": {
           "description": "Exposed output port identifier on the group boundary.",
@@ -290,7 +290,7 @@
     },
     "GroupSpec": {
       "additionalProperties": false,
-      "description": "Спецификация группы одного уровня вложенности.",
+      "description": "Single-level nested group specification.",
       "properties": {
         "group_id": {
           "description": "Stable UUID of the group.",
@@ -336,7 +336,7 @@
     },
     "NodeInstance": {
       "additionalProperties": false,
-      "description": "Экземпляр листовой ноды в графе или подграфе.",
+      "description": "Leaf node instance inside a graph or subgraph.",
       "properties": {
         "node_id": {
           "description": "Stable UUID unique across the entire WorkGraph.",
@@ -393,7 +393,7 @@
     },
     "PlacementHint": {
       "additionalProperties": false,
-      "description": "Указание на размещение вычислений ноды.",
+      "description": "Compute placement hint for a node.",
       "properties": {
         "cluster": {
           "anyOf": [
@@ -453,7 +453,7 @@
     },
     "RemoveGroupOp": {
       "additionalProperties": false,
-      "description": "Операция удаления группы с корневого уровня графа.",
+      "description": "Operation removing a group from the root level of a graph.",
       "properties": {
         "group_id": {
           "description": "Target group UUID.",
@@ -477,7 +477,7 @@
     },
     "RemoveNodeOp": {
       "additionalProperties": false,
-      "description": "Операция удаления листовой ноды из корня или группы.",
+      "description": "Operation removing a leaf node from the root level or a group.",
       "properties": {
         "group_id": {
           "anyOf": [
@@ -516,7 +516,7 @@
     },
     "SetNodeParamsOp": {
       "additionalProperties": false,
-      "description": "Операция обновления параметров листовой ноды.",
+      "description": "Operation updating leaf node parameters.",
       "properties": {
         "group_id": {
           "anyOf": [
@@ -562,7 +562,7 @@
     },
     "SetPlacementOp": {
       "additionalProperties": false,
-      "description": "Операция задания или сброса placement hint листовой ноды.",
+      "description": "Operation setting or clearing a leaf node placement hint.",
       "properties": {
         "group_id": {
           "anyOf": [
@@ -614,7 +614,7 @@
     },
     "SetTitleOp": {
       "additionalProperties": false,
-      "description": "Операция изменения смысловой подписи ноды или группы (вне хешей).",
+      "description": "Operation updating the semantic title of a node or group (off-hash).",
       "properties": {
         "op": {
           "const": "SetTitle",
@@ -654,7 +654,7 @@
     },
     "SubGraph": {
       "additionalProperties": false,
-      "description": "Внутренний граф группы; содержит только листовые ноды (без рекурсии).",
+      "description": "Internal graph of a group containing leaf nodes only (no recursion).",
       "properties": {
         "edges": {
           "default": [],
@@ -680,7 +680,7 @@
     },
     "UnexposeGroupPortOp": {
       "additionalProperties": false,
-      "description": "Операция снятия публикации входного или выходного порта группы.",
+      "description": "Operation removing an exposed input or output group port.",
       "properties": {
         "direction": {
           "description": "Exposed port direction: input or output.",
@@ -721,7 +721,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "Атомарный патч доменного графа с CAS по expected_revision.",
+  "description": "Atomic domain graph patch guarded by expected_revision CAS.",
   "properties": {
     "branch_id": {
       "description": "Target branch identifier.",

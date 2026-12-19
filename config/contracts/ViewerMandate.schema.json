@@ -2,7 +2,7 @@
   "$defs": {
     "DatasetRef": {
       "additionalProperties": false,
-      "description": "Переносимая ссылка на версию набора данных в Icechunk/MDIO без секретов.",
+      "description": "Portable, secret-free reference to an Icechunk/MDIO dataset version.",
       "properties": {
         "access_patterns": {
           "default": [],
@@ -135,7 +135,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "Ограниченный по проекту, снапшоту и TTL мандат чтения для VIEWER.",
+  "description": "Project-, snapshot-, and TTL-scoped read-only mandate for VIEWER.",
   "properties": {
     "credentials_ref": {
       "anyOf": [

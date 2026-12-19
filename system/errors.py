@@ -33,10 +33,10 @@ class PathNotWritableError(SeisFlowError):
     error_code = "PATH_NOT_WRITABLE"
 
 
-class ProjectSlugError(SeisFlowError):
+class ProjectNameError(SeisFlowError):
     """Недопустимое имя проекта."""
 
-    error_code = "PROJECT_SLUG_INVALID"
+    error_code = "PROJECT_NAME_INVALID"
 
 
 class UserIdError(SeisFlowError):

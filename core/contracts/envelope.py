@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from enum import StrEnum
 from typing import Annotated, Literal
 
-from pydantic import Field, model_validator
+from pydantic import ConfigDict, Field, model_validator
 
 from core.contracts.base import (
+    ContractEnum,
     ContractModel,
     JsonObject,
     NonEmptyStr,
@@ -19,16 +19,20 @@ from core.contracts.base import (
 from core.contracts.errors import ErrorCode
 
 
-class MessageKind(StrEnum):
+class MessageKind(ContractEnum):
     """Вид сообщения управляющей плоскости."""
+
+    __schema_description__ = "Control plane message kind."
 
     PROPOSAL = "PROPOSAL"
     COMMAND = "COMMAND"
     EVENT = "EVENT"
 
 
-class AggregateKind(StrEnum):
+class AggregateKind(ContractEnum):
     """Тип доменного агрегата в Envelope."""
+
+    __schema_description__ = "Domain aggregate type targeted by an Envelope."
 
     GRAPH = "graph"
     NODE = "node"
@@ -39,16 +43,20 @@ class AggregateKind(StrEnum):
     DATASET = "dataset"
 
 
-class ActorKind(StrEnum):
+class ActorKind(ContractEnum):
     """Категория субъекта действия."""
+
+    __schema_description__ = "Actor category."
 
     HUMAN = "human"
     AGENT = "agent"
     SYSTEM = "system"
 
 
-class MessageSource(StrEnum):
+class MessageSource(ContractEnum):
     """Источник сообщения."""
+
+    __schema_description__ = "Originating message source channel."
 
     UI = "UI"
     AI = "AI"
@@ -57,6 +65,10 @@ class MessageSource(StrEnum):
 
 class Actor(ContractModel):
     """Субъект, инициирующий команду или предложение."""
+
+    model_config = ConfigDict(
+        json_schema_extra={"description": "Actor initiating a command or proposal."}
+    )
 
     id: NonEmptyStr = Field(
         title="Actor ID",
@@ -70,6 +82,12 @@ class Actor(ContractModel):
 
 class ErrorPayload(ContractModel):
     """Типизированное описание доменной или исполнительной ошибки."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": "Structured description of a domain or execution error."
+        }
+    )
 
     error_code: ErrorCode = Field(
         title="Error Code",
@@ -110,6 +128,14 @@ class ErrorPayload(ContractModel):
 
 class Envelope(VersionedContractModel):
     """Единый конверт Proposal / Command / Event управляющей плоскости."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": (
+                "Unified control-plane envelope for proposals, commands, and events."
+            )
+        }
+    )
 
     message_id: UuidStr = Field(
         title="Message ID",
@@ -189,6 +215,10 @@ class Envelope(VersionedContractModel):
 class CommandAccepted(VersionedContractModel):
     """Успешный результат применения команды."""
 
+    model_config = ConfigDict(
+        json_schema_extra={"description": "Accepted command execution outcome."}
+    )
+
     status: Literal["accepted"] = Field(
         default="accepted",
         title="Status",
@@ -209,6 +239,10 @@ class CommandAccepted(VersionedContractModel):
 class CommandRejected(VersionedContractModel):
     """Отклонённый результат применения команды."""
 
+    model_config = ConfigDict(
+        json_schema_extra={"description": "Rejected command execution outcome."}
+    )
+
     status: Literal["rejected"] = Field(
         default="rejected",
         title="Status",
@@ -228,6 +262,12 @@ class CommandRejected(VersionedContractModel):
 
 class CommandPendingApproval(VersionedContractModel):
     """Результат постановки предложения на одобрение человека (HITL)."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": "Proposal outcome awaiting human approval (HITL)."
+        }
+    )
 
     status: Literal["pending_approval"] = Field(
         default="pending_approval",

@@ -19,11 +19,11 @@ dependencies = [
     "numpy>=2.5.0",
     "scipy>=1.18.1",
     "numba>=0.67.0",
-    # Вычисления GPU (CUDA-индекс ниже; macOS x86_64 — CPU-only без torch)
+    # Вычисления GPU (CUDA на Linux/Windows, MPS на macOS arm64; macOS Intel не поддерживается)
     "torch>=2.14.0; (sys_platform == 'linux' and (platform_machine == 'x86_64' or platform_machine == 'aarch64')) or (sys_platform == 'win32' and platform_machine == 'AMD64') or (sys_platform == 'darwin' and platform_machine == 'arm64')",
-    # Математика процедур: cupy на Linux/Windows, CPU на macOS
+    # Математика процедур: cupy на Linux/Windows, CPU на macOS arm64
     "pylops[gpu-cu13]>=2.9.0; (sys_platform == 'linux' and (platform_machine == 'x86_64' or platform_machine == 'aarch64')) or (sys_platform == 'win32' and platform_machine == 'AMD64')",
-    "pylops>=2.9.0; sys_platform == 'darwin'",
+    "pylops>=2.9.0; sys_platform == 'darwin' and platform_machine == 'arm64'",
     # cuda-core 1.3 (через numba-cuda при import pylops) требует cuda-bindings>=13.5.0
     "cuda-bindings>=13.5.0; (sys_platform == 'linux' and (platform_machine == 'x86_64' or platform_machine == 'aarch64')) or (sys_platform == 'win32' and platform_machine == 'AMD64')",
     # Хранилище амплитуд
@@ -63,7 +63,7 @@ worker = [
     "numba>=0.67.0",
     "torch>=2.14.0; (sys_platform == 'linux' and (platform_machine == 'x86_64' or platform_machine == 'aarch64')) or (sys_platform == 'win32' and platform_machine == 'AMD64') or (sys_platform == 'darwin' and platform_machine == 'arm64')",
     "pylops[gpu-cu13]>=2.9.0; (sys_platform == 'linux' and (platform_machine == 'x86_64' or platform_machine == 'aarch64')) or (sys_platform == 'win32' and platform_machine == 'AMD64')",
-    "pylops>=2.9.0; sys_platform == 'darwin'",
+    "pylops>=2.9.0; sys_platform == 'darwin' and platform_machine == 'arm64'",
     "cuda-bindings>=13.5.0; (sys_platform == 'linux' and (platform_machine == 'x86_64' or platform_machine == 'aarch64')) or (sys_platform == 'win32' and platform_machine == 'AMD64')",
     "dask>=2026.8.0",
     "distributed>=2026.8.0",

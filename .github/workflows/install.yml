@@ -55,15 +55,8 @@ jobs:
         with:
           enable-cache: true
 
-      - name: Установить LLVM (macOS)
-        if: runner.os == 'macOS'
-        run: |
-          brew install llvm
-          echo "LLVM_DIR=$(brew --prefix llvm)" >> $GITHUB_ENV
-          echo "CMAKE_PREFIX_PATH=$(brew --prefix llvm)" >> $GITHUB_ENV
-
       - name: Установка
-        run: uv run --locked seisflow --install
+        run: uv run seisflow --install
         env:
           SEISFLOW_DATA_ROOT: ${{ runner.temp }}/seisflow-smoke-data
 
@@ -89,7 +82,7 @@ jobs:
         run: |
           set -euo pipefail
           export SEISFLOW_DATA_ROOT="${RUNNER_TEMP}/seisflow-smoke-data"
-          uv run --locked python main.py --smoke
+          uv run seisflow --smoke
 
       - name: Логи при падении
         if: failure()

@@ -1,7 +1,7 @@
 {
   "$defs": {
     "PortDirection": {
-      "description": "Направление порта ноды.",
+      "description": "Node port direction.",
       "enum": [
         "input",
         "output"
@@ -11,7 +11,7 @@
     },
     "PortSpec": {
       "additionalProperties": false,
-      "description": "Описание входного или выходного порта ноды.",
+      "description": "Node input or output port specification.",
       "properties": {
         "data_type": {
           "description": "Domain port data type (e.g., seismic_cube, table, segy_path).",
@@ -71,7 +71,7 @@
     },
     "ResourceConstraints": {
       "additionalProperties": false,
-      "description": "Декларативные требования и возможности ноды по устройствам и памяти.",
+      "description": "Declarative device and memory requirements and capabilities of a node.",
       "properties": {
         "gpu_backend": {
           "default": "none",
@@ -126,7 +126,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "Переносимое описание зарегистрированного типа ноды без Python-классов.",
+  "description": "Portable descriptor of a registered node type without Python classes.",
   "properties": {
     "defaults": {
       "additionalProperties": true,

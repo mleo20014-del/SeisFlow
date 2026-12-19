@@ -97,7 +97,7 @@ Kernel не меняет spec после commit. MANAGER не читает curre
 | Stream | Subjects | Retention | Потребители |
 |---|---|---|---|
 | `EVENTS` | `evt.<project>.<aggregate>.<type>` | limits | UI cursor/catch-up, durable MLflow projector |
-| `WORK` | `work.dispatch.high/low`, `work.cancel` | workqueue | MANAGER durable pull |
+| `WORK` | `work.dispatch.high/medium`, `work.cancel` | workqueue | MANAGER durable pull |
 | `STATUS` | `status.<job>.<node>` | workqueue | `core-status` |
 | `DLQ` | `dlq.<source_stream>` | limits | оператор и replay-утилита |
 

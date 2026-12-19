@@ -2,7 +2,7 @@
   "$defs": {
     "Edge": {
       "additionalProperties": false,
-      "description": "Направленное ребро между выходным и входным портами одного уровня.",
+      "description": "Directed edge between same-level output and input ports.",
       "properties": {
         "source": {
           "$ref": "#/$defs/Endpoint",
@@ -24,7 +24,7 @@
     },
     "Endpoint": {
       "additionalProperties": false,
-      "description": "Конечная точка ребра графа (нода/группа и порт).",
+      "description": "Graph edge endpoint (node/group and port).",
       "properties": {
         "node_id": {
           "description": "Stable UUID of the node or group.",
@@ -49,7 +49,7 @@
     },
     "GraphHashGroupEntry": {
       "additionalProperties": false,
-      "description": "Семантическая запись группы в GraphHashInput (без title и Layout).",
+      "description": "Semantic group entry in GraphHashInput without title or Layout.",
       "properties": {
         "edges": {
           "default": [],
@@ -103,7 +103,7 @@
     },
     "GraphHashNodeEntry": {
       "additionalProperties": false,
-      "description": "Семантическая запись листовой ноды в GraphHashInput (без title и Layout).",
+      "description": "Semantic leaf node entry in GraphHashInput without title or Layout.",
       "properties": {
         "node_hash": {
           "description": "Canonical node_hash of this leaf node.",
@@ -141,7 +141,7 @@
     },
     "GroupInputExposure": {
       "additionalProperties": false,
-      "description": "Проброс входного порта группы на внутренние входные порты (fan-out).",
+      "description": "Group input port exposure mapped to internal input ports (fan-out).",
       "properties": {
         "group_port_id": {
           "description": "Exposed input port identifier on the group boundary.",
@@ -168,7 +168,7 @@
     },
     "GroupOutputExposure": {
       "additionalProperties": false,
-      "description": "Проброс одного внутреннего выходного порта наружу на границу группы.",
+      "description": "Group output port exposure mapped from one internal output port.",
       "properties": {
         "group_port_id": {
           "description": "Exposed output port identifier on the group boundary.",
@@ -191,7 +191,7 @@
     },
     "PlacementHint": {
       "additionalProperties": false,
-      "description": "Указание на размещение вычислений ноды.",
+      "description": "Compute placement hint for a node.",
       "properties": {
         "cluster": {
           "anyOf": [
@@ -251,7 +251,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "Версионированная семантическая проекция WorkGraph для graph_hash.",
+  "description": "Versioned semantic WorkGraph projection used to compute graph_hash.",
   "properties": {
     "edges": {
       "default": [],

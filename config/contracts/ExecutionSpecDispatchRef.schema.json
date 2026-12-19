@@ -1,7 +1,7 @@
 {
   "$defs": {
     "JobClass": {
-      "description": "Класс задания (RUN — основной расчёт, PREVIEW — интерактивный предпросмотр).",
+      "description": "Job execution class: RUN for standard execution or PREVIEW for interactive.",
       "enum": [
         "RUN",
         "PREVIEW"
@@ -10,17 +10,17 @@
       "type": "string"
     },
     "ServiceClass": {
-      "description": "Приоритет обслуживания задания в очередях WORK.",
+      "description": "Job queue priority class in WORK streams.",
       "enum": [
         "high",
-        "low"
+        "medium"
       ],
       "title": "ServiceClass",
       "type": "string"
     }
   },
   "additionalProperties": false,
-  "description": "Ссылочное сообщение в поток WORK вместо передачи тела ExecutionSpec.",
+  "description": "Reference message published to WORK stream instead of ExecutionSpec.",
   "properties": {
     "attempt": {
       "description": "Target attempt number.",
@@ -50,7 +50,7 @@
     },
     "service_class": {
       "$ref": "#/$defs/ServiceClass",
-      "description": "Queue priority class: high or low.",
+      "description": "Queue priority class: high or medium.",
       "title": "Service Class"
     },
     "spec_digest": {

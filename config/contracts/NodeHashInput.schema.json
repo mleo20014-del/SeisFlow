@@ -2,7 +2,7 @@
   "$defs": {
     "ExternalInputBinding": {
       "additionalProperties": false,
-      "description": "Привязка входного порта ноды к закреплённому внешнему снапшоту.",
+      "description": "Node input port binding to a pinned external snapshot.",
       "properties": {
         "group_path": {
           "description": "MDIO group path inside the repository.",
@@ -47,7 +47,7 @@
     },
     "UpstreamInputBinding": {
       "additionalProperties": false,
-      "description": "Привязка входного порта ноды к выходу предшественника.",
+      "description": "Node input port binding to an upstream node output.",
       "properties": {
         "input_port_id": {
           "description": "Target input port identifier on this node.",
@@ -85,7 +85,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "Версионированная семантическая проекция ноды для вычисления node_hash.",
+  "description": "Versioned semantic node projection used to compute node_hash.",
   "properties": {
     "deterministic": {
       "description": "Whether identical inputs produce deterministic outputs.",

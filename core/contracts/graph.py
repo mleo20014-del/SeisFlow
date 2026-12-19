@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from pydantic import Field
+from pydantic import ConfigDict, Field
 
 from core.contracts.base import (
     ContractModel,
@@ -24,6 +24,10 @@ from core.contracts.errors import ErrorCode
 
 class PlacementHint(ContractModel):
     """Указание на размещение вычислений ноды."""
+
+    model_config = ConfigDict(
+        json_schema_extra={"description": "Compute placement hint for a node."}
+    )
 
     cluster: NonEmptyStr | None = Field(
         default=None,
@@ -50,6 +54,10 @@ class PlacementHint(ContractModel):
 class Endpoint(ContractModel):
     """Конечная точка ребра графа (нода/группа и порт)."""
 
+    model_config = ConfigDict(
+        json_schema_extra={"description": "Graph edge endpoint (node/group and port)."}
+    )
+
     node_id: UuidStr = Field(
         title="Node ID",
         description="Stable UUID of the node or group.",
@@ -63,6 +71,12 @@ class Endpoint(ContractModel):
 class Edge(ContractModel):
     """Направленное ребро между выходным и входным портами одного уровня."""
 
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": "Directed edge between same-level output and input ports."
+        }
+    )
+
     source: Endpoint = Field(
         title="Source",
         description="Output endpoint.",
@@ -75,6 +89,12 @@ class Edge(ContractModel):
 
 class NodeInstance(ContractModel):
     """Экземпляр листовой ноды в графе или подграфе."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": "Leaf node instance inside a graph or subgraph."
+        }
+    )
 
     node_id: UuidStr = Field(
         title="Node ID",
@@ -108,6 +128,14 @@ class NodeInstance(ContractModel):
 class GroupInputExposure(ContractModel):
     """Проброс входного порта группы на внутренние входные порты (fan-out)."""
 
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": (
+                "Group input port exposure mapped to internal input ports (fan-out)."
+            )
+        }
+    )
+
     group_port_id: NonEmptyStr = Field(
         title="Group Port ID",
         description="Exposed input port identifier on the group boundary.",
@@ -122,6 +150,14 @@ class GroupInputExposure(ContractModel):
 class GroupOutputExposure(ContractModel):
     """Проброс одного внутреннего выходного порта наружу на границу группы."""
 
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": (
+                "Group output port exposure mapped from one internal output port."
+            )
+        }
+    )
+
     group_port_id: NonEmptyStr = Field(
         title="Group Port ID",
         description="Exposed output port identifier on the group boundary.",
@@ -134,6 +170,14 @@ class GroupOutputExposure(ContractModel):
 
 class SubGraph(ContractModel):
     """Внутренний граф группы; содержит только листовые ноды (без рекурсии)."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": (
+                "Internal graph of a group containing leaf nodes only (no recursion)."
+            )
+        }
+    )
 
     nodes: tuple[NodeInstance, ...] = Field(
         default=(),
@@ -149,6 +193,10 @@ class SubGraph(ContractModel):
 
 class GroupSpec(ContractModel):
     """Спецификация группы одного уровня вложенности."""
+
+    model_config = ConfigDict(
+        json_schema_extra={"description": "Single-level nested group specification."}
+    )
 
     group_id: UuidStr = Field(
         title="Group ID",
@@ -179,6 +227,12 @@ class GroupSpec(ContractModel):
 class WorkGraph(VersionedContractModel):
     """Доменный граф обработки ветки (без визуального оформления Layout)."""
 
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": "Domain processing graph of a branch without visual Layout."
+        }
+    )
+
     branch_id: NonEmptyStr = Field(
         title="Branch ID",
         description="Owning branch identifier.",
@@ -206,6 +260,10 @@ class WorkGraph(VersionedContractModel):
 
 class WorkGraphRevision(VersionedContractModel):
     """Неизменяемая доменная ревизия графа."""
+
+    model_config = ConfigDict(
+        json_schema_extra={"description": "Immutable domain revision of a WorkGraph."}
+    )
 
     branch_id: NonEmptyStr = Field(
         title="Branch ID",
@@ -249,6 +307,12 @@ class WorkGraphRevision(VersionedContractModel):
 class ValidationIssue(ContractModel):
     """Типизированная проблема семантической валидации графа."""
 
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": "Typed semantic validation issue of a WorkGraph."
+        }
+    )
+
     error_code: ErrorCode = Field(
         title="Error Code",
         description="Registered machine-readable validation error code.",
@@ -278,6 +342,14 @@ class ValidationIssue(ContractModel):
 
 class WorkGraphView(VersionedContractModel):
     """Read-only снимок графа для UI, консоли и AI (snapshot + cursor)."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": (
+                "Read-only graph snapshot with cursor for UI, console, and AI clients."
+            )
+        }
+    )
 
     project_id: NonEmptyStr = Field(
         title="Project ID",
@@ -326,6 +398,12 @@ class WorkGraphView(VersionedContractModel):
 class AddGroupOp(ContractModel):
     """Операция добавления группы на корневой уровень графа."""
 
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": "Operation adding a group to the root level of a graph."
+        }
+    )
+
     op: Literal["AddGroup"] = Field(default="AddGroup", title="Operation")
     group: GroupSpec = Field(title="Group", description="New group specification.")
 
@@ -333,12 +411,26 @@ class AddGroupOp(ContractModel):
 class RemoveGroupOp(ContractModel):
     """Операция удаления группы с корневого уровня графа."""
 
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": "Operation removing a group from the root level of a graph."
+        }
+    )
+
     op: Literal["RemoveGroup"] = Field(default="RemoveGroup", title="Operation")
     group_id: UuidStr = Field(title="Group ID", description="Target group UUID.")
 
 
 class AddNodeOp(ContractModel):
     """Операция добавления листовой ноды в корень или указанную группу."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": (
+                "Operation adding a leaf node to the root level or a target group."
+            )
+        }
+    )
 
     op: Literal["AddNode"] = Field(default="AddNode", title="Operation")
     node: NodeInstance = Field(title="Node", description="New leaf node instance.")
@@ -352,6 +444,14 @@ class AddNodeOp(ContractModel):
 class RemoveNodeOp(ContractModel):
     """Операция удаления листовой ноды из корня или группы."""
 
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": (
+                "Operation removing a leaf node from the root level or a group."
+            )
+        }
+    )
+
     op: Literal["RemoveNode"] = Field(default="RemoveNode", title="Operation")
     node_id: UuidStr = Field(title="Node ID", description="Target leaf node UUID.")
     group_id: UuidStr | None = Field(
@@ -363,6 +463,10 @@ class RemoveNodeOp(ContractModel):
 
 class ConnectPortsOp(ContractModel):
     """Операция соединения портов одного уровня."""
+
+    model_config = ConfigDict(
+        json_schema_extra={"description": "Operation connecting two same-level ports."}
+    )
 
     op: Literal["ConnectPorts"] = Field(default="ConnectPorts", title="Operation")
     edge: Edge = Field(title="Edge", description="Directed edge to add.")
@@ -376,6 +480,12 @@ class ConnectPortsOp(ContractModel):
 class DisconnectPortsOp(ContractModel):
     """Операция разрыва ребра между портами одного уровня."""
 
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": "Operation disconnecting an edge between same-level ports."
+        }
+    )
+
     op: Literal["DisconnectPorts"] = Field(default="DisconnectPorts", title="Operation")
     edge: Edge = Field(title="Edge", description="Directed edge to remove.")
     group_id: UuidStr | None = Field(
@@ -387,6 +497,10 @@ class DisconnectPortsOp(ContractModel):
 
 class SetNodeParamsOp(ContractModel):
     """Операция обновления параметров листовой ноды."""
+
+    model_config = ConfigDict(
+        json_schema_extra={"description": "Operation updating leaf node parameters."}
+    )
 
     op: Literal["SetNodeParams"] = Field(default="SetNodeParams", title="Operation")
     node_id: UuidStr = Field(title="Node ID", description="Target leaf node UUID.")
@@ -403,6 +517,14 @@ class SetNodeParamsOp(ContractModel):
 
 class SetTitleOp(ContractModel):
     """Операция изменения смысловой подписи ноды или группы (вне хешей)."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": (
+                "Operation updating the semantic title of a node or group (off-hash)."
+            )
+        }
+    )
 
     op: Literal["SetTitle"] = Field(default="SetTitle", title="Operation")
     target_id: UuidStr = Field(
@@ -422,6 +544,10 @@ class SetTitleOp(ContractModel):
 class ExposeGroupInputOp(ContractModel):
     """Операция публикации входного порта группы."""
 
+    model_config = ConfigDict(
+        json_schema_extra={"description": "Operation exposing a group input port."}
+    )
+
     op: Literal["ExposeGroupInput"] = Field(
         default="ExposeGroupInput", title="Operation"
     )
@@ -435,6 +561,10 @@ class ExposeGroupInputOp(ContractModel):
 class ExposeGroupOutputOp(ContractModel):
     """Операция публикации выходного порта группы."""
 
+    model_config = ConfigDict(
+        json_schema_extra={"description": "Operation exposing a group output port."}
+    )
+
     op: Literal["ExposeGroupOutput"] = Field(
         default="ExposeGroupOutput", title="Operation"
     )
@@ -447,6 +577,12 @@ class ExposeGroupOutputOp(ContractModel):
 
 class UnexposeGroupPortOp(ContractModel):
     """Операция снятия публикации входного или выходного порта группы."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": "Operation removing an exposed input or output group port."
+        }
+    )
 
     op: Literal["UnexposeGroupPort"] = Field(
         default="UnexposeGroupPort", title="Operation"
@@ -464,6 +600,12 @@ class UnexposeGroupPortOp(ContractModel):
 
 class SetPlacementOp(ContractModel):
     """Операция задания или сброса placement hint листовой ноды."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": "Operation setting or clearing a leaf node placement hint."
+        }
+    )
 
     op: Literal["SetPlacement"] = Field(default="SetPlacement", title="Operation")
     node_id: UuidStr = Field(title="Node ID", description="Target leaf node UUID.")
@@ -499,6 +641,14 @@ GraphPatchOp = Annotated[
 class GraphPatch(VersionedContractModel):
     """Атомарный патч доменного графа с CAS по expected_revision."""
 
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": (
+                "Atomic domain graph patch guarded by expected_revision CAS."
+            )
+        }
+    )
+
     command_id: UuidStr = Field(
         title="Command ID",
         description="Idempotency key (UUIDv7).",
@@ -533,12 +683,24 @@ class GraphPatch(VersionedContractModel):
 class Position2D(ContractModel):
     """Координаты узла или группы на холсте редактора."""
 
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": "2D coordinates of a node or group on the editor canvas."
+        }
+    )
+
     x: float = Field(title="X", description="Horizontal canvas coordinate.")
     y: float = Field(title="Y", description="Vertical canvas coordinate.")
 
 
 class NodeLayout(ContractModel):
     """Оформление одной ноды в редакторе графа."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": "Visual layout settings for a single node in the editor."
+        }
+    )
 
     position: Position2D = Field(
         title="Position",
@@ -558,6 +720,12 @@ class NodeLayout(ContractModel):
 
 class GroupLayout(ContractModel):
     """Оформление группы в редакторе графа."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": "Visual layout settings for a group in the editor."
+        }
+    )
 
     position: Position2D = Field(
         title="Position",
@@ -582,6 +750,14 @@ class GroupLayout(ContractModel):
 
 class Layout(VersionedContractModel):
     """Визуальное оформление графа пользователя (last-writer-wins, вне ревизий)."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": (
+                "Per-user visual graph layout (last-writer-wins, outside revisions)."
+            )
+        }
+    )
 
     project_id: NonEmptyStr = Field(
         title="Project ID",

@@ -8,11 +8,20 @@ from __future__ import annotations
 import math
 import re
 from datetime import UTC, datetime
-from typing import Annotated, Any
+from enum import StrEnum
+from typing import Annotated, Any, ClassVar
 from urllib.parse import parse_qs, urlsplit
 from uuid import UUID
 
-from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    GetJsonSchemaHandler,
+)
+from pydantic.json_schema import JsonSchemaValue
 
 CONTRACT_SCHEMA_VERSION = "0.1"
 
@@ -222,6 +231,24 @@ JsonScalar = str | int | float | bool | None
 type JsonValue = JsonScalar | list[JsonValue] | dict[str, JsonValue]
 JsonObject = Annotated[dict[str, Any], AfterValidator(validate_json_mapping)]
 ScalarMap = Annotated[dict[str, JsonScalar], BeforeValidator(validate_scalar_mapping)]
+
+
+class ContractEnum(StrEnum):
+    """Базовый StrEnum переносимых контрактов в JSON Schema."""
+
+    __schema_description__: ClassVar[str] = ""
+
+    @classmethod
+    def __get_pydantic_json_schema__(
+        cls,
+        core_schema: Any,
+        handler: GetJsonSchemaHandler,
+    ) -> JsonSchemaValue:
+        """Возвращает JSON Schema перечисления с английским description."""
+        schema = dict(handler(core_schema))
+        if cls.__schema_description__:
+            schema["description"] = cls.__schema_description__
+        return schema
 
 
 class ContractModel(BaseModel):

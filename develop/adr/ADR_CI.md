@@ -28,18 +28,15 @@ review, accept и субагентов) изменена и утверждена
 1. **`ci.yml`** — один job-матрица на GitHub-hosted runner'ах,
    триггеры `push dev`, `pull_request` в `main` и `workflow_dispatch`.
    Отдельного быстрого Linux-job и входа `full-matrix` нет.
-   Матрица — четыре таргета: `ubuntu-latest`, `ubuntu-24.04-arm`,
-   `windows-latest`, `macos-latest`. `macos-15-intel` (macOS x86_64) исключён
-   из проверки на данном этапе разработки; платформа остаётся в списке
-   поддерживаемых (ARCHITECT.md §12) и в `binaries.json`, но CI её не
-   подтверждает до возврата таргета в матрицу.
-   На macOS-раннерах перед `uv sync --locked` добавляется шаг
-   `brew install llvm` с экспортом `LLVM_DIR` и `CMAKE_PREFIX_PATH`, чтобы
-   `llvmlite 0.50.0` (зависимость `numba`) собирался из исходников при
-   отсутствии пресборденного wheel под Python 3.14.
+   Матрица — ровно четыре поддерживаемых таргета: `ubuntu-latest`, `ubuntu-24.04-arm`,
+   `windows-latest`, `macos-latest` (Apple Silicon arm64).
+   **Обновление 2026-12-19 (решение владельца):**
+   - Поддержка **macOS Intel (`macos-x86_64`) полностью прекращена** (`pyproject.toml`, `uv.lock`, `install_app/manifest.py`, `install_app/binaries.json`, `AGENTS.md`, `ARCHITECT.md`, `README.md`).
+   - Шаг `brew install llvm` удалён из `ci.yml` и `install.yml`: для `macos-arm64` на Python 3.14 готовые wheels `numba` (`0.68.0`) и `llvmlite` (`0.50.0`) уже присутствуют в `uv.lock`.
+   - В `ci.yml` и `install.yml` **не добавляются** ОС-специфичные костыли вроде `PYTHONUTF8: "1"`: CI симулирует реальную среду пользователя без подпорок, а нативный UTF-8 обеспечивается внутри самого приложения (`system.logging.use_utf8_stdio()` для `stdout`/`stderr` в точках входа и явный `encoding="utf-8"` везде).
 2. **`install.yml`** — та же матрица четырёх таргетов, триггеры `push dev`,
    `pull_request` в `main`, `workflow_dispatch` и `release: published`.
-   Аналогично шаг `brew install llvm` только для macOS.
+   Симулирует установку приложения на чистой машине пользователя по `README.md` без ОС-костылей.
 3. **`mypy.ini`** — комментарии переведены на ASCII. На Windows `configparser`
    читает `.ini` в системной кодировке (cp1252); кириллические комментарии
    вызывали `UnicodeDecodeError` при запуске `mypy`.
@@ -48,9 +45,10 @@ review, accept и субагентов) изменена и утверждена
    `windows-latest` и решения:
    - `subprocess.run(..., text=True)` без `encoding` декодировал UTF-8 вывод
      ruff/pytest системной кодировкой (cp1252) и падал на кириллице. Все
-     такие вызовы получили `encoding="utf-8", errors="replace"`, дочерним
-     Python-процессам задаётся `PYTHONUTF8=1`. Тест
-     `tests/tests_build/test_portability.py` запрещает вызов без `encoding`.
+     такие вызовы получили `encoding="utf-8", errors="replace"`. Забытый
+     `encoding` и `os.path` ловятся статически штатными правилами `ruff`
+     (`PLW1514` через `lint.explicit-preview-rules` и `PTH`) вместо
+     самописного AST-теста и локальной эмуляции `LC_ALL=C PYTHONUTF8=0`.
    - Тесты выбора платформы Qt создавали реальный `AF_UNIX`-сокет в `/tmp` и
      были помечены «только Linux». `check_display` — чистая функция от имени
      ОС, окружения и каталогов плагинов, поэтому сокет подменяется через
@@ -61,8 +59,29 @@ review, accept и субагентов) изменена и утверждена
      `run()` до типизированной ошибки выполняется полностью на любой ОС.
    - `shutdown_logging` не закрывал файловый обработчик: на Windows открытый
      файл лога блокирует удаление и ротацию. Обработчики закрываются явно.
-   Локальная проверка без UTF-8 режима (`LC_ALL=C`, `PYTHONUTF8=0`)
-   воспроизводит класс сбоев Windows и проходит.
+   - `safety_guard.py` (PreToolUse-хук команды Antigravity, добавлено 2026-12-19):
+     на `windows-latest` падали два теста `test_safety_guard.py`:
+     (1) `shlex.split(command)` в режиме `posix=True` по умолчанию удалял
+     обратные слеши `\` из Windows-путей (`D:\a\SeisFlow\SeisFlow\...`),
+     а тест склеивал `REPO` строкой с `/./docs/secret.txt`;
+     (2) вывод кириллических JSON/stderr без явной кодировки падал с
+     `UnicodeEncodeError` в локали `cp1252`. Нативное решение без заплаток:
+     `shlex.split(cleaned, posix=os.name != "nt")`, нативный `Path.is_relative_to`,
+     композиция пути через `Path` в тесте, чтение `sys.stdin.buffer` с
+     `.decode("utf-8")` и ASCII-сериализация JSON (`json.dumps` по умолчанию)
+     в `safety_guard.py`. Для самого приложения UTF-8 `stdout`/`stderr`
+     вынесен в одну функцию `system.logging.use_utf8_stdio()`, вызываемую
+     один раз в точке входа процесса — без `PYTHONUTF8=1` в CI.
+   - **Модель и бюджет тестирования (обновление 2026-12-19, Issue #23):**
+     `build` не пишет новые тесты; проверочные тесты шагов разработки пишет
+     субагент `review` в `/tests/tests_review/` (жёсткий бюджет ≤ 100 функций
+     до V2); долговечные экспертные тесты пишет `accept` в `/tests/tests_accept/`
+     (бюджет ≤ 20 функций на MVP + V1; при отсутствии необходимости — явная
+     запись в отчёте). Каталог `/tests/tests_accept/` очищен до первой приёмки
+     Epic 1.1; `/tests/tests_review/` содержит компактные проверочные тесты
+     (включая официальные векторы RFC 8785, allowlist строгих зон, полноту
+     каталога ошибок и smoke `launcher.py --smoke`).
+   Не-UTF-8 консоль честно проверяется раннером `windows-latest` в CI.
 5. **Self-hosted runner** откладывается до V2 (облачный/GPU-контур,
    Initiative 2); в Pre-Flight все прогоны идут на GitHub-hosted.
 6. **Команда разработки** — конфигурация `.opencode/` (права агентов)

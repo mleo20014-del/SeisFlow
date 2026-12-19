@@ -21,13 +21,12 @@ logger = logging.getLogger(__name__)
 
 MANIFEST_PATH = Path(__file__).resolve().parent / "binaries.json"
 
-#: Поддерживаемые таргеты установщика (решение владельца, план Feature 0.1.3).
+#: Поддерживаемые таргеты установщика (четыре платформы; без macOS Intel).
 PlatformKey = Literal[
     "linux-x86_64",
     "linux-aarch64",
     "windows-x86_64",
     "macos-arm64",
-    "macos-x86_64",
 ]
 
 SUPPORTED_PLATFORMS: frozenset[str] = frozenset(get_args(PlatformKey))
@@ -138,8 +137,6 @@ def normalize_platform(os_name: str, machine: str) -> PlatformKey:
         if machine_key in ("amd64", "x86_64"):
             return "windows-x86_64"
     elif os_key == "darwin":
-        if machine_key in ("x86_64", "amd64"):
-            return "macos-x86_64"
         if machine_key == "arm64":
             return "macos-arm64"
     raise UnsupportedPlatformError(

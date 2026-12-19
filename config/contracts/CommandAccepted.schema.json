@@ -1,6 +1,6 @@
 {
   "additionalProperties": false,
-  "description": "Успешный результат применения команды.",
+  "description": "Accepted command execution outcome.",
   "properties": {
     "event_ids": {
       "default": [],

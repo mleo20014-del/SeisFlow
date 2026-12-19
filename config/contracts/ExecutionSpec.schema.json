@@ -2,7 +2,7 @@
   "$defs": {
     "DatasetRef": {
       "additionalProperties": false,
-      "description": "Переносимая ссылка на версию набора данных в Icechunk/MDIO без секретов.",
+      "description": "Portable, secret-free reference to an Icechunk/MDIO dataset version.",
       "properties": {
         "access_patterns": {
           "default": [],
@@ -135,7 +135,7 @@
     },
     "Edge": {
       "additionalProperties": false,
-      "description": "Направленное ребро между выходным и входным портами одного уровня.",
+      "description": "Directed edge between same-level output and input ports.",
       "properties": {
         "source": {
           "$ref": "#/$defs/Endpoint",
@@ -157,7 +157,7 @@
     },
     "Endpoint": {
       "additionalProperties": false,
-      "description": "Конечная точка ребра графа (нода/группа и порт).",
+      "description": "Graph edge endpoint (node/group and port).",
       "properties": {
         "node_id": {
           "description": "Stable UUID of the node or group.",
@@ -182,7 +182,7 @@
     },
     "GroupInputExposure": {
       "additionalProperties": false,
-      "description": "Проброс входного порта группы на внутренние входные порты (fan-out).",
+      "description": "Group input port exposure mapped to internal input ports (fan-out).",
       "properties": {
         "group_port_id": {
           "description": "Exposed input port identifier on the group boundary.",
@@ -209,7 +209,7 @@
     },
     "GroupOutputExposure": {
       "additionalProperties": false,
-      "description": "Проброс одного внутреннего выходного порта наружу на границу группы.",
+      "description": "Group output port exposure mapped from one internal output port.",
       "properties": {
         "group_port_id": {
           "description": "Exposed output port identifier on the group boundary.",
@@ -232,7 +232,7 @@
     },
     "GroupSpec": {
       "additionalProperties": false,
-      "description": "Спецификация группы одного уровня вложенности.",
+      "description": "Single-level nested group specification.",
       "properties": {
         "group_id": {
           "description": "Stable UUID of the group.",
@@ -278,7 +278,7 @@
     },
     "ImplementationDigestRef": {
       "additionalProperties": false,
-      "description": "Зафиксированный digest реализации конкретного типа ноды.",
+      "description": "Pinned implementation digest of a specific node type.",
       "properties": {
         "implementation_digest": {
           "description": "SHA-256 digest of node implementation and numeric_deps.",
@@ -315,7 +315,7 @@
       "type": "object"
     },
     "JobClass": {
-      "description": "Класс задания (RUN — основной расчёт, PREVIEW — интерактивный предпросмотр).",
+      "description": "Job execution class: RUN for standard execution or PREVIEW for interactive.",
       "enum": [
         "RUN",
         "PREVIEW"
@@ -325,7 +325,7 @@
     },
     "ManagerConfigSnapshot": {
       "additionalProperties": false,
-      "description": "Зафиксированная конфигурация MANAGER на момент запуска задания.",
+      "description": "Frozen MANAGER configuration captured at job submission.",
       "properties": {
         "limits": {
           "$ref": "#/$defs/ManagerLimits",
@@ -351,8 +351,8 @@
         },
         "service_class": {
           "$ref": "#/$defs/ServiceClass",
-          "default": "high",
-          "description": "Queue priority class: high or low.",
+          "default": "medium",
+          "description": "Queue priority class: high or medium.",
           "title": "Service Class"
         },
         "survey_order": {
@@ -375,7 +375,7 @@
     },
     "ManagerLimits": {
       "additionalProperties": false,
-      "description": "Абсолютные лимиты ресурсов, вычисленные MANAGER из процентов настроек.",
+      "description": "Absolute resource limits computed by MANAGER from percentage settings.",
       "properties": {
         "gpu_workers": {
           "default": 0,
@@ -420,7 +420,7 @@
     },
     "ManagerParallelism": {
       "additionalProperties": false,
-      "description": "Лимиты параллелизма заданий и сегментов в MANAGER.",
+      "description": "Concurrency limits for jobs and DAG segments in MANAGER.",
       "properties": {
         "max_concurrent_jobs": {
           "description": "Maximum number of concurrently executing jobs.",
@@ -444,7 +444,7 @@
     },
     "NodeInstance": {
       "additionalProperties": false,
-      "description": "Экземпляр листовой ноды в графе или подграфе.",
+      "description": "Leaf node instance inside a graph or subgraph.",
       "properties": {
         "node_id": {
           "description": "Stable UUID unique across the entire WorkGraph.",
@@ -501,7 +501,7 @@
     },
     "PlacementHint": {
       "additionalProperties": false,
-      "description": "Указание на размещение вычислений ноды.",
+      "description": "Compute placement hint for a node.",
       "properties": {
         "cluster": {
           "anyOf": [
@@ -560,17 +560,17 @@
       "type": "object"
     },
     "ServiceClass": {
-      "description": "Приоритет обслуживания задания в очередях WORK.",
+      "description": "Job queue priority class in WORK streams.",
       "enum": [
         "high",
-        "low"
+        "medium"
       ],
       "title": "ServiceClass",
       "type": "string"
     },
     "SubGraph": {
       "additionalProperties": false,
-      "description": "Внутренний граф группы; содержит только листовые ноды (без рекурсии).",
+      "description": "Internal graph of a group containing leaf nodes only (no recursion).",
       "properties": {
         "edges": {
           "default": [],
@@ -596,7 +596,7 @@
     },
     "TableInputRef": {
       "additionalProperties": false,
-      "description": "Закреплённая ссылка на неизменяемую ревизию TableObject ветки.",
+      "description": "Pinned reference to an immutable branch TableObject revision.",
       "properties": {
         "object_id": {
           "description": "Identifier of the branch TableObject.",
@@ -620,7 +620,7 @@
     },
     "WorkGraph": {
       "additionalProperties": false,
-      "description": "Доменный граф обработки ветки (без визуального оформления Layout).",
+      "description": "Domain processing graph of a branch without visual Layout.",
       "properties": {
         "branch_id": {
           "description": "Owning branch identifier.",
@@ -678,7 +678,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "Неизменяемая спецификация запуска задания, хранимая в Project DB.",
+  "description": "Immutable job execution specification stored in Project DB.",
   "properties": {
     "attempt": {
       "description": "Monotonic attempt number assigned by CORE.",

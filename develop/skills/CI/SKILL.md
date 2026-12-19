@@ -13,6 +13,9 @@ description: CI SeisFlow на GitHub Actions — uv и lockfile, workflows ci.ym
 
 ## Правила
 
+- **Честный CI без адаптации под конкретную ОС.** Зелёный CI — следствие корректного кроссплатформенного кода, а не цель. В `ci.yml` и `install.yml` запрещены костыли вроде `PYTHONUTF8: "1"` или обходных установок компиляторов/библиотек, которых нет у реального пользователя (`ci.yml` проверяет работу приложения на реальной ОС). При красном CI сначала ищется дефект в коде приложения.
+- **Контракт `README.md` ⇔ `install.yml`.** Каждый способ установки и каждая команда, указанная в `README.md`, доказываются 1:1 шагами `install.yml` (сейчас — checkout `git clone`, `uv run seisflow --install`, `uv run seisflow --smoke`). Остальные методы установки и `--update` добавляются вместе с `Issue 2.4.3.1`.
+- **UTF-8 и пути контролируются статически.** Забытый `encoding="utf-8"` и `os.path` ловятся на всех ОС штатными правилами `ruff` (`PLW1514` через `lint.explicit-preview-rules` и `PTH`); локальная эмуляция локали `LC_ALL=C PYTHONUTF8=0` не требуется — не-UTF-8 консоль честно проверяет `windows-latest`.
 - Падение тестов не подавляется: `continue-on-error` запрещён для тестовых шагов.
 - Красный CI — приоритет номер один: работа останавливается, владельцу задаётся вопрос о дальнейших действиях.
 - Фикстуры процессов (`nats_server`, `dask_cluster`, `icechunk_repo`, `mlflow_client`) — в `/tests/conftest.py`; каждая с изоляцией во временном каталоге и случайным портом на loopback.
@@ -28,7 +31,7 @@ description: CI SeisFlow на GitHub Actions — uv и lockfile, workflows ci.ym
 | `workflow_dispatch` | Linux, Windows, macOS | Ручной прогон полной матрицы |
 | release | по тегу | Установка и smoke из `install.yml` |
 
-Отдельного быстрого Linux-job нет: каждый запуск прогоняет полную матрицу четырёх таргетов (`ubuntu-latest`, `ubuntu-24.04-arm`, `windows-latest`, `macos-latest`) на GitHub-hosted runner'ах; `macos-15-intel` временно исключён (`ADR_CI.md`). Тесты одинаковы на всех ОС: пропуск по ОС не используется, вывод подпроцессов декодируется явно (`encoding="utf-8"`). `install.yml` запускается на тех же событиях (`push dev`, PR, ручной запуск) и на `release: published`.
+Отдельного быстрого Linux-job нет: каждый запуск прогоняет полную матрицу четырёх поддерживаемых таргетов (`ubuntu-latest`, `ubuntu-24.04-arm`, `windows-latest`, `macos-latest` / arm64) на GitHub-hosted runner'ах; поддержка macOS Intel (`macos-x86_64`) полностью прекращена (`ADR_CI.md`). Тесты одинаковы на всех ОС: пропуск по ОС не используется, весь текстовый I/O и вывод подпроцессов используют явный `encoding="utf-8"`. `install.yml` запускается на тех же событиях (`push dev`, PR, ручной запуск) и на `release: published`.
 
 GPU-тесты (`pytest -m gpu`) запускаются вручную на машине с GPU; результат прикладывается к приёмке. Self-hosted GPU-раннер — к облаку (Initiative 2).
 
@@ -37,7 +40,7 @@ GPU-тесты (`pytest -m gpu`) запускаются вручную на ма
 | Файл | Назначение |
 |---|---|
 | `ci.yml` | Набор проверок по триггерам из таблицы выше; матрица ОС по триггеру |
-| `install.yml` | Установка из `github.sha`: `seisflow --install`, проверка SHA-256 бинарников, старт процессов, импорт SEG-Y, просмотр среза |
+| `install.yml` | Проверка команд из `README.md` 1:1 на `github.sha`: `uv run seisflow --install`, SHA-256 бинарников, `uv run seisflow --smoke` (далее — все методы установки и `--update` из `Issue 2.4.3.1`) |
 | `podman.yml` | Release: сборка образа воркера (`--only-group worker`), публикация digest |
 
 ## Пирамида тестирования

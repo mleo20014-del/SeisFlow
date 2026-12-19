@@ -2,7 +2,7 @@
   "$defs": {
     "Edge": {
       "additionalProperties": false,
-      "description": "Направленное ребро между выходным и входным портами одного уровня.",
+      "description": "Directed edge between same-level output and input ports.",
       "properties": {
         "source": {
           "$ref": "#/$defs/Endpoint",
@@ -24,7 +24,7 @@
     },
     "Endpoint": {
       "additionalProperties": false,
-      "description": "Конечная точка ребра графа (нода/группа и порт).",
+      "description": "Graph edge endpoint (node/group and port).",
       "properties": {
         "node_id": {
           "description": "Stable UUID of the node or group.",
@@ -48,12 +48,12 @@
       "type": "object"
     },
     "ErrorCode": {
-      "description": "Закрытый реестр машинно-читаемых кодов ошибок приложения.",
+      "description": "Closed registry of machine-readable application error codes.",
       "enum": [
         "INTERNAL_ERROR",
         "DATA_ROOT_INVALID",
         "PATH_NOT_WRITABLE",
-        "PROJECT_SLUG_INVALID",
+        "PROJECT_NAME_INVALID",
         "USER_ID_UNAVAILABLE",
         "SETTINGS_NOT_FOUND",
         "SETTINGS_INVALID",
@@ -101,7 +101,7 @@
     },
     "GroupInputExposure": {
       "additionalProperties": false,
-      "description": "Проброс входного порта группы на внутренние входные порты (fan-out).",
+      "description": "Group input port exposure mapped to internal input ports (fan-out).",
       "properties": {
         "group_port_id": {
           "description": "Exposed input port identifier on the group boundary.",
@@ -128,7 +128,7 @@
     },
     "GroupOutputExposure": {
       "additionalProperties": false,
-      "description": "Проброс одного внутреннего выходного порта наружу на границу группы.",
+      "description": "Group output port exposure mapped from one internal output port.",
       "properties": {
         "group_port_id": {
           "description": "Exposed output port identifier on the group boundary.",
@@ -151,7 +151,7 @@
     },
     "GroupSpec": {
       "additionalProperties": false,
-      "description": "Спецификация группы одного уровня вложенности.",
+      "description": "Single-level nested group specification.",
       "properties": {
         "group_id": {
           "description": "Stable UUID of the group.",
@@ -197,7 +197,7 @@
     },
     "NodeInstance": {
       "additionalProperties": false,
-      "description": "Экземпляр листовой ноды в графе или подграфе.",
+      "description": "Leaf node instance inside a graph or subgraph.",
       "properties": {
         "node_id": {
           "description": "Stable UUID unique across the entire WorkGraph.",
@@ -254,7 +254,7 @@
     },
     "NodeTypeDescriptor": {
       "additionalProperties": false,
-      "description": "Переносимое описание зарегистрированного типа ноды без Python-классов.",
+      "description": "Portable descriptor of a registered node type without Python classes.",
       "properties": {
         "defaults": {
           "additionalProperties": true,
@@ -367,7 +367,7 @@
     },
     "PlacementHint": {
       "additionalProperties": false,
-      "description": "Указание на размещение вычислений ноды.",
+      "description": "Compute placement hint for a node.",
       "properties": {
         "cluster": {
           "anyOf": [
@@ -426,7 +426,7 @@
       "type": "object"
     },
     "PortDirection": {
-      "description": "Направление порта ноды.",
+      "description": "Node port direction.",
       "enum": [
         "input",
         "output"
@@ -436,7 +436,7 @@
     },
     "PortSpec": {
       "additionalProperties": false,
-      "description": "Описание входного или выходного порта ноды.",
+      "description": "Node input or output port specification.",
       "properties": {
         "data_type": {
           "description": "Domain port data type (e.g., seismic_cube, table, segy_path).",
@@ -496,7 +496,7 @@
     },
     "ResourceConstraints": {
       "additionalProperties": false,
-      "description": "Декларативные требования и возможности ноды по устройствам и памяти.",
+      "description": "Declarative device and memory requirements and capabilities of a node.",
       "properties": {
         "gpu_backend": {
           "default": "none",
@@ -551,7 +551,7 @@
     },
     "SubGraph": {
       "additionalProperties": false,
-      "description": "Внутренний граф группы; содержит только листовые ноды (без рекурсии).",
+      "description": "Internal graph of a group containing leaf nodes only (no recursion).",
       "properties": {
         "edges": {
           "default": [],
@@ -577,7 +577,7 @@
     },
     "ValidationIssue": {
       "additionalProperties": false,
-      "description": "Типизированная проблема семантической валидации графа.",
+      "description": "Typed semantic validation issue of a WorkGraph.",
       "properties": {
         "error_code": {
           "$ref": "#/$defs/ErrorCode",
@@ -659,7 +659,7 @@
     },
     "WorkGraph": {
       "additionalProperties": false,
-      "description": "Доменный граф обработки ветки (без визуального оформления Layout).",
+      "description": "Domain processing graph of a branch without visual Layout.",
       "properties": {
         "branch_id": {
           "description": "Owning branch identifier.",
@@ -717,7 +717,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "Read-only снимок графа для UI, консоли и AI (snapshot + cursor).",
+  "description": "Read-only graph snapshot with cursor for UI, console, and AI clients.",
   "properties": {
     "branch_id": {
       "description": "Owning branch identifier.",

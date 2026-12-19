@@ -7,17 +7,32 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from enum import StrEnum
+from typing import Any
 
 
 class ErrorCode(StrEnum):
     """Закрытый реестр машинно-читаемых кодов ошибок приложения."""
 
+    @classmethod
+    def __get_pydantic_json_schema__(
+        cls,
+        core_schema: Any,
+        handler: Callable[[Any], dict[str, Any]],
+    ) -> dict[str, Any]:
+        """Возвращает JSON Schema с английским description для ErrorCode."""
+        schema = dict(handler(core_schema))
+        schema["description"] = (
+            "Closed registry of machine-readable application error codes."
+        )
+        return schema
+
     # --- Системный слой (`system/errors.py`) ---
     INTERNAL_ERROR = "INTERNAL_ERROR"
     DATA_ROOT_INVALID = "DATA_ROOT_INVALID"
     PATH_NOT_WRITABLE = "PATH_NOT_WRITABLE"
-    PROJECT_SLUG_INVALID = "PROJECT_SLUG_INVALID"
+    PROJECT_NAME_INVALID = "PROJECT_NAME_INVALID"
     USER_ID_UNAVAILABLE = "USER_ID_UNAVAILABLE"
     SETTINGS_NOT_FOUND = "SETTINGS_NOT_FOUND"
     SETTINGS_INVALID = "SETTINGS_INVALID"

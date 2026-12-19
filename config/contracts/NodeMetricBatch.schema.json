@@ -2,7 +2,7 @@
   "$defs": {
     "MetricPoint": {
       "additionalProperties": false,
-      "description": "Одна скалярная точка метрики ноды.",
+      "description": "Single scalar node metric data point.",
       "properties": {
         "name": {
           "description": "Allowlisted node metric name without high-cardinality tokens.",
@@ -39,7 +39,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "Ограниченный пакет метрик ноды, передаваемый из MANAGER в CORE.",
+  "description": "Bounded batch of node metrics reported from MANAGER to CORE.",
   "properties": {
     "attempt": {
       "description": "Attempt number assigned by CORE.",

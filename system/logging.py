@@ -16,9 +16,11 @@ import logging.config
 import logging.handlers
 import queue
 import re
-from collections.abc import Iterator
+import sys
+from collections.abc import Generator
 from contextlib import contextmanager
 from datetime import UTC, datetime
+from io import TextIOWrapper
 from pathlib import Path
 from typing import Any, Literal, cast
 
@@ -62,7 +64,7 @@ def bind_context(
     correlation_id: object = _UNSET,
     job_id: object = _UNSET,
     node_id: object = _UNSET,
-) -> Iterator[None]:
+) -> Generator[None]:
     """Устанавливает контекст корреляции на время блока и восстанавливает его.
 
     Ключ, не переданный во вложенный вызов, наследует значение внешнего блока:
@@ -72,7 +74,10 @@ def bind_context(
     tokens: list[tuple[contextvars.ContextVar, contextvars.Token]] = []
     if correlation_id is not _UNSET:
         tokens.append(
-            (_correlation_id, _correlation_id.set(cast("str | None", correlation_id)))
+            (
+                _correlation_id,
+                _correlation_id.set(cast("str | None", correlation_id)),
+            )
         )
     if job_id is not _UNSET:
         tokens.append((_job_id, _job_id.set(cast("str | None", job_id))))
@@ -315,6 +320,16 @@ def configure_logging(
     if not _atexit_registered:
         atexit.register(shutdown_logging)
         _atexit_registered = True
+
+
+def use_utf8_stdio() -> None:
+    """Переводит stdout и stderr процесса в UTF-8 независимо от локали ОС.
+
+    Вызывается один раз в точке входа процесса. Нужна для русских сообщений
+    в консоли Windows (cp1252) и в pipe; stdin приложение не читает.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        cast("TextIOWrapper", stream).reconfigure(encoding="utf-8")
 
 
 def shutdown_logging() -> None:

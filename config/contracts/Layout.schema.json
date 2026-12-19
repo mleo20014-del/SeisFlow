@@ -2,7 +2,7 @@
   "$defs": {
     "GroupLayout": {
       "additionalProperties": false,
-      "description": "Оформление группы в редакторе графа.",
+      "description": "Visual layout settings for a group in the editor.",
       "properties": {
         "collapsed": {
           "default": false,
@@ -51,7 +51,7 @@
     },
     "NodeLayout": {
       "additionalProperties": false,
-      "description": "Оформление одной ноды в редакторе графа.",
+      "description": "Visual layout settings for a single node in the editor.",
       "properties": {
         "color": {
           "anyOf": [
@@ -94,7 +94,7 @@
     },
     "Position2D": {
       "additionalProperties": false,
-      "description": "Координаты узла или группы на холсте редактора.",
+      "description": "2D coordinates of a node or group on the editor canvas.",
       "properties": {
         "x": {
           "description": "Horizontal canvas coordinate.",
@@ -116,7 +116,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "Визуальное оформление графа пользователя (last-writer-wins, вне ревизий).",
+  "description": "Per-user visual graph layout (last-writer-wins, outside revisions).",
   "properties": {
     "branch_id": {
       "description": "Branch identifier.",
